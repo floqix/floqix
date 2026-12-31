@@ -78,6 +78,14 @@ export class AppFolders {
     return file;
   }
 
+  // Makes a link at parts, from the root of these folders, to the folder to, an absolute path, as
+  // a repository can have one: on Windows a junction, which takes no administrator.
+  link(parts: string[], to: string) {
+    const link = path.join(this.root, ...parts);
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(to, link, 'junction');
+  }
+
   // What the files in the folder at parts hold, from the root of these folders, and in the
   // folders in it: each file's text by its path there, as repository takes them, or none while
   // the folder isn't there.

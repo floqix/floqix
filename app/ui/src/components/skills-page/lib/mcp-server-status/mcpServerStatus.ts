@@ -18,7 +18,7 @@ export abstract class McpServerStatus {
   // connect. Kept whole for Tailwind to find.
   abstract readonly tone: string;
 
-  // Whether a server's details offer Check again, for a server that a new check may find
+  // Whether a server's page offers Check again, for a server that a new check may find
   // connected: one that failed, waits for you to sign in, or was still connecting.
   abstract readonly offersCheckAgain: boolean;
 
@@ -26,7 +26,7 @@ export abstract class McpServerStatus {
   // or what stops it.
   abstract label(server: McpServer): string;
 
-  // What server's state means, as its details say it.
+  // What server's state means, as its page says it.
   abstract meaning(server: McpServer): string;
 
   // How many tools a server gives Claude (count), such as "8 tools".

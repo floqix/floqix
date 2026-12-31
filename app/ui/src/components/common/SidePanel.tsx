@@ -14,29 +14,27 @@ const MAX_WIDTH = 640;
 const ROOM_BESIDE = 480;
 
 // A panel at the right of a page, beside what it's about, such as the details of the
-// skill picked in the Skills page's list (SkillDetails). Drag its left edge to resize
+// event picked on the Performance page (EventPanel). Drag its left edge to resize
 // it (see ResizablePanel); each side panel remembers its own width between runs, under
 // storageKey. Where the page hasn't room for both (covering; see SidePanelRoom), it
 // covers what it's about until it's closed, by its ✕ or Escape, with the focus back on
 // what opened it (see FocusUnderPanel). It scrolls on its own. At its top are its title, a
-// grey line under it (subtitle) and its ✕ (onClose), then a row of buttons (actions), and
-// under them what it says (children), in sections (SidePanelSection).
+// grey line under it (subtitle) and its ✕ (onClose), and under them what it says (children),
+// in sections (SidePanelSection).
 //
 // Its look: in the panel's colour, with a hairline at its left where something is beside
 // it, 16px in, its sections 24px apart; the title in 15px semibold with a 12px grey line
-// under it and the ✕ at the top right, the buttons 4px apart in a row 12px under them,
-// which wraps where the panel is too narrow for them all.
+// under it and the ✕ at the top right.
 interface SidePanelProps {
   title: string;
   subtitle?: ReactNode;
-  actions?: ReactNode;
   storageKey: string;
   covering: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function SidePanel({ title, subtitle, actions, storageKey, covering, onClose, children }: SidePanelProps) {
+export function SidePanel({ title, subtitle, storageKey, covering, onClose, children }: SidePanelProps) {
   const panelRef = KeysPressedOutside.useKeysPressedOutside<HTMLElement>(covering, handleKeyDown);
   FocusUnderPanel.useFocusUnderPanel(covering, panelRef);
 
@@ -71,17 +69,14 @@ export function SidePanel({ title, subtitle, actions, storageKey, covering, onCl
       >
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
           <div className="flex flex-col gap-6 p-4">
-            <header className="flex flex-col gap-3">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-subtitle text-foreground">{title}</h2>
-                  {subtitle && <p className="truncate text-small text-muted-foreground">{subtitle}</p>}
-                </div>
-                <IconButton label="Close panel" onClick={handleClose}>
-                  <X size={14} aria-hidden="true" />
-                </IconButton>
+            <header className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-subtitle text-foreground">{title}</h2>
+                {subtitle && <p className="truncate text-small text-muted-foreground">{subtitle}</p>}
               </div>
-              {actions && <div className="flex flex-wrap items-center gap-1">{actions}</div>}
+              <IconButton label="Close panel" onClick={handleClose}>
+                <X size={14} aria-hidden="true" />
+              </IconButton>
             </header>
             {children}
           </div>

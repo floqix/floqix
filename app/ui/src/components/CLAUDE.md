@@ -18,6 +18,8 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `command-box-ssh-host.png`: CommandBox for an SSH host: Linux alone, Copy, the command (masked), who to run it as.
 - `deleted-session-note-cell.png`: DeletedSessionNote in a task's Session cell: Deleted.
 - `deleted-session-note-page.png`: DeletedSessionNote on a task's own page: Session deleted.
+- `host-name-offline.png`: HostName: a container's icon and name, with a red dot and Offline after it.
+- `host-name-status-under.png`: HostName in a narrow column: no icon, the name truncated, Offline under it.
 - `new-task-page-empty.png`: New task as it opens: an empty name with the cursor, No project, Cancel, Create and start and Create task.
 - `new-task-page-image-pasted.png`: New task with an image pasted over its description.
 - `new-task-page-name-missing.png`: New task asking for a name after Create task.

@@ -123,6 +123,9 @@ Claude Code's own words, as the app runs it.
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
 | customizations, in code alone | capabilities, extensions, tools | The skills, MCP servers and plugins that a task's project gives Claude, or that you've added for all your projects, taken together. What the app shows names the three. |
+| copy, yours | version, original | A skill, an MCP server or a plugin as a project's `.floqix` folder has it, and the one on your local machine that it was copied from. |
+| synced, out of sync | up to date, outdated, stale | Whether a copy is the same as yours. One that was changed in its project is out of sync too. |
+| resync; last synced | update, refresh, push | Copy yours again, over the copy that's there, and when a copy was last written. |
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |
@@ -249,6 +252,7 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 - **agent**: who works in a session is Claude, one that Claude starts is a subagent, and ssh's is the SSH agent.
 - **artifact**: what Claude made in a session, as the side panel lists it: a commit, a pull request or a preview. What a run of GitHub Actions uploads is the run's artifact.
 - **command**: one for a terminal. One that starts with a slash in the text box, such as `/compact`, is a slash command.
+- **copy**: one of your skills, MCP servers or plugins in a project's `.floqix` folder, or a copy of the app that runs beside another. On a button, Copy puts text on the clipboard.
 - **event**: something that has happened in the app or a host server, which is published on its event bus, a bus event in full. What a process sends the app, each with a sequence number, is that process's event.
 - **queue**: a session's, which holds its messages. Of the event bus, say a subscriber's queue, which holds the events it has still to handle.
 - **page**: the app's own, which the renderer process shows, one that opens in it, such as the Tasks page, or one on the web. One that Claude made for you to look at is a preview.
@@ -269,6 +273,7 @@ These hold even where another word is more usual:
 - **In development**, for features that aren't finished, rather than experimental or beta.
 - **Blocked**, **User input** and **Review**, for where a task stands.
 - **System** skills, for those the app comes with.
+- **Out of sync** and **resync**, for the copies of what you've added in your projects.
 - **Early development**, for the whole app (see "Early development" in the repository's `CLAUDE.md`).
 - **Dispatch**, for what a subscriber does with each message on the event bus.
 - **Metadata**, for the details that only an event's type has, rather than data or payload.

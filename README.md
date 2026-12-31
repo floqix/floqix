@@ -67,19 +67,19 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page lists the skills you've added from your local machine, each a folder with a SKILL.md in it, and shows each one's description, the sections of its instructions, and its folder and files. Read SKILL.md opens its instructions on a page of their own, drawn from their Markdown, with an outline of their sections. Add skills searches a folder, and the folders in it, for skills to add, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+The Skills page lists the skills you've added from your local machine, each a folder with a SKILL.md in it, with what each is for. Click one to open its page, with its instructions drawn from their Markdown, an outline of their sections, and the skill's folder and files. Add skills searches a folder, and the folders in it, for skills to add, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
 Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away. A session in a container or on an SSH host can't reach the skills on the local machine, so there it has only the project's own skills, those on that host and the ones that come with Floqix.
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
-A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
+A server's page removes it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
-The Plugins tab lists the plugins installed in Claude Code, saying which are enabled, disabled or failed to load, with the ones built into Claude Code folded away. A plugin's details say what it's for, why it failed to load if it did, and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
+The Plugins tab lists the plugins installed in Claude Code, saying which are enabled, disabled or failed to load, with the ones built into Claude Code folded away. A plugin's page says what it's for, why it failed to load if it did, and what it gives Claude: its skills, commands, subagents, hooks and MCP servers. From there you can disable or enable it, or uninstall it after Floqix asks, for every session Claude Code starts from then on. A plugin your organization manages can't be changed, and one built into Claude Code can't be uninstalled.
 
-Every project also gets a `.floqix` folder, on your local machine, in a container, or on an SSH host, with copies of the skills you've added on the Skills page, the plugins you've installed, and the MCP servers in your Claude Code settings. Each is copied once, when you add it, so a later change to a skill doesn't reach its copies. Claude doesn't load the copies by itself. An MCP server is copied with any token in its settings, so Git ignores the folder. Don't edit what's in it, as Floqix can overwrite it.
+Every project also gets a `.floqix` folder, on your local machine, in a container, or on an SSH host, with copies of the skills you've added on the Skills page, the plugins you've installed, and the MCP servers in your Claude Code settings. Each is copied once, when you add it. After you change one, its row on the Skills page says how many projects are out of sync. Click it, and the Projects tab of its page lists every project, with how its copy is and when it was last synced, so you can resync one project or all that need it. Claude doesn't load the copies by itself. An MCP server is copied with any token in its settings, so Git ignores the folder. Don't edit what's in it, as a resync overwrites it.
 
-![The Skills page on its Skills tab, beside the MCP servers and Plugins tabs: five skills in a list, and the details of one, write-tests, with Read SKILL.md, its description, the sections of its instructions, and its folder and files.](docs/images/skills.png)
+![A skill's page, on its Projects tab: a bar of how many projects are out of sync and how many are synced, over a table that gives each project's host, its status, and when it was last synced, with Resync on the two that are out of sync.](docs/images/skills.png)
 
 ### Tasks
 
@@ -188,7 +188,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
 - Adding and signing in to MCP servers from the Skills page: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing plugins and adding marketplaces from the Skills page, and listing the plugins of Claude in a container or on an SSH host there: for now, Claude Code's `claude plugin` and `/plugin` do those.
-- Updating the copies in each project's `.floqix` folder as a skill, plugin, or MCP server changes.
+- Updating the copies in each project's `.floqix` folder by themselves as a skill, plugin, or MCP server changes: for now, you resync them from the Skills page.
 
 ## Acknowledgements
 

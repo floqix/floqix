@@ -11,9 +11,8 @@ import type { McpAttention } from '@/components/skills-page/lib/mcp-attention/mc
 //
 // Its look: the app's tabs across the top (see TabStyles), as the Performance page has
 // them, all as wide as the widest name, 12px in, starting where the title does; the
-// indicator 14px, 6px after the name. Where a skill's or a server's details
-// leave the list too narrow for them, they narrow with it, each name on one line,
-// truncated with an ellipsis.
+// indicator 14px, 6px after the name. Where the panel is too narrow for them, they narrow
+// with it, each name on one line, truncated with an ellipsis.
 interface SkillsPageTabsProps {
   attention?: McpAttention;
 }

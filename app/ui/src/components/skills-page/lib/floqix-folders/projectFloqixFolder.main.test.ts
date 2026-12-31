@@ -1,7 +1,7 @@
 // Tests for the .floqix folder of a project (projectFloqixFolder.main.ts), on the local machine
 // and on a host, whose host server runs in the test's process (see TestHostServer), or is a mock
-// of one from before it could make such a folder (see MockHostServer). How the folder itself is
-// written is tested beside FloqixFolder, in app/host/src/floqix-folder/.
+// of one (see MockHostServer), such as one from before it could make such a folder. How the folder
+// itself is written is tested beside FloqixFolder, in app/host/src/floqix-folder/.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +35,18 @@ function clientOf(t: TestContext, open: () => Promise<ConnectCommand>) {
   const client = new TestHostClient(open);
   t.after(() => client.close());
   return client;
+}
+
+// Has the time stand still at now, for what the app says of when a copy was synced.
+function stopTimeAt(t: TestContext, now: number) {
+  t.mock.timers.enable({ apis: ['Date'], now });
+}
+
+// Has nothing be written where the .floqix folder of project keeps its skills, as Floqix writes
+// nothing through a link, which a repository from elsewhere can have there.
+function linkSkills(project: string) {
+  fs.mkdirSync(path.join(project, '.floqix'));
+  fs.symlinkSync(Testing.tempFolder(), path.join(project, '.floqix', 'skills'), 'junction');
 }
 
 // What the app logs as errors in the test, which are then not printed.
@@ -177,4 +189,173 @@ test('a project on a host whose host server is from before it could make the fol
 
   // Then
   assert.deepEqual(errors(), []);
+});
+
+test('a copy just made is synced, and says when it was', async (t) => {
+  // Given
+  stopTimeAt(t, 1_000_000);
+  const folder = new ProjectFloqixFolder(Testing.tempFolder());
+  const skill = new SkillCustomization(skillFolder('deploy'));
+  await folder.copyMissing([skill]);
+
+  // When
+  const checked = await folder.check([skill]);
+
+  // Then
+  assert.deepEqual(checked, [{ id: 'skills/deploy', state: 'synced', syncedAt: 1_000_000 }]);
+});
+
+test("each copy that isn't the same as yours says why", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  const [older, edited] = [skillFolder('older'), skillFolder('edited')];
+  await folder.copyMissing([new SkillCustomization(older), new SkillCustomization(edited)]);
+  fs.writeFileSync(path.join(older, 'SKILL.md'), 'Yours');
+  fs.writeFileSync(path.join(project, '.floqix', 'skills', 'edited', 'SKILL.md'), "The project's");
+
+  // When
+  const checked = await folder.check([older, edited, skillFolder('missing')].map((each) => new SkillCustomization(each)));
+
+  // Then
+  assert.deepEqual(checked.map(({ state }) => state), ['older', 'edited', 'missing']);
+});
+
+test('a copy that was changed in the project is the same as yours once it has been resynced', async () => {
+  // Given
+  const project = Testing.tempFolder();
+  const folder = new ProjectFloqixFolder(project);
+  const skill = new SkillCustomization(skillFolder('deploy', 'Yours'));
+  await folder.copyMissing([skill]);
+  fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), "The project's");
+
+  // When
+  const { state } = await folder.resync(skill);
+
+  // Then
+  assert.deepEqual({ state, text: read(project, 'skills', 'deploy', 'SKILL.md') }, { state: 'synced', text: 'Yours' });
+});
+
+test("a copy that can't be written says why, now and each time it's checked", async () => {
+  // Given
+  const project = Testing.tempFolder();
+  linkSkills(project);
+  const folder = new ProjectFloqixFolder(project);
+  const skill = new SkillCustomization(skillFolder('deploy'));
+
+  // When
+  const resynced = await folder.resync(skill);
+
+  // Then
+  const failed = { id: 'skills/deploy', state: 'failed', problem: '.floqix/skills is a link, so Floqix writes nothing there.' };
+  assert.deepEqual([resynced, ...(await folder.check([skill]))], [failed, failed]);
+});
+
+test("a copy that couldn't be written says nothing of it once it has been", async (t) => {
+  // Given
+  errorsOf(t);
+  const project = Testing.tempFolder();
+  linkSkills(project);
+  const folder = new ProjectFloqixFolder(project);
+  const skill = new SkillCustomization(skillFolder('deploy'));
+  await folder.copyMissing([skill]);
+  fs.rmSync(path.join(project, '.floqix', 'skills'));
+  await folder.resync(skill);
+
+  // When
+  const checked = await folder.check([skill]);
+
+  // Then
+  assert.deepEqual(checked.map(({ state, problem }) => ({ state, problem })), [{ state: 'synced', problem: undefined }]);
+});
+
+test("a skill that can't be copied says why, until it can", async (t) => {
+  // Given
+  errorsOf(t);
+  const folder = new ProjectFloqixFolder(Testing.tempFolder());
+  const big = skillFolder('big');
+  fs.writeFileSync(path.join(big, 'model.bin'), Buffer.alloc(20 * 1024 * 1024 + 1));
+  await folder.copyMissing([new SkillCustomization(big)]);
+  const before = await folder.check([new SkillCustomization(big)]);
+  fs.rmSync(path.join(big, 'model.bin'));
+
+  // When
+  const after = await folder.check([new SkillCustomization(big)]);
+
+  // Then
+  const expected = [{ id: 'skills/big', state: 'uncopiable', problem: 'Its files come to more than 20 MB, the most Floqix copies.' }, { id: 'skills/big', state: 'missing' }];
+  assert.deepEqual([...before, ...after], expected);
+});
+
+test("a project whose folder isn't there has no copies to tell of", async () => {
+  // Given
+  const folder = new ProjectFloqixFolder(path.join(Testing.tempFolder(), 'gone'));
+
+  // When
+  const checked = await folder.check([new SkillCustomization(skillFolder('deploy'))]);
+
+  // Then
+  assert.deepEqual(checked, [{ id: 'skills/deploy', state: 'no-folder' }]);
+});
+
+test("copies are checked once what's being copied has been", async () => {
+  // Given
+  const folder = new ProjectFloqixFolder(Testing.tempFolder());
+  const skill = new SkillCustomization(skillFolder('deploy'));
+  void folder.copyMissing([skill]);
+
+  // When
+  const checked = await folder.check([skill]);
+
+  // Then
+  assert.deepEqual(checked.map(({ state }) => state), ['synced']);
+});
+
+test('the copies in a project on a host are told as they are there', async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const client = clientOf(t, () => server.connectCommand());
+  await client.connected();
+  const folder = new ProjectFloqixFolder(server.folder, client);
+  const [deploy, review] = ['deploy', 'review'].map((name) => new SkillCustomization(skillFolder(name)));
+  await folder.copyMissing([deploy, review]);
+  fs.writeFileSync(path.join(server.folder, '.floqix', 'skills', 'review', 'SKILL.md'), "The project's");
+
+  // When
+  const checked = await folder.check([deploy, review]);
+
+  // Then
+  assert.deepEqual(checked.map(({ state }) => state), ['synced', 'edited']);
+});
+
+test("a copy on a host the app can't reach any more says when it was last synced", async (t) => {
+  // Given
+  stopTimeAt(t, 1_000_000);
+  const server = new MockHostServer({ account: new MockAccount() });
+  const client = clientOf(t, async () => server);
+  await client.connected();
+  const folder = new ProjectFloqixFolder('/workspace/garden', client);
+  const skill = new SkillCustomization(skillFolder('deploy'));
+  await folder.copyMissing([skill]);
+  server.kill();
+  await Testing.waitFor(() => client.status() !== 'connected');
+
+  // When
+  const checked = await folder.check([skill]);
+
+  // Then
+  assert.deepEqual(checked, [{ id: 'skills/deploy', state: 'offline', syncedAt: 1_000_000 }]);
+});
+
+test("a host whose host server is from before it could tell says so for each copy", async (t) => {
+  // Given
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
+  await client.connected();
+
+  // When
+  const checked = await new ProjectFloqixFolder('/workspace/garden', client).check([new SkillCustomization(skillFolder('deploy'))]);
+
+  // Then
+  assert.deepEqual(checked, [{ id: 'skills/deploy', state: 'outdated' }]);
 });

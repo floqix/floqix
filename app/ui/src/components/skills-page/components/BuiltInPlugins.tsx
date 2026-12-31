@@ -9,8 +9,7 @@ import { PluginWords } from '@/components/skills-page/lib/pluginWords';
 // how many there are, or how many a search finds, such as "9 built-in plugins". A click on
 // the line unfolds them under it, after a line saying what they are, and another folds
 // them away again (open, said through onOpenChange). Each is a row as yours are, and a
-// click on one opens its details (onSelect; selectedKey is the key of the plugin whose
-// details are open, see PluginLists.keyOf).
+// click on one opens its page (onOpenPlugin).
 //
 // Its look is McpServerFold's: a 32px row as wide as the rows, 8px in, with the sidebar's
 // 14px chevron turning over 150ms, 6px before 12px medium grey text, which darkens as you
@@ -19,12 +18,11 @@ import { PluginWords } from '@/components/skills-page/lib/pluginWords';
 interface BuiltInPluginsProps {
   plugins: Plugin[];
   open: boolean;
-  selectedKey?: string;
   onOpenChange: (open: boolean) => void;
-  onSelect: (plugin: Plugin) => void;
+  onOpenPlugin: (plugin: Plugin) => void;
 }
 
-export function BuiltInPlugins({ plugins, open, selectedKey, onOpenChange, onSelect }: BuiltInPluginsProps) {
+export function BuiltInPlugins({ plugins, open, onOpenChange, onOpenPlugin }: BuiltInPluginsProps) {
   function handleToggle() {
     onOpenChange(!open);
   }
@@ -44,7 +42,7 @@ export function BuiltInPlugins({ plugins, open, selectedKey, onOpenChange, onSel
         <>
           <p className="px-2 pb-1 text-caption text-passive">{PluginWords.BUILT_IN}</p>
           {plugins.map((plugin) => (
-            <PluginRow key={PluginLists.keyOf(plugin)} plugin={plugin} selected={PluginLists.keyOf(plugin) === selectedKey} onSelect={() => onSelect(plugin)} />
+            <PluginRow key={PluginLists.keyOf(plugin)} plugin={plugin} onOpen={() => onOpenPlugin(plugin)} />
           ))}
         </>
       )}

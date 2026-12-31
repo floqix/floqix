@@ -5,15 +5,22 @@ import path from 'node:path';
 import { FolderPaths } from '../folderPaths.ts';
 import type { CopiedFile } from '../interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../interfaces/FolderCopy.ts';
+import type { FoundCopy } from '../interfaces/FoundCopy.ts';
 import { Refusal } from '../refusal.ts';
+import { CopyHash } from './copyHash.ts';
+import { FolderFiles } from './folderFiles.ts';
 import { Replacement } from './replacement.ts';
 
 export class FolderCopies {
   // The folder the copies are in.
   readonly folder: string;
 
-  constructor(folder: string) {
+  // The ID of the copy called name (see CopyIds).
+  private readonly idOf: (name: string) => string;
+
+  constructor(folder: string, idOf: (name: string) => string) {
     this.folder = folder;
+    this.idOf = idOf;
   }
 
   // The names of the copies, or none while the folder isn't there. A link counts as none, as
@@ -22,6 +29,18 @@ export class FolderCopies {
     const entries = await fs.readdir(this.folder, { withFileTypes: true }).catch(() => []);
     const names = entries.filter((entry) => entry.isDirectory() && FolderPaths.isFolderName(entry.name)).map((entry) => entry.name);
     return names.sort();
+  }
+
+  // Each copy whose ID is in ids, as it is now, without the hash of one whose files can't all be
+  // read, as Floqix didn't write it so.
+  async found(ids: string[]) {
+    const found: FoundCopy[] = [];
+    // One at a time, as a system limits how many files an app has open at once.
+    for (const name of (await this.names()).filter((each) => ids.includes(this.idOf(each)))) {
+      const files = await FolderFiles.read(path.join(this.folder, name)).catch(() => undefined);
+      found.push({ id: this.idOf(name), ...(files && { hash: CopyHash.ofFiles(files) }) });
+    }
+    return found;
   }
 
   // Writes a copy, in place of the one there by its name. Refuses one that would write anything

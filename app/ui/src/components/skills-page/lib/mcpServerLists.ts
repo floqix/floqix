@@ -39,10 +39,11 @@ export class McpServerLists {
   }
 
   // A name for a server that tells it from every other on the page, such as for the one
-  // whose details are open: its name, after where it comes from, as one of yours may have
-  // the name of one that comes with the app.
+  // whose page is open: its name, after whether it comes with the app, as one of yours may
+  // have the name of one that does. It's the same once you've removed the server, and once
+  // you've put it back, though the app no longer knows where a removed one comes from.
   static keyOf(server: McpServer) {
-    return `${server.scope}:${server.name}`;
+    return `${server.scope === 'system' ? 'system' : 'yours'}:${server.name}`;
   }
 
   // The servers in list that match a search (query: the words looked for in their names,
@@ -80,8 +81,9 @@ export class McpServerLists {
   }
 
   // Removes server from Claude Code, for every session (see ClaudeMcp in
-  // lib/claude-mcp/claudeMcp.main.ts), and once it's done, takes it out of your servers and reads the removed ones again, as a server that comes out of no
-  // settings is now blocked in them, and among them. Resolves with what came of it.
+  // lib/claude-mcp/claudeMcp.main.ts), and once it's done, takes it out of your servers and
+  // reads the removed ones again, as a server that comes out of no settings is now blocked in
+  // them, and among them. Resolves with what came of it.
   async remove(server: McpServer): Promise<McpServerChange> {
     const change = await McpServerLists.asked(() => window.skills.removeMcpServer(server), "Floqix couldn't remove it.");
     if (change.problem || !this.open) return change;

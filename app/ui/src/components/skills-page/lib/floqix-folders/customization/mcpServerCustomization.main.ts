@@ -4,13 +4,14 @@
 import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
 import type { McpServerCopy } from '../../../../../../../host/src/interfaces/McpServerCopy.ts';
+import { CustomizationIds } from '../../customizationIds.ts';
 import { Customization } from './customization.main.ts';
 
 export class McpServerCustomization extends Customization {
   private readonly server: McpServerCopy;
 
   constructor(server: McpServerCopy) {
-    super(server.name);
+    super(CustomizationIds.ofMcpServer(server.name), server.name);
     this.server = server;
   }
 

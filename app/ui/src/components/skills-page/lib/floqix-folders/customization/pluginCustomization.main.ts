@@ -1,17 +1,18 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a plugin you've installed in Claude Code, whose copies are called by its ID.
+import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { CustomizationCopies } from '../../../../../../../host/src/interfaces/CustomizationCopies.ts';
 import type { FloqixFolderContents } from '../../../../../../../host/src/interfaces/FloqixFolderContents.ts';
 import type { Plugin } from '../../../../../lib/bridge.ts';
+import { CustomizationIds } from '../../customizationIds.ts';
 import { Customization } from './customization.main.ts';
-import { FolderFiles } from './folderFiles.main.ts';
 
 export class PluginCustomization extends Customization {
   private readonly folder: string;
 
   // The plugin with the ID id, installed in folder.
   constructor(id: string, folder: string) {
-    super(id);
+    super(CustomizationIds.ofPlugin(id), id);
     this.folder = folder;
   }
 
@@ -26,6 +27,6 @@ export class PluginCustomization extends Customization {
   }
 
   async copies(): Promise<CustomizationCopies> {
-    return { skills: [], plugins: [{ name: this.name, files: await FolderFiles.read(this.folder) }], mcpServers: [] };
+    return { skills: [], plugins: [{ name: this.name, files: await FloqixFolder.filesIn(this.folder) }], mcpServers: [] };
   }
 }

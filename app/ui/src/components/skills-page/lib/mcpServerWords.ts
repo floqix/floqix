@@ -4,7 +4,7 @@ import { McpServerStatuses } from '@/components/skills-page/lib/mcp-server-statu
 import { McpTransports } from '@/components/skills-page/lib/mcp-transport/mcpTransports';
 
 // What the Skills page says of an MCP server, in words: on its row, what it runs or is
-// for, and its tools or what stops it; in its details, what its state means, where
+// for, and its tools or what stops it; on its page, what its state means, where
 // Claude has it and how it runs; in the dialog that asks before it's removed, what
 // removing it does, by where it comes from (see McpServerRemoval in
 // lib/claude-mcp/real-claude-mcp/mcp-server-removal/); and on the lines that fold away the
@@ -29,7 +29,7 @@ export class McpServerWords {
     return McpServerStatuses.of(server.status).label(server);
   }
 
-  // What a server's state means, as its details say it.
+  // What a server's state means, as its page says it.
   static state(server: McpServer) {
     return McpServerStatuses.of(server.status).meaning(server);
   }
@@ -55,7 +55,7 @@ export class McpServerWords {
     return McpTransports.of(server.transport).howItRuns;
   }
 
-  // Whether a server's details show what it runs, its command or URL, under how it
+  // Whether a server's page shows what it runs, its command or URL, under how it
   // runs: all but the app's own, which runs nothing.
   static showsWhatRuns(server: McpServer) {
     return McpTransports.of(server.transport).showsWhatRuns && server.runs !== '';

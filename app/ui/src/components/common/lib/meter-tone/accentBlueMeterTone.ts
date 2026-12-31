@@ -1,4 +1,4 @@
-import { MeterTone } from './meterTone';
+import { MeterTone } from './meterTone.ts';
 
 // The accent blue, such as a usage limit while there's room, or the speech model's
 // download.

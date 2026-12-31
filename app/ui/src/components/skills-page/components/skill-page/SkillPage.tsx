@@ -1,123 +1,84 @@
-import { useCallback, useEffect, useRef, type KeyboardEvent, type RefCallback } from 'react';
-import { ChevronLeft } from '@mynaui/icons-react';
-import { PageButtons } from '@/components/common/lib/pageButtons';
+import { useMemo, useRef } from 'react';
+import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
 import type { Skill } from '@/lib/bridge';
-import { ColumnArea } from '@/lib/columnArea';
 import { InstructionSections } from '../../lib/instructionSections';
-import { SkillActions } from '../SkillActions';
-import { SkillFacts } from '../SkillFacts';
+import { CustomizationPage } from '../customization-page/CustomizationPage';
+import { SkillActions } from './components/SkillActions';
+import { SkillFacts } from './components/SkillFacts';
 import { SkillInstructions } from './components/SkillInstructions';
 import { SkillOutline } from './components/SkillOutline';
 
-// A skill's page, which Read SKILL.md, or a section, in its details (SkillDetails) opens in
-// the Skills page's place, as the user picked from a design review, so its instructions
-// have the room to be read: where it is, as its details say it (Personal, the project or
-// the folder it's in, or Comes with Floqix), its name as the page's heading, its
-// description, Show in folder and Remove (see SkillActions), and what it's made of
-// (SkillFacts); then its instructions, drawn from their Markdown
-// (SkillInstructions), with their outline (SkillOutline) beside them where there's room,
-// which scrolls to a section. It opens at a section with startAt, a section's id, and
-// otherwise at its top. Skills, over it, or Escape, goes back to the Skills page as you
-// left it (onBack).
+// A skill's page (skill), which a click on its row opens in the Skills page's place (see
+// CustomizationPage): where it is (Personal, the project or the folder it's in, or Comes with
+// Floqix), its name, what it's for, Show in folder and Remove (see SkillActions, onRemove), and two
+// tabs. Instructions, which it opens on, has its instructions, drawn from their Markdown
+// (SkillInstructions), with their outline (SkillOutline) beside them where there's room, which
+// scrolls to a section, and what the skill is made of (SkillFacts). Projects has how its copy in
+// each project is (copies, onResync), but for a system skill, which isn't copied and so has no
+// tabs. A skill whose folder is gone has none either, and says so, with what to do about it.
+// Skills, over the page, or Escape, goes back to the list (onBack).
 //
-// Its look follows a task's page (see TaskEditor): Skills is a quiet button with a chevron
-// before it, in a 40px bar across the top, 8px in. Under it, the page scrolls on its own,
-// in the panel's column (centre-column), whose whole width it takes, 32px from the bar.
-// The label is in 12px medium grey, the name in the pages' 21px semibold heading 6px
-// under it, and the description in the chat's reading size in grey, with the buttons 12px
-// under it. A hairline under them, then the instructions, in a reply's text. Where the
-// column is 44rem wide or more, the outline and the facts sit in a column of 14rem at its right,
-// 40px from the instructions, the outline staying in view as the page scrolls; otherwise
-// the facts sit over the hairline, and there's no outline.
+// Its look is CustomizationPage's, with the instructions in a reply's text. Where the column is
+// 44rem wide or more, the outline and the facts sit in a column of 14rem at its right, 40px from
+// the instructions, and stay in view as the page scrolls; otherwise the facts sit over the
+// instructions, with a hairline between them, and there's no outline.
 interface SkillPageProps {
   skill: Skill;
-  startAt?: string;
+  copies?: ProjectCopy[];
+  onResync: (projectIds: number[]) => Promise<ProjectCopy[]>;
   onBack: () => void;
   onRemove: () => void;
 }
 
-export function SkillPage({ skill, startAt, onBack, onRemove }: SkillPageProps) {
+export function SkillPage({ skill, copies, onResync, onBack, onRemove }: SkillPageProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const backRef = useRef<HTMLButtonElement>(null);
-  const sections = InstructionSections.of(skill.instructions);
+  const sections = useMemo(() => InstructionSections.of(skill.instructions), [skill.instructions]);
   const outline = sections.filter((section) => section.level === 2);
-  // The element that scrolls the page, which also keeps the column in its place (see
-  // ColumnArea.ref).
-  const keepScroller = useCallback<RefCallback<HTMLDivElement>>((element) => {
-    scrollerRef.current = element;
-    return ColumnArea.ref(element);
-  }, []);
-
-  useEffect(() => {
-    backRef.current?.focus({ preventScroll: true });
-    if (startAt) scrollTo(startAt, false);
-  }, [startAt]);
 
   // Scrolls the page, and nothing around it, to the section with the id given.
-  function scrollTo(id: string, smooth: boolean) {
+  function handlePick(id: string) {
     const scroller = scrollerRef.current;
     const section = scroller?.querySelector(`[data-section="${id}"]`);
     if (!scroller || !section) return;
     const top = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 16;
-    scroller.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
-  }
-
-  function handleBack() {
-    onBack();
-  }
-
-  function handlePick(id: string) {
-    scrollTo(id, true);
-  }
-
-  // Escape goes back, unless something on the page took it first, such as a tooltip.
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.preventDefault();
-    onBack();
+    scroller.scrollTo({ top, behavior: 'smooth' });
   }
 
   return (
-    // Focusable from a click, so Escape goes back from wherever you clicked in it.
-    <div tabIndex={-1} onKeyDown={handleKeyDown} aria-label={skill.name} className="flex h-full min-h-0 flex-col outline-none">
-      <div className="flex h-10 shrink-0 items-center pr-4 pl-2">
-        <button ref={backRef} type="button" onClick={handleBack} className={PageButtons.QUIET_SM}>
-          <ChevronLeft size={14} aria-hidden="true" />
-          Skills
-        </button>
-      </div>
-      <div
-        ref={keepScroller}
-        className="min-h-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
-      >
-        <div className="centre-column @container pt-8 pb-12">
-          <div className="flex gap-10">
-            <article className="flex min-w-0 flex-1 flex-col gap-5">
-              <header className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <p className="truncate text-small font-medium text-muted-foreground">{skill.place}</p>
-                  <h1 className="text-heading wrap-anywhere text-foreground">{skill.name}</h1>
-                </div>
-                {skill.description && <p className="text-reply text-muted-foreground">{skill.description}</p>}
-                <div className="flex flex-wrap items-center gap-1">
-                  <SkillActions skill={skill} onRemove={onRemove} />
-                </div>
-              </header>
-              <div className="@min-[44rem]:hidden">
-                <SkillFacts skill={skill} />
-              </div>
-              <div className="h-px bg-divider" />
+    <CustomizationPage
+      back="Skills"
+      place={skill.place}
+      name={skill.name}
+      description={skill.description}
+      actions={<SkillActions skill={skill} onRemove={onRemove} />}
+      detailsTab="Instructions"
+      copies={copies}
+      onResync={onResync}
+      onBack={onBack}
+      scrollerRef={scrollerRef}
+    >
+      {skill.missing ? (
+        <p className="text-body wrap-anywhere text-foreground">Its folder isn't there anymore, at {skill.path}. Remove it from the list, or put the folder back.</p>
+      ) : (
+        <div className="flex gap-10">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <div className="border-b border-divider pb-5 @min-[44rem]:hidden">
+              <SkillFacts skill={skill} />
+            </div>
+            {skill.instructions.trim() ? (
               <SkillInstructions sections={sections} folder={skill.path} />
-            </article>
-            <aside className="hidden w-56 shrink-0 @min-[44rem]:block">
-              <div className="sticky top-0 flex flex-col gap-6 pt-1">
-                {outline.length > 0 && <SkillOutline sections={outline} onPick={handlePick} />}
-                <SkillFacts skill={skill} />
-              </div>
-            </aside>
+            ) : (
+              <p className="text-control text-muted-foreground">Its SKILL.md has no instructions.</p>
+            )}
           </div>
+          <aside aria-label="About the skill" className="hidden w-56 shrink-0 @min-[44rem]:block">
+            <div className="sticky top-0 flex flex-col gap-6 pt-1">
+              {outline.length > 0 && <SkillOutline sections={outline} onPick={handlePick} />}
+              <SkillFacts skill={skill} />
+            </div>
+          </aside>
         </div>
-      </div>
-    </div>
+      )}
+    </CustomizationPage>
   );
 }

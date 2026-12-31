@@ -200,6 +200,29 @@ test("a .floqix folder that can't be made says why", async (t) => {
   await assert.rejects(making, /There's no folder at/);
 });
 
+test("how each copy in a project's .floqix folder is comes from its host", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  await client.copyToFloqixFolder(server.folder, { skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+
+  // When
+  const { copies } = await client.floqixFolderCopies(server.folder, ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(copies?.map(({ id, edited }) => ({ id, edited })), [{ id: 'mcpServers/notes', edited: false }]);
+});
+
+test("a host whose host server is from before it could say how a project's copies are is outdated", async (t) => {
+  // Given
+  const client = await outdated(t);
+
+  // When
+  const found = await client.floqixFolderCopies('/workspace/garden', ['mcpServers/notes']);
+
+  // Then
+  assert.deepEqual(found, { unavailable: 'outdated' });
+});
+
 test("a host's events are those that its event bus has received, the newest first", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);

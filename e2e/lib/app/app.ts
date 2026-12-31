@@ -278,6 +278,13 @@ export class App {
     await FilePicker.pick(this.page, files, open);
   }
 
+  // Tells the page that its window has the focus again, as when you come back to it from another
+  // program, such as your editor. The page has to be told, as it never loses the focus (see
+  // keepFocus).
+  async comeBack() {
+    await this.page.evaluate("window.dispatchEvent(new Event('focus'))");
+  }
+
   // Has each wait of a minute or more that the page starts from now on be over a hundred times
   // sooner, for what the app says only after minutes, such as that a host still doesn't answer.
   async shortenLongWaits() {

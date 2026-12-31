@@ -7,6 +7,6 @@ export abstract class PluginScope {
   // as user.
   abstract readonly text: string;
 
-  // Where Claude has a plugin these settings install, as its details say it.
+  // Where Claude has a plugin these settings install, as its page says it.
   abstract readonly whereClaudeHasIt: string;
 }

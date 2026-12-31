@@ -3,7 +3,7 @@ import type { InstructionSection } from './InstructionSection.ts';
 // A skill's instructions, the Markdown of its SKILL.md after the frontmatter, cut into
 // sections at each heading of level 1 or 2 outside a code block: for the skill's page to
 // draw each under a mark it can scroll to, and for an outline of its ## headings, which
-// the skill's details and its page list.
+// the page lists beside them.
 export class InstructionSections {
   private static readonly HEADING = /^(#{1,2}) (.+)$/;
   private static readonly FENCE = /^\s*(```|~~~)/;

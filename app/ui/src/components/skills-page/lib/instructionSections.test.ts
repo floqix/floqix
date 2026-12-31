@@ -1,5 +1,5 @@
 // Tests for how a skill's instructions are cut into sections and outlined
-// (instructionSections.ts), for its details and its page. npm test runs them.
+// (instructionSections.ts), for its page. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { InstructionSections } from './instructionSections.ts';

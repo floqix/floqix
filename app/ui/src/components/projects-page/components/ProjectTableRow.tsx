@@ -1,13 +1,13 @@
 import { useState } from 'react';
+import { AgeInWords } from '@/components/common/AgeInWords';
 import { PathLine } from '@/components/common/path-line/PathLine';
 import { RenameField } from '@/components/common/RenameField';
+import { HostName } from '@/components/HostName';
 import { ProjectActions } from '@/components/project-actions/ProjectActions';
 import type { ProjectFolderSettings } from '@/lib/bridge';
 import type { Availability } from '@/lib/availability/availability';
 import { FolderColumn } from '../lib/folderColumn';
 import type { ProjectListing } from '../lib/ProjectListing';
-import { HostName } from './HostName';
-import { LastActive } from './LastActive';
 
 // A project's row in the Projects page's table (listing): its name, the host it's on, while the
 // table has a column for it (showsHost), with whether Claude can work there (hostStatus), its
@@ -86,7 +86,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
         <PathLine path={project.path} />
       </td>
       <td className="pr-2 pl-1.5">
-        <LastActive at={lastActiveAt} />
+        <AgeInWords at={lastActiveAt} />
       </td>
       <td className="pr-1">
         {!renaming && (

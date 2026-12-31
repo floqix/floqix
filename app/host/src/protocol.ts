@@ -6,11 +6,11 @@
 // The app sends requests, { id, method, params }, and the server answers each with
 // { id, result } or { id, error: { message } } (see Response), in the order they came, but for those that
 // wait for something else: visit, for a process's own answer; previewPage, checkFolder and
-// readTextFile, for a file; makeWorktree and removeWorktree, for git; floqixFolder and
-// copyToFloqixFolder, for the files of a project's .floqix folder; health, when it's to run
-// the checks first, for those; and update, for the latest version to be installed. What a
-// process does comes as events, { method: 'event', params }, each with a sequence number
-// (seq), from 1 for each process.
+// readTextFile, for a file; makeWorktree and removeWorktree, for git; floqixFolder,
+// copyToFloqixFolder and floqixFolderCopies, for the files of a project's .floqix folder;
+// health, when it's to run the checks first, for those; and update, for the latest version to
+// be installed. What a process does comes as events, { method: 'event', params }, each with a
+// sequence number (seq), from 1 for each process.
 // The server keeps every event on disk, so after a reconnect the app can ask for the ones
 // it missed (see attach in Requests). What the app writes to a process has a sequence
 // number too (input), so after a reconnect it can send again whatever it isn't sure

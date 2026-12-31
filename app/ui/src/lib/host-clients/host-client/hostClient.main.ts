@@ -15,6 +15,7 @@
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
 import type { CustomizationCopies } from '../../../../../host/src/interfaces/CustomizationCopies.ts';
+import type { FoundCopies } from '../../../../../host/src/interfaces/FoundCopies.ts';
 import type { TextFile } from '../../../../../host/src/interfaces/TextFile.ts';
 import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
@@ -177,6 +178,18 @@ export class HostClient implements HostConnectionStatus {
   // can't be written.
   async copyToFloqixFolder(folder: string, copies: CustomizationCopies) {
     await this.connection.request('copyToFloqixFolder', { folder, ...copies });
+  }
+
+  // How each copy in that folder whose ID is in ids is now, or why that can't be told, as
+  // FloqixFolder gives it, or 'outdated' when the host server is from before it could say. Rejects
+  // when the copies can't be read, and while the app can't reach the host.
+  async floqixFolderCopies(folder: string, ids: string[]): Promise<FoundCopies> {
+    try {
+      return await this.connection.request('floqixFolderCopies', { folder, ids });
+    } catch (error) {
+      if (HostServerConnection.lacksMethod(error)) return { unavailable: 'outdated' };
+      throw error;
+    }
   }
 
   // What the health checks there found as they last ran, or undefined while they haven't yet;
