@@ -44,14 +44,20 @@ export class ReturnFocus {
   }
 
   // As a page opens from a row of a menu, the row goes with the menu, so it's the button that opened
-  // the menu that's noted.
+  // the menu that's noted, unless the row was clicked. The row under the pointer has the focus too,
+  // and shows it when the menu took it from a text box, so one with the pointer on it was clicked.
   private static fromPage() {
     const focus = new ReturnFocus();
     focus.noteKeyboardFocus();
-    const menu = focus.returnTo?.closest('[role="menu"]');
-    const opener = document.getElementById(menu?.getAttribute('aria-labelledby') ?? '');
-    if (opener) focus.returnTo = opener;
+    const row = focus.returnTo?.closest('[role="menuitem"]');
+    if (row) focus.returnTo = row.matches(':hover') ? undefined : ReturnFocus.openerOf(row);
     return focus;
+  }
+
+  // The button that opened the menu that row is in.
+  private static openerOf(row: Element) {
+    const menu = row.closest('[role="menu"]');
+    return document.getElementById(menu?.getAttribute('aria-labelledby') ?? '') ?? undefined;
   }
 
   private noteKeyboardFocus() {
