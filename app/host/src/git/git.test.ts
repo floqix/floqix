@@ -9,6 +9,7 @@ import { Testing } from '../testing.ts';
 import { Git } from './git.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
+const WINDOWS = process.platform === 'win32';
 
 // A new repository that has a file in the folder tracked, and not the one in the folder other.
 function repository() {
@@ -22,10 +23,11 @@ function repository() {
   return folder;
 }
 
-// Has the environment variable called name be value until the test t ends.
-function setVariable(t: TestContext, name: string, value: string) {
+// Has the environment variable called name be value, or unset without one, until the test t ends.
+function setVariable(t: TestContext, name: string, value?: string) {
   const before = process.env[name];
-  process.env[name] = value;
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
   t.after(() => {
     if (before === undefined) delete process.env[name];
     else process.env[name] = before;
@@ -102,6 +104,31 @@ test('the program that a repository names to watch its files is not run', { skip
 
   // Then
   assert.equal(fs.existsSync(ran), false);
+});
+
+test('a git.exe that the project brought along is not run', { skip: !HAS_GIT || (!WINDOWS && 'only Windows looks for a program in the folder it starts in') }, async (t) => {
+  // Given
+  const folder = repository();
+  // Set, as Claude Code sets it for what it runs, it has Windows look on the PATH alone.
+  setVariable(t, 'NoDefaultCurrentDirectoryInExePath');
+  fs.copyFileSync(path.join(process.env.SystemRoot ?? '', 'System32', 'hostname.exe'), path.join(folder, 'git.exe'));
+
+  // When
+  const tracked = await Git.tracks(folder, 'tracked');
+
+  // Then
+  assert.equal(tracked, true);
+});
+
+test('a git that takes longer than it may is stopped', { skip: !HAS_GIT }, async () => {
+  // Given
+  const folder = repository();
+
+  // When
+  const waiting = Git.run(folder, ['-c', 'alias.wait=!sleep 5', 'wait'], {}, 1);
+
+  // Then
+  await assert.rejects(waiting, /exited with code null/);
 });
 
 test('a repository that git cannot read is not taken for one without the folder', { skip: !HAS_GIT }, async () => {

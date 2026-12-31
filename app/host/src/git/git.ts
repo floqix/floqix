@@ -2,6 +2,7 @@
 // errors, and what it says of a worktree and of the repository the worktree belongs to.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Environment } from '../interfaces/Environment.ts';
 import { GitError } from './gitError.ts';
@@ -16,10 +17,21 @@ export class Git {
 
   // Runs git with args in the folder cwd, with env added to its environment, and resolves
   // with what it printed, trimmed, or rejects with a GitError, whose message is the line
-  // git gave as the reason, short enough for the Fork button's tooltip.
-  static run(cwd: string, args: string[], env: Environment = {}) {
+  // git gave as the reason, short enough for the Fork button's tooltip. Given timeoutMs, it
+  // stops git, and rejects, once that's taken so long.
+  //
+  // git starts in the home folder, and goes to cwd itself (-C), as cwd can be in a project that
+  // someone else made. Windows looks for a program in the folder it's to start in before it looks
+  // on the PATH, so from cwd it would run a git.exe that the project brought along.
+  static run(cwd: string, args: string[], env: Environment = {}, timeoutMs?: number) {
     return new Promise<string>((resolve, reject) => {
-      const child = spawn('git', args, { cwd, env: { ...Git.environment(), ...env }, windowsHide: true });
+      const child = spawn('git', ['-C', cwd, ...args], {
+        cwd: os.homedir(),
+        env: { ...Git.environment(), ...env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout: timeoutMs,
+      });
       let output = '';
       let errors = '';
       child.stdout.setEncoding('utf8');
