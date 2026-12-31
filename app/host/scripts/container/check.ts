@@ -26,13 +26,13 @@ import { Protocol } from '../../src/protocol/protocol.ts';
 import type { ProcessEvent } from '../../src/protocol/interfaces/ProcessEvent.ts';
 import { Wait } from '../../src/test-helpers/wait.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
-import { CheckArchive } from '../checkArchive.ts';
-import { CheckResources } from '../checkResources.ts';
-import { CheckStep } from '../checkStep.ts';
-import { DockerCli } from '../dockerCli.ts';
+import { CheckArchive } from '../lib/checkArchive.ts';
+import { CheckResources } from '../lib/checkResources.ts';
+import { CheckStep } from '../lib/checkStep.ts';
+import { DockerCli } from '../lib/dockerCli.ts';
 import { ProcessOutput } from './process-output/processOutput.ts';
-import { SetupCommand } from './setupCommand.ts';
-import { SshClient } from '../sshClient.ts';
+import { SetupCommand } from './setup-command/setupCommand.ts';
+import { SshClient } from '../lib/sshClient.ts';
 
 // The folder the image builds from, app/host/, which scripts/ is in, and its Dockerfile there.
 const HOST_FOLDER = fileURLToPath(new URL('../..', import.meta.url));

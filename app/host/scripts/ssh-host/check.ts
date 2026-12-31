@@ -14,11 +14,11 @@ import type { Requests } from '../../src/protocol/interfaces/Requests.ts';
 import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol/protocol.ts';
 import { Wait } from '../../src/test-helpers/wait.ts';
-import { CheckArchive } from '../checkArchive.ts';
+import { CheckArchive } from '../lib/checkArchive.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
-import { CheckResources } from '../checkResources.ts';
-import { CheckStep } from '../checkStep.ts';
-import { SshClient } from '../sshClient.ts';
+import { CheckResources } from '../lib/checkResources.ts';
+import { CheckStep } from '../lib/checkStep.ts';
+import { SshClient } from '../lib/sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 

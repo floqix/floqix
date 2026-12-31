@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export class CheckArchive {
-  private static readonly PACK = fileURLToPath(new URL('../packaging/pack.sh', import.meta.url));
+  private static readonly PACK = fileURLToPath(new URL('../../packaging/pack.sh', import.meta.url));
 
   // A version newer than any there is, for a check to update a server to.
   static readonly NEWER = '99.0.1';

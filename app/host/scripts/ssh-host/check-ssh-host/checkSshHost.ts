@@ -5,9 +5,9 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CheckArchive } from '../../checkArchive.ts';
-import { CheckResources } from '../../checkResources.ts';
-import { DockerCli } from '../../dockerCli.ts';
+import { CheckArchive } from '../../lib/checkArchive.ts';
+import { CheckResources } from '../../lib/checkResources.ts';
+import { DockerCli } from '../../lib/dockerCli.ts';
 import type { Distribution } from './Distribution.ts';
 
 export class CheckSshHost {

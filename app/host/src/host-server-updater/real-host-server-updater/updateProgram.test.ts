@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { UpdateProgram } from './updateProgram.ts';
 
 const NEEDS_FULL_DISK = { skip: !fs.existsSync('/dev/full') };
-// The toolbox has no curl (see realHostServerUpdate.test.ts).
+// The toolbox has no curl (see realHostServerUpdater.test.ts).
 const NEEDS_CURL = { skip: NEEDS_FULL_DISK.skip || Boolean(spawnSync('curl', ['--version']).error) };
 
 const DISK_FULL = "the host's disk is full. Make some room on it, then try again.";

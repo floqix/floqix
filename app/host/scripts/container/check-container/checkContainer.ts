@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { Protocol } from '../../../src/protocol/protocol.ts';
 import { Wait } from '../../../src/test-helpers/wait.ts';
-import { CheckResources } from '../../checkResources.ts';
-import { DockerCli } from '../../dockerCli.ts';
+import { CheckResources } from '../../lib/checkResources.ts';
+import { DockerCli } from '../../lib/dockerCli.ts';
 import { ContainerConnection } from './containerConnection.ts';
 
 export class CheckContainer {
