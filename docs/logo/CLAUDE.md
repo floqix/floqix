@@ -5,19 +5,19 @@ The Floqix logo, which the user chose on 20 December 2026: three swifts flying u
 ## Files
 
 - `floqix-mark.svg`: the mark, for dark backgrounds. `floqix-mark-light.svg` is for light ones, with a deeper gold, #C08400, as the site's #FFC24B nearly vanishes on white: 1.46:1 against #F3F4FA, where #C08400 reaches 2.92:1. `floqix-mark-black.svg` and `floqix-mark-white.svg` are in one colour.
-- `floqix-lockup.svg` and `floqix-lockup-light.svg`: the mark with the name, FLOQIX in Sofia Sans Medium tracked 0.42em as in the site's header, turned into outlines so they need no font. The README's header shows them, the light one in GitHub's light theme.
+- `floqix-lockup.svg` and `floqix-lockup-light.svg`: the mark with the name, FLOQIX in Sofia Sans Medium tracked 0.42em as in the site's header, turned into outlines so they need no font. Nothing in the repository shows them: they're for a page elsewhere that asks for a logo, the light one for a light background.
 - `floqix-app-icon.svg`: the app icon, the flock on a Deep Ribbon Indigo tile. `floqix-app-icon-small.svg`: the gold bird alone, drawn heavier, for 32 px and below, where the flock blurs.
-- `floqix-avatar.png`: the GitHub organization's avatar, 500 px, the tile's colour edge to edge, as GitHub rounds it itself. `floqix-social.png`: the repository's social preview on GitHub and the card a link to the site shows, 1280 by 640. GitHub takes both only by hand: the avatar in the organization's settings, the preview in the repository's.
+- `floqix-avatar.png`: the GitHub organization's avatar, 500 px, the tile's colour edge to edge, as GitHub rounds it itself. `floqix-social.png`: the repository's social preview on GitHub and the card a link to the site shows, 1280 by 640, with the website's hero on it. It's drawn with the README's pictures (see "Drawing the README's pictures" in `docs/CLAUDE.md`), and GitHub takes at most 1 MB. GitHub takes both only by hand: the avatar in the organization's settings, the preview in the repository's.
 
 ## Where it's used
 
 - The app's icons, in `app/ui/build/` (see "Installers" in `app/ui/CLAUDE.md`): `icon.ico` for Windows, 15 sizes from 16 to 256 px; `icon.icns` for macOS, drawn to Apple's icon shape, a rounded square 824 px wide on a 1024 canvas; and `icons/` for Linux, PNGs from 16 to 512 px. Each is the small icon at 32 px and below and the flock above.
 - The site, in `site/`: `favicon.svg` and `favicon.ico`, the small icon; `apple-touch-icon.png`; `social.png`; and the mark, drawn inline in `index.html`'s header and footer.
-- The README's header.
+- The README's banner, in `docs/images/readme/`.
 
 ## Changing it
 
-- Every file is drawn from the same three bird shapes. Change the mark here, then make every file again from it, the raster ones too: each size rendered from the SVGs, as resvg renders them; the `.ico`'s sizes stored as 32-bit bitmaps, and the 256 px one as a PNG; and the `.icns`'s as PNGs. Keep the small icon for 32 px and below.
+- Every file is drawn from the same three bird shapes. Change the mark here, then make every file again from it, the raster ones too: each size rendered from the SVGs, as resvg renders them; the `.ico`'s sizes stored as 32-bit bitmaps, and the 256 px one as a PNG; and the `.icns`'s as PNGs. Keep the small icon for 32 px and below. The README's banner and the card take the mark from `floqix-mark.svg`, so draw those again too.
 - The paths in `site/index.html` are a copy of `floqix-mark.svg`'s, so change them together.
 - Since macOS 26, macOS shrinks an icon that doesn't fit its rounded square onto a grey tile. The `.icns` is drawn to that shape, but only a layered `.icon` made in Apple's Icon Composer, which needs a Mac, is sure to avoid the tile. electron-builder takes one in `mac.icon`, and building it needs Xcode 26 on the Mac that builds.
 

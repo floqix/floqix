@@ -202,7 +202,7 @@ class Feed {
     return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Floqix release notes</title>
-  <subtitle>What's new in each version of Floqix, the desktop app that runs Claude Code sessions side by side.</subtitle>
+  <subtitle>What's new in each version of Floqix, the desktop app that runs Claude Code on your local machine, in a container, or on an SSH host.</subtitle>
   <link href="${NOTES}"/>
   <link rel="self" href="${NOTES}feed.xml"/>
   <id>${NOTES}</id>

@@ -6,8 +6,8 @@ The Floqix website: a home page and the release notes (`releases/`), in plain HT
 
 Study the app first, so you understand its features as they are today, not as the page or your memory has them. As the user asked:
 
-- Read the repository's `README.md`, its features above all, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
-- Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`). The README can lag behind them: it still said installers and a session's skills weren't built after both were.
+- Read `PRODUCT.md`, which says what Floqix is and has the words every page says it in, `docs/guide.md`, which says what each part of the app does and where it stops, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
+- Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`), as any of these can lag behind them.
 - Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
 - Before you change the headline, the subheadline, a picture, or which features the page shows and in what order, read the `product_features` skill (`.claude/skills/product_features/SKILL.md`). It says how much each feature counts, and which ones can't lead.
 
@@ -19,27 +19,28 @@ The page may say only what the app does. A feature that isn't built, or is in pr
 
 ## Who it's for, and what it says
 
-The visitor is a developer who works with agents, most likely already running Claude Code, looking for a tool that fits how they work. The page gives them insight into the app without noise: what each feature does and why it matters when several agents run at once, in plain words.
+The visitor is a developer who already runs Claude Code, and whose work has outgrown the laptop it runs on (see "Users" in `PRODUCT.md`). The page says what Floqix is and where it runs Claude Code, then what it does, then what it can't, in the words of "The message" there. To change what the page says Floqix is, change that first, then every place it lists.
 
-- Describe the app, never the sample project in its screenshots. No session names, file names, code or other text from the screenshots' project, such as "pantry", "recipes" or "parse fractions", goes in the page's own words: not in its copy, its labels, its alt text, or its captions. Say what a screenshot shows in general terms, such as "a session waiting on an edit, with the diff".
+- The page goes out with a release, so it can say what's on `main`. When the user has it published between two releases, check first that it claims nothing that the latest one doesn't have.
+- Describe the app, never the sample project in its screenshots. No session names, file names, code or other text from the screenshots' project, such as "shop", "docker-1" or "Retry lost payments", goes in the page's own words: not in its copy, its labels, its alt text, or its captions. Say what a screenshot shows in general terms, such as "an edit that's waiting for your answer, as a diff".
 - Every sentence tells the visitor something about the app. No filler, no story for its own sake, no claims the app can't back.
 
 ## Files
 
-- `index.html`: the page. The hero; "How it works", six features in the order you meet them, down a spine of light; "And more"; three facts about how Floqix runs; the downloads; the questions; and the footer.
+- `index.html`: the page. The hero; "What Floqix does", six features down a spine of light, what sets Floqix apart first; "Also in Floqix", with what anyone would expect of it in its intro; three facts about Floqix; the downloads; the questions, in the words people search with, among them what Floqix doesn't do; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
-- `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
+- `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "What Floqix does", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `page.js`: the download button for the visitor's operating system, and the links to the latest release.
 - `releases/`: the release notes (see "Release notes"): `index.html`, the page without its versions; `releases.js`, its Copy link, the rail's mark on the version in view and the menu of versions on narrow screens; and `summaries.json`, a sentence or two for each version.
 - `scripts/releaseNotes.mjs`: fills the release notes in as the site is published. Not part of the site.
 - `robots.txt`: lets every crawler in, and names the sitemap, which the script writes.
-- `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
+- `images/`: crops of the app's real screenshots, each from one moment of it. `images/SOURCES.md` lists where each comes from.
 - `host.sh`: not part of the page, but the script that the app's Add a host has the user run on a Linux host (see "The script for Add a host"). It downloads `host-server.tar.gz` from the site, which isn't in this folder: the workflow packs it as it publishes.
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its absolute URL, https://floqix.com/social.png, as link previews need one: it's the one URL of the site's own that isn't relative, so change it if the domain changes.
 
 ## The hero
 
-As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, a ring marks where the ribbon crests under the window, and the status line counts the four sessions at that moment. If the screenshot changes, keep the label, the ring and the status line true to it.
+As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, and a ring marks where the ribbon crests under the window. What's around that moment says where Claude Code can run, which is what sets Floqix apart: the session that asks is in a container, as its label says, the sidebar has others on the local machine and on an SSH host, and the status line counts the four by where they run. If the screenshot changes, keep the label, the ring and the status line true to it.
 
 ## GitHub's mark
 
@@ -108,7 +109,7 @@ As the user asked on 27 December 2026, website.yml submits each page that a depl
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on, and the Mac apps from v1.10.0 on (see "Installers" in `app/ui/CLAUDE.md`), so neither the page nor the README has a note about signing. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet. It says Floqix is in early development, as the README does: under the hero's download button, beside the downloads, in the first question and at the top of the release notes (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on, and the Mac apps from v1.10.0 on (see "Installers" in `app/ui/CLAUDE.md`), so neither the page nor the README has a note about signing. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 
