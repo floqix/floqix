@@ -1,6 +1,6 @@
 # site
 
-The Floqix website: a home page and the release notes (`releases/`), in plain HTML, CSS and JavaScript, with no dependencies, published at https://floqix.com/, but only with a release or when the user says to (see "Publishing"). There's no build step, but for one script that fills the release notes in from GitHub as the site is published (see "Release notes"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: a home page and the release notes (`releases/`), in plain HTML, CSS and JavaScript, with no dependencies, published at https://floqix.com/, but only with a release or when the user says to (see "Publishing"). There's no build step, but for one script that fills the release notes in from GitHub as the site is published (see "Release notes"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md`, and the decision behind it in `.impeccable/surfaces/index-html.md`.
 
 ## Before you change anything here
 
@@ -35,6 +35,7 @@ The visitor is a developer who works with agents, most likely already running Cl
 - `robots.txt`: lets every crawler in, and names the sitemap, which the script writes.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
 - `host.sh`: not part of the page, but the script that the app's Add a host has the user run on a Linux host (see "The script for Add a host"). It downloads `host-server.tar.gz` from the site, which isn't in this folder: the workflow packs it as it publishes.
+- `DESIGN.md` and `.impeccable/`: the pages' design, as the `impeccable` skill records it. Not part of the site, as website.yml leaves out the folder's `.md` and `.json` files.
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its absolute URL, https://floqix.com/social.png, as link previews need one: it's the one URL of the site's own that isn't relative, so change it if the domain changes.
 
 ## The hero

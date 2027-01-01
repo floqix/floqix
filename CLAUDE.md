@@ -11,7 +11,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
-- `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md`. Its design is in `DESIGN.md`.
+- `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md` and its design in `site/DESIGN.md`.
+- `PRODUCT.md` says what Floqix is and who it's for, for the `impeccable` skill, whichever folder it designs in. A folder with a design of its own keeps it there, in a `DESIGN.md` and an `.impeccable/` folder, and is listed in `.impeccable/config.json`: `site/`, and `app/doc/`, which isn't designed yet. Run Impeccable with `--target` and a file in that folder.
 - `.artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
 
 ## What goes in CLAUDE.md
