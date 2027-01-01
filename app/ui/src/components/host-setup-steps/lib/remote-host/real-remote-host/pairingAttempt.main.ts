@@ -13,26 +13,26 @@ import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
+import type { UnverifiedConnection } from '../../../../../lib/ssh-client/unverified-connection/unverifiedConnection.main.ts';
 import { CodeExpiredOutcome } from '../connect-outcome/codeExpiredOutcome.main.ts';
 import type { ConnectOutcome } from '../connect-outcome/connectOutcome.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { ProvedOutcome } from '../connect-outcome/provedOutcome.main.ts';
 import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
 import { ConnectFailures } from './connectFailures.main.ts';
-import type { PairingConnection } from './PairingConnection.main.ts';
 
 export class PairingAttempt {
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept
   // the connection and say nothing.
   private static readonly LONGEST_MS = 20_000;
 
-  private readonly sshConnection: PairingConnection;
+  private readonly sshConnection: UnverifiedConnection;
   private readonly appKey: string;
   private readonly request: PairingRequest;
 
   // An attempt at pairing with the host that request names, with the code it holds, through
   // sshConnection, with the app's public key (appKey), which the code was left for.
-  constructor(sshConnection: PairingConnection, appKey: string, request: PairingRequest) {
+  constructor(sshConnection: UnverifiedConnection, appKey: string, request: PairingRequest) {
     this.sshConnection = sshConnection;
     this.appKey = appKey;
     this.request = request;

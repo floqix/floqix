@@ -12,9 +12,9 @@ import os from 'node:os';
 import { test, type TestContext } from 'node:test';
 import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { MockUnverifiedConnection } from '../../../../../lib/ssh-client/unverified-connection/mockUnverifiedConnection.main.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
-import type { PairingConnection } from './PairingConnection.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
 import { CodeExpiredOutcome } from '../connect-outcome/codeExpiredOutcome.main.ts';
@@ -34,15 +34,14 @@ const NEVER = new AbortController().signal;
 async function serverWithConnection(t: TestContext, hostKey = TestHostServer.HOST_KEY) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection: PairingConnection = { command: await server.connectCommand(), hostKey: () => hostKey, whatItSaid: async () => '' };
-  return { server, connection };
+  return { server, connection: new MockUnverifiedConnection(await server.connectCommand(), hostKey) };
 }
 
 // A connection by a program that runs script, in Node, in place of ssh, and says said.
-async function connectionBy(script: string, said = ''): Promise<PairingConnection> {
+async function connectionBy(script: string, said = '') {
   const command = spawn(process.execPath, ['-e', script]);
   await once(command, 'spawn');
-  return { command, hostKey: () => null, whatItSaid: async () => said };
+  return new MockUnverifiedConnection(command, '', said);
 }
 
 test('pairs with a host server that proves the code for the host key ssh was shown', async (t) => {

@@ -1,13 +1,13 @@
-// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a remote host, whose host server the app reaches over SSH. Paired with it, the app
-// trusts the host key it proved, and it alone there, from then on (RealSshClient.trust). With a
-// host it has already, it first tries the host key it trusts, as one that still has the app's
-// key needs no pairing (reconnect).
+// Runs in the main process (see the top of main.ts): a remote host, whose host server the app
+// reaches over SSH. Paired with it, the app trusts the host key it proved, and it alone there,
+// from then on (SshClient.trust). With a host it has already, it first tries the host key it
+// trusts, as one that still has the app's key needs no pairing (reconnect).
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { SshTarget } from '../../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../../lib/hostLine.ts';
-import { RealSshClient, type UnverifiedConnection } from '../../../../../lib/ssh-client/real-ssh-client/realSshClient.main.ts';
 import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
+import { SshClientProvider } from '../../../../../lib/ssh-client/sshClientProvider.main.ts';
+import type { UnverifiedConnection } from '../../../../../lib/ssh-client/unverified-connection/unverifiedConnection.main.ts';
 import { SetupProblems } from '../../../../../lib/setupProblems.main.ts';
 import { ConnectedOutcome } from '../connect-outcome/connectedOutcome.main.ts';
 import type { ConnectOutcome } from '../connect-outcome/connectOutcome.main.ts';
@@ -22,12 +22,13 @@ import { ReconnectAttempt } from './reconnectAttempt.main.ts';
 import { RemotePort } from './remotePort.main.ts';
 
 export class RealRemoteHost extends RemoteHost {
-  private readonly sshClient: RealSshClient;
+  private readonly sshClient: SshClient;
 
-  // The host that request names, for the app whose files are in its data folder (folder).
-  constructor(request: PairingRequest, folder: string) {
+  // The host that request names, which sshClient, the app's own unless it's given another,
+  // logs in to.
+  constructor(request: PairingRequest, sshClient: SshClient = SshClientProvider.get()) {
     super(request);
-    this.sshClient = new RealSshClient(folder);
+    this.sshClient = sshClient;
   }
 
   protected look(signal: AbortSignal): Promise<PortAnswer> {

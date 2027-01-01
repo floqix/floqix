@@ -2,8 +2,9 @@
 // Electron: the base class of the app's container on the local machine, which the app finds,
 // creates, starts and connects to itself, without SSH, as the user agreed: the real one
 // (RealLocalContainer), which Docker runs; a mock of it, in an app started with --mock-hosts
-// (MockLocalContainer); and the one that the tests script (ScriptedLocalContainer). Setting it
-// up and updating it take the same steps whichever it is, and each asks Docker in its own way.
+// (MockLocalContainer); and the one that the tests script (ScriptedLocalContainer).
+// LocalContainerProvider says which of them the app uses. Setting it up and updating it take
+// the same steps whichever it is, and each asks Docker in its own way.
 import type { HostProblem, LocalSetupState } from '../bridge.ts';
 import { HostLine } from '../hostLine.ts';
 import { HostServerConnection, type ConnectCommand } from '../hostServerConnection.main.ts';

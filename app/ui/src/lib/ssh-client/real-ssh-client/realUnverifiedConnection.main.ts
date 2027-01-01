@@ -1,9 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: an SSH connection to a server that the app has no host key for yet, so it can't tell
-// that it reached the right one (see SshClient.connectUnverified). It trusts the host key it's
-// shown, which it keeps in a known_hosts file of its own, so that whoever asked for the
-// connection can check that key (hostKey) before the app trusts it from then on (see
-// SshClient.trust). It has to be closed (close), which ends ssh and removes that file.
+// Electron: an SSH connection to a server that the app has no host key for yet, by the system's
+// ssh. It keeps the host key it's shown in a known_hosts file of its own, which closing it
+// removes.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import { once } from 'node:events';
@@ -13,8 +11,9 @@ import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
+import { UnverifiedConnection } from '../unverified-connection/unverifiedConnection.main.ts';
 
-export class UnverifiedConnection {
+export class RealUnverifiedConnection extends UnverifiedConnection {
   // ssh, started, joined to what the app's key is authorized to run there.
   readonly command: ConnectCommand;
   // Where ssh writes the host key it's shown.
@@ -23,9 +22,10 @@ export class UnverifiedConnection {
   private readonly said: Promise<string>;
 
   private constructor(child: ChildProcessWithoutNullStreams, knownHosts: string) {
+    super();
     this.command = child;
     this.knownHosts = knownHosts;
-    this.said = UnverifiedConnection.saidBy(child);
+    this.said = RealUnverifiedConnection.saidBy(child);
   }
 
   // Logs in as user at an address, with the app's files in its data folder (folder), and
@@ -34,28 +34,24 @@ export class UnverifiedConnection {
     const knownHosts = path.join(AppKey.folderIn(folder), `known_hosts.pairing-${crypto.randomUUID()}`);
     // windowsHide stops Windows from opening a console window for it.
     const child = spawn('ssh', SshArguments.trustingFirst(folder, knownHosts, user, at), { windowsHide: true });
-    const connection = new UnverifiedConnection(child, knownHosts);
+    const connection = new RealUnverifiedConnection(child, knownHosts);
     await once(child, 'spawn');
     return connection;
   }
 
-  // The host key ssh was shown, as "ssh-ed25519 AAAA…", which it writes down before it logs
-  // in, or null when it wasn't shown one, or it can't be read.
+  // ssh writes the key down before it logs in.
   hostKey() {
     try {
-      return KnownHosts.keyIn(fs.readFileSync(this.knownHosts, 'utf8'));
+      return KnownHosts.keyIn(fs.readFileSync(this.knownHosts, 'utf8')) ?? '';
     } catch {
-      return null;
+      return '';
     }
   }
 
-  // Everything ssh said of how it went, once it has ended, which says why it couldn't log in
-  // (see SshClient.refusedKey).
   whatItSaid() {
     return this.said;
   }
 
-  // Ends ssh, if it hasn't ended, and forgets the host key it was shown.
   async close() {
     this.command.kill();
     await fs.promises.rm(this.knownHosts, { force: true });
