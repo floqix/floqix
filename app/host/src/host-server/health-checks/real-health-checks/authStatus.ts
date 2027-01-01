@@ -7,7 +7,7 @@ import os from 'node:os';
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
-import { ServerEnvironment } from '../../../server-environment/serverEnvironment.ts';
+import { ServerEnvironment } from '../../serverEnvironment.ts';
 import { ProgramOutput } from './programOutput.ts';
 
 export class AuthStatus {
