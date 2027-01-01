@@ -1,0 +1,20 @@
+// Text as it's written in HTML, in an element or in an attribute's double quotes.
+export class Html {
+  static escape(text: string) {
+    return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  }
+
+  // HTML without its tags, as someone reads it.
+  static text(html: string) {
+    return html
+      .replace(/<\/?(?:b|strong|em|code|a|kbd|small)\b[^>]*>/g, '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&amp;', '&');
+  }
+}

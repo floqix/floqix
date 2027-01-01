@@ -1,0 +1,128 @@
+import { Parser, Renderer } from 'marked';
+import type { Token, Tokens } from 'marked';
+import { Html } from '../html/html.ts';
+import type { Icons } from '../icons/icons.ts';
+import type { Page } from '../pages/page/page.ts';
+import { Picture } from '../picture/picture.ts';
+import type { PageLinks } from './pageLinks.ts';
+
+// Writes a page's body as HTML: what each piece of its Markdown becomes. Most are what Markdown
+// always makes of them. A few that the pages are built from look like what they're for, and each is
+// plain Markdown that GitHub shows well too ("Writing a page" in app/doc/CLAUDE.md lists them).
+export class PageRenderer extends Renderer {
+  private readonly page: Page;
+  // The documentation's folder, which has the pictures.
+  private readonly folder: string;
+  private readonly links: PageLinks;
+  protected readonly icons: Icons;
+
+  constructor(page: Page, folder: string, links: PageLinks, icons: Icons) {
+    super();
+    this.page = page;
+    this.folder = folder;
+    this.links = links;
+    this.icons = icons;
+  }
+
+  // The HTML of the page's body, or of the part of it that's given.
+  render(tokens = this.page.body) {
+    return new Parser({ renderer: this }).parse(tokens);
+  }
+
+  heading(heading: Tokens.Heading) {
+    const { depth, tokens } = heading;
+    return `<h${depth} id="${this.page.anchorOf(heading)}">${this.line(tokens)}</h${depth}>\n`;
+  }
+
+  // A picture on a line of its own gets the panel that every picture of the app has, with its title,
+  // if it has one, as the caption.
+  paragraph({ tokens }: Tokens.Paragraph) {
+    const [first] = tokens;
+    return tokens.length === 1 && first.type === 'image' ? this.line(tokens) : `<p>${this.line(tokens)}</p>\n`;
+  }
+
+  // The steps of something to do, where each item starts with a heading; what someone needs first,
+  // where each has a checkbox; or any other list.
+  list(list: Tokens.List) {
+    if (list.ordered && list.items.every((item) => item.tokens[0]?.type === 'heading')) return this.steps(list.items);
+    if (list.items.every((item) => item.task)) return this.needs(list.items);
+    return super.list(list);
+  }
+
+  private steps(items: Tokens.ListItem[]) {
+    return `<ol class="steps" role="list">${items.map((item) => `<li>${this.parser.parse(item.tokens)}</li>`).join('')}</ol>\n`;
+  }
+
+  private needs(items: Tokens.ListItem[]) {
+    const check = this.icons.html('check');
+    return `<ul class="needs" role="list">${items.map((item) => `<li>${check}<span>${this.parser.parse(item.tokens)}</span></li>`).join('')}</ul>\n`;
+  }
+
+  // The checkbox of what someone needs is the check that needs() draws.
+  checkbox() {
+    return '';
+  }
+
+  // Names and what each means, where the first of two columns has nothing but names, or any other
+  // table, such as one of settings with their choices.
+  table(table: Tokens.Table) {
+    return table.header.length === 2 && table.rows.every(([name]) => PageRenderer.isName(name)) ? this.names(table) : this.settings(table);
+  }
+
+  private static isName({ tokens }: Tokens.TableCell) {
+    return tokens.every((token) => token.type === 'strong' || token.type === 'image' || !token.raw.trim());
+  }
+
+  private names({ rows }: Tokens.Table) {
+    const entries = rows.map(([name, meaning]) => `<div><dt>${this.line(name.tokens)}</dt><dd>${this.line(meaning.tokens)}</dd></div>`);
+    return `<dl class="names">${entries.join('')}</dl>\n`;
+  }
+
+  // On a narrow screen each row is a block of its own, where the stylesheet puts a cell's column
+  // header, its data-column, before it.
+  private settings({ header, rows }: Tokens.Table) {
+    const head = header.map(({ tokens }) => `<th scope="col">${this.line(tokens)}</th>`).join('');
+    const cell = ({ tokens }: Tokens.TableCell, column: number) =>
+      column === 0 ? `<th scope="row">${this.line(tokens)}</th>` : `<td data-column="${Html.escape(header[column].text)}">${this.line(tokens)}</td>`;
+    const body = rows.map((cells) => `<tr>${cells.map(cell).join('')}</tr>`).join('');
+    return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>\n`;
+  }
+
+  // Commands to copy. What's after the language says where they run, such as "sh On the server".
+  code({ text, lang = '' }: Tokens.Code) {
+    const where = lang.replace(/^\S+\s*/, '') || 'Terminal';
+    const copy = '<button class="copy" type="button">Copy</button>';
+    return `<div class="code"><div class="code-head"><span>${Html.escape(where)}</span>${copy}</div><pre><code>${Html.escape(text)}</code></pre></div>\n`;
+  }
+
+  // A note or a warning, which Markdown has as a quote that starts with [!NOTE] or [!WARNING].
+  blockquote({ text, tokens }: Tokens.Blockquote) {
+    const html = this.parser.parse(tokens).replace(/\[!(?:NOTE|WARNING)\]\s*/, '');
+    if (text.startsWith('[!NOTE]')) return `<div class="note" role="note">${this.icons.html('info', 'Note')}<div>${html}</div></div>\n`;
+    if (text.startsWith('[!WARNING]')) return `<div class="note warning" role="note">${this.icons.html('warning', 'Warning')}<div>${html}</div></div>\n`;
+    throw new Error(`${this.page.file} has a quote that starts with neither [!NOTE] nor [!WARNING]: ${text}`);
+  }
+
+  link({ href, tokens }: Tokens.Link) {
+    return `<a href="${Html.escape(this.links.urlOf(this.page, href))}">${this.line(tokens)}</a>`;
+  }
+
+  // An icon, for an SVG file, or else a picture of the app.
+  image({ href, text, title }: Tokens.Image) {
+    const file = this.page.imageAt(href);
+    if (file.endsWith('.svg')) return this.icons.html(file.replace(/^icons\/|\.svg$/g, ''), text);
+    if (!text) throw new Error(`${this.page.file} doesn't say what its picture ${file} shows, as in ![What it shows](${href}).`);
+    return this.figure(new Picture(this.folder, file), text, title ?? '');
+  }
+
+  private figure({ file, width, height, narrow }: Picture, alt: string, caption: string) {
+    const loading = file === this.page.pictures[0] ? '' : ' loading="lazy"';
+    const image = `<img src="${this.page.urlTo(file)}" alt="${Html.escape(alt)}" width="${width}" height="${height}"${loading}>`;
+    const source = narrow ? `<source media="(max-width: 37.5rem)" srcset="${this.page.urlTo(narrow.file)}" width="${narrow.width}" height="${narrow.height}">` : '';
+    return `<figure><picture>${source}${image}</picture>${caption ? `<figcaption>${Html.escape(caption)}</figcaption>` : ''}</figure>\n`;
+  }
+
+  protected line(tokens: Token[]) {
+    return this.parser.parseInline(tokens);
+  }
+}
