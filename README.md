@@ -16,36 +16,37 @@
 
 Each project runs in one of three places, and you choose which when you create it.
 
-| | Local machine | Container | SSH host |
-| --- | --- | --- | --- |
-| **Claude works with** | Your own files and tools | Files in the container, and none of your laptop's | The files and tools of that machine, as your user there |
-| **While your laptop sleeps** | It pauses | It keeps working, if the container is on another machine | It keeps working |
-| **When you close Floqix** | It stops | It keeps working | It keeps working |
-| **What it needs** | Claude Code, installed and signed in | Docker | Linux with systemd and OpenSSH's server |
+| | Claude works with | While your laptop sleeps |
+| --- | --- | --- |
+| **Local machine** | Your own files and tools | It pauses |
+| **Container** | The files in the container, not your laptop's folders | It keeps working, if the container is on another machine |
+| **SSH host** | The files and tools of that machine, as your user there | It keeps working |
 
-When Claude needs your permission while you're away, it waits for you, and the chat catches up once you're back. Queued messages and waiting tasks start when Floqix is open and connected again.
+When you close Floqix, a session on your local machine stops, and the others keep working. If Claude needs your permission while you're away, it waits for you, and the chat catches up once you're back. Queued messages and waiting tasks start only while Floqix is open and connected.
 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/place-narrow.webp">
-    <img src="docs/images/readme/place.webp" width="100%" alt="New project asks where its sessions run: on the local machine, in a container, on an SSH host, or on a container or host you add now. Each one says what Claude can use there.">
+    <img src="docs/images/readme/place.webp" width="100%" alt="New project asks where its sessions run: on the local machine, in a container, or on an SSH host, each with what Claude can use there, or in a container or on a host that you add now.">
   </picture>
 </p>
 
 ## Set up a host with one command
 
-1. In **New project**, choose **Add a container or host**, and enter the machine's address.
+1. In **New project**, choose **Add a container or host**, then which of the two, and enter the machine's address.
 2. On that machine, run the command that Floqix gives you. For a container on your own laptop, enter `localhost`, and there's nothing to run.
 3. Sign in to Claude from your browser, once Floqix has connected and installed Claude Code there.
 
+A container needs Docker. An SSH host needs Linux with systemd and OpenSSH's server. A remote machine also needs a user with `sudo`, and TCP port 2222, or another that you choose, open to your laptop.
+
 After that, the Hosts page says how each one is. Every few minutes, Floqix checks the connection, Claude Code and its sign-in, the disk, and the memory, and says how to fix what fails. You update a host or connect it again from the same page.
 
-On a host, a small server from this repository runs Claude Code, and the app reaches it with an SSH key of its own, never one of yours. The guide says [what the command changes](docs/guide.md#what-the-command-changes) on an SSH host, and how to undo it.
+On a host, a small server from this repository runs Claude Code. The app reaches it over SSH with a key of its own, never one of yours, or through Docker when the container is on your laptop. The guide says [what the command changes](docs/guide.md#what-the-command-changes) on an SSH host, and how to undo it.
 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/hosts-narrow.webp">
-    <img src="docs/images/readme/hosts.webp" width="100%" alt="The Hosts page lists the local machine, a container, and an SSH host. All three are healthy, and each row shows its version and its sessions.">
+    <img src="docs/images/readme/hosts.webp" width="100%" alt="The Hosts page lists the local machine, a container, and an SSH host, all three healthy.">
   </picture>
 </p>
 
@@ -58,20 +59,20 @@ The sessions of a project share its folder, so keep tasks that change the same f
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/tasks-narrow.webp">
-    <img src="docs/images/readme/tasks.webp" width="100%" alt="The Tasks page, a table of tasks with each one's project, status, priority, and session. Some are in progress, one is ready for review, one waits for an answer, and two have a Start button.">
+    <img src="docs/images/readme/tasks.webp" width="100%" alt="The Tasks page: a table of tasks, with each one's project and status. Some are in progress, one is ready for review, one needs an answer, and two have a button to start them.">
   </picture>
 </p>
 
 ## Read the diff, then allow it
 
-In Manual mode, Claude asks before it edits a file or runs a command. **Open diff** shows the edit beside the chat, with the words that change marked. Deny it, or allow it once, for the rest of the session, or, where Claude Code offers that, from now on.
+In Manual mode, Claude asks before it edits a file or runs a command that does more than read. **Open diff** shows the edit beside the chat, with the words that change marked. Deny it, or allow it once, for the rest of the session, or, where Claude Code offers that, from now on.
 
 Claude Code's other permission modes are there as well, except for plan mode.
 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/diff-narrow.webp">
-    <img src="docs/images/readme/diff.webp" width="100%" alt="An edit that waits for your answer, as a diff: what it deletes is red, what it adds is green, and the words that change within a line are marked.">
+    <img src="docs/images/readme/diff.webp" width="100%" alt="An edit that waits for your answer, as a diff: what it deletes is red, and what it adds is green.">
   </picture>
 </p>
 
@@ -84,7 +85,7 @@ When a turn goes wrong, roll back to before it. On your local machine, the files
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/fork-narrow.webp">
-    <img src="docs/images/readme/fork.webp" width="100%" alt="A session with its fork under it in the sidebar. In the chat, the Fork button under Claude's reply says: Fork this session into a new one.">
+    <img src="docs/images/readme/fork.webp" width="100%" alt="A session in the sidebar with its fork under it, already at work.">
   </picture>
 </p>
 
@@ -95,19 +96,19 @@ The agent map shows which subagents Claude started, and which ones they started 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="docs/images/readme/agents-narrow.webp">
-    <img src="docs/images/readme/agents.webp" width="100%" alt="The agent map: a session and the four subagents it started, two still at work and two done, each with its time and tokens.">
+    <img src="docs/images/readme/agents.webp" width="100%" alt="The agent map: four subagents, two still at work and two done, each with its time and tokens.">
   </picture>
 </p>
 
 ## Also in Floqix
 
-- **States at a glance:** the sidebar shows which session is working, which waits its turn, which stopped on an error, and which needs you. A notification tells you that as well.
+- **States at a glance:** the sidebar shows which session is working, which waits its turn, which stopped on an error, and which needs you. While you're in another app, a notification tells you when one is done or needs you.
 - **Queue or steer:** a message you send while Claude works waits for the next turn, or you steer it into the one Claude is on.
-- **Background commands:** see what Claude left running, with the output of each command and a button to stop it.
+- **Background commands:** see what Claude left running and what each command last printed, and stop the ones you no longer need.
 - **What Claude made:** the side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.
 - **CPU and memory:** see how much a session and its commands use, on your local machine.
 - **Your other sessions:** ask Claude which of them need you. It reads one from another project only once you allow it.
-- **Skills, MCP servers, and plugins:** see what your Claude Code has, and turn off or remove what you don't need.
+- **Skills, MCP servers, and plugins:** read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.
 - **Dictation:** speak a message, and a model on your own machine transcribes it. It knows only English.
 - **Updates you choose:** Floqix updates only when you click, and Settings can take you back to an earlier version.
 
@@ -129,15 +130,16 @@ It also has what you'd expect of a chat with Claude Code: each step as it happen
 
 Good to know before you do:
 
-- **It runs your own Claude Code.** On your local machine, that's the one you've installed, with your sign-in, settings, hooks, and MCP servers. You use the account you have for it, a Claude plan or an API key.
+- **It runs your own Claude Code.** On your local machine, that's the one you've installed, with your settings, hooks, and MCP servers, and your sign-in, whether that's a Claude plan or an API key. Each container and SSH host has a sign-in of its own.
 - **Floqix has no account** and no telemetry of its own. Claude Code sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.
+- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The guide says [what Floqix copies](docs/guide.md#copies-in-each-project).
 - **It's tested most on Windows,** where it's built and tried by hand. On macOS and Linux, only its automated tests use it so far.
 
 ## What Floqix doesn't do
 
 - It has no terminal, file editor, phone app, or schedules.
 - It doesn't commit, push, or merge. Claude does that when you ask, and the app lists what Claude made.
-- Only a fork gets a worktree. Any other session works in its project's folder.
+- Only a fork gets a worktree. A project's other sessions all work in its folder.
 - In a container or on an SSH host, rolling back a turn leaves the files as they are, and a message takes images but no other files.
 
 The guide has [what isn't built yet](docs/guide.md#not-built-yet), and each feature's limits.

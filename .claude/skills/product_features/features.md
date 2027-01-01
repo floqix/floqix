@@ -20,7 +20,8 @@ What a feature does in full, with each of its limits, is in `docs/guide.md`. Whe
   - The app sets up one container on a machine, which all its projects there share. So never "each session in its own container".
   - The project has to be there: the app shares no local folder with the container or the host, and you type the folder's path, as it can't list the folders there.
   - There, rolling back leaves the files as they are, a message takes images but no other files, and there's no CPU and memory for each session.
-  - An SSH host is Linux with systemd, and a container needs Docker.
+  - An SSH host is Linux with systemd, and a container needs Docker. A remote machine needs a user with `sudo` and a port that the laptop can reach, too.
+  - In a container, Claude has none of the laptop's folders, but never say that it can't see anything of the laptop's. Floqix copies your plugins, your MCP servers with their tokens, and the skills you've added into each project there, as it does on an SSH host.
   - Never call the container a sandbox, or safe: it has the network, and whatever you sign in to there. And Claude Code has a sandbox of its own, so don't say that keeping Claude in a container takes Floqix.
 - **Showing it:** the Hosts page, with the local machine, a container and an SSH host, all Healthy; the tiles of Add a container or host, which say what each is for ("Keeps going while you're offline", "Claude sees only the container"); or, in motion, the setup steps ticking off. A project's row in the sidebar has the container's or host's name in a badge, so the main window can show it too. The crops in the `screenshots/` of `hosts-page`, `host-setup-steps` and `new-project-dialog`, in `app/ui/src/components/`, show each state. `docs/images/` has New project's places (`new-project.png`) and the Hosts page (`hosts.png`).
 
@@ -47,7 +48,7 @@ Two features that make one story: write down ten tasks, start them all, and thre
 
 ### 2. Claude asks first, with the change in front of you
 
-- **What it does:** in Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the command or the diff, and Open diff shows all of the change beside the chat. You deny it, or allow it once, for the session or, where Claude Code offers that, from now on. The first session starts in Manual mode, as Claude Code does.
+- **What it does:** in Manual mode, Claude asks before it edits a file or runs a command that does more than read. The question takes the text box's place, with the command or the diff, and Open diff shows all of the change beside the chat. You deny it, or allow it once, for the session or, where Claude Code offers that, from now on. The first session starts in Manual mode, as Claude Code does.
 - **What it's worth:** control is what people fear to lose with several agents at work. Claude asks in the terminal too, so the asking is no reason to switch. Seeing all of the change, and which of your sessions is asking, is.
 - **Limits to keep to:** say "in Manual mode", as a new session starts in the mode you last picked. The picker has no plan mode, so never "every permission mode".
 - **Showing it:** `docs/images/diff.png`, the question beside the whole diff. The question alone, in `session-waiting.png`, is the website's hero, as the user asked.

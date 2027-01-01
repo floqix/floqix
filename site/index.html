@@ -94,7 +94,7 @@
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
-            <div class="text"><h3>Choose where Claude works</h3><p>Each project runs on your local machine, in a container that can't see your laptop's files, or on an SSH host. On a remote host, Claude keeps working while your laptop sleeps or Floqix is closed.</p></div>
+            <div class="text"><h3>Choose where Claude works</h3><p>Each project runs on your local machine, in a container that has none of your laptop's folders, or on an SSH host. On a remote host, Claude keeps working while your laptop sleeps or Floqix is closed.</p></div>
             <figure class="shot modal" style="--w:515px;--wn:278px"><picture><source media="(max-width: 900px)" srcset="images/new-project-narrow.webp" width="604" height="534"><img src="images/new-project.webp" width="1120" height="802" loading="lazy" alt="The New project dialog, with the places a project can run: the local machine, a container, an SSH host, or one you add."></picture></figure>
           </li>
           <li class="moment">
@@ -106,16 +106,16 @@
             <figure class="shot" style="--w:729px;--wn:291px"><picture><source media="(max-width: 900px)" srcset="images/tasks-narrow.webp" width="632" height="648"><img src="images/tasks.webp" width="1584" height="940" loading="lazy" alt="The Tasks page: a list of tasks, some in progress, one ready for review, one that needs your input, and two to start."></picture></figure>
           </li>
           <li class="moment ask">
-            <div class="text"><h3>Read the diff, then allow it</h3><p>In Manual mode, Claude asks before it edits a file or runs a command. Open diff shows the edit beside the chat, with the words that change marked.</p></div>
+            <div class="text"><h3>Read the diff, then allow it</h3><p>In Manual mode, Claude asks before it edits a file or runs a command that does more than read. Open diff shows the edit beside the chat, with the words that change marked.</p></div>
             <figure class="shot gold" style="--w:691px;--wn:353px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="768" height="544"><img src="images/changes.webp" width="1502" height="664" loading="lazy" alt="An edit that's waiting for your answer, as a diff: the lines it adds, the lines it deletes, and how many of each."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Fork a reply into its own worktree</h3><p>A fork is a new session that carries on from a reply. In a Git repository, it gets a worktree and a branch, with your uncommitted changes, so the two sessions edit separate copies.</p></div>
-            <figure class="shot" style="--w:768px;--wn:221px"><picture><source media="(max-width: 900px)" srcset="images/fork-narrow.webp" width="480" height="292"><img src="images/fork.webp" width="1670" height="1280" loading="lazy" alt="A session in the sidebar with its fork under it, already at work, and the Fork button under one of Claude's replies."></picture></figure>
+            <figure class="shot" style="--w:768px;--wn:221px"><picture><source media="(max-width: 900px)" srcset="images/fork-narrow.webp" width="480" height="292"><img src="images/fork.webp" width="1670" height="1280" loading="lazy" alt="A session in the sidebar with its fork under it, already at work."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Follow Claude's subagents</h3><p>The agent map shows which subagents Claude started, and which ones they started in turn, with each one's state, time, and tokens. Open one for its prompt, tool calls, and report.</p></div>
-            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="506"><img src="images/agent-map.webp" width="1120" height="686" loading="lazy" alt="The agent map: a session and the four subagents it started, each with how long it has worked and how many tokens it has used."></picture></figure>
+            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="506"><img src="images/agent-map.webp" width="1120" height="686" loading="lazy" alt="The agent map: four subagents, each with how long it has worked and how many tokens it has used."></picture></figure>
           </li>
           </ol>
         </div>
@@ -126,7 +126,7 @@
       <div class="wrap">
         <div>
           <h2 id="more-title">Also in Floqix</h2>
-          <p class="intro">The chat has what you'd expect: each step as it happens, slash commands, images, the model and effort, and how full the context window is. A notification tells you when a session needs you.</p>
+          <p class="intro">The chat has what you'd expect: each step as it happens, slash commands, images, the model and effort, and how full the context window is. While you're in another app, a notification tells you when a session needs you.</p>
         </div>
         <dl>
           <div><dt>Roll back a turn</dt><dd>Go back to before a turn. On your local machine, the files Claude edited go back with it. Changes made by commands aren't undone.</dd></div>
@@ -135,7 +135,7 @@
           <div><dt>Background commands</dt><dd>See what Claude left running and what each command last printed, and stop the ones you no longer need.</dd></div>
           <div><dt>What Claude made</dt><dd>The side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.</dd></div>
           <div><dt>Your other sessions</dt><dd>Ask Claude which of your sessions need you. It reads one from another project only once you allow it.</dd></div>
-          <div><dt>Skills, MCP servers, and plugins</dt><dd>See what your Claude Code has: a skill's instructions, an MCP server's tools and state, and plugins you can turn off.</dd></div>
+          <div><dt>Skills, MCP servers, and plugins</dt><dd>Read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.</dd></div>
           <div><dt>Dictation</dt><dd>Speak a message, and a speech recognition model on your machine transcribes it. It knows only English.</dd></div>
         </dl>
       </div>
@@ -144,7 +144,7 @@
     <section class="facts" aria-label="Three facts about Floqix">
       <div><h2>Your own Claude Code</h2><p>On your local machine, Floqix runs the <code>claude</code> you've installed, with your sign-in, settings, hooks, and MCP servers.</p></div>
       <div><h2>No Floqix account</h2><p>Floqix has no account and no telemetry of its own. Claude Code still sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.</p></div>
-      <div><h2>Open source</h2><p>Both the app and the program it installs on your hosts are on GitHub, under <span class="whole">Apache-2.0</span>.</p></div>
+      <div><h2>Open source</h2><p>Both the app and its own server, which it installs on your hosts, are on GitHub, under <span class="whole">Apache-2.0</span>.</p></div>
     </section>
 
     <section class="download" id="download" aria-labelledby="download-title">
@@ -198,13 +198,13 @@
           <dt>Is there a GUI for Claude Code?</dt>
           <dd>Yes, and Floqix is one: an open-source desktop app for Windows, macOS, and Linux that runs Claude Code on your local machine, in a container, or on an SSH host.</dd>
           <dt>Does Claude keep working when I close my laptop?</dt>
-          <dd>On a remote host, yes, in a container there or directly over SSH, and the chat catches up when you're back. If Claude needs your permission, it waits for you. Queued messages, and tasks waiting their turn, start once Floqix is open and connected again. A session on the laptop itself, in a container or not, pauses while the laptop sleeps.</dd>
+          <dd>On a remote host, yes, in a container there or directly over SSH, and the chat catches up when you're back. If Claude needs your permission, it waits for you. Queued messages, and tasks waiting their turn, start only while Floqix is open and connected. A session on the laptop itself, in a container or not, pauses while the laptop sleeps.</dd>
           <dt>How do I run Claude Code in a Docker container?</dt>
           <dd>Start Docker, add a container as you create a project, and enter <code>localhost</code>. Floqix downloads the image, starts the container, and installs Claude Code in it, and you sign in from your browser. For a container on another machine, you run one command there. All your projects on a machine share its container.</dd>
           <dt>Can Claude Code run on a remote server?</dt>
-          <dd>Yes. Add the server to Floqix as an SSH host, or add a container on it, and run one command on the server. An SSH host needs Linux with systemd and OpenSSH's server. The <a href="https://github.com/floqix/floqix/blob/main/docs/guide.md">guide</a> has every step.</dd>
+          <dd>Yes. Add the server to Floqix as an SSH host, or add a container on it, and run one command on the server. An SSH host needs Linux with systemd, OpenSSH's server, a user with <code>sudo</code>, and a port that your laptop can reach. The <a href="https://github.com/floqix/floqix/blob/main/docs/guide.md">guide</a> has every step.</dd>
           <dt>Which account do I need, and what does Floqix send?</dt>
-          <dd>The one you use with Claude Code: a Claude plan or an API key. Floqix has no account and no telemetry of its own. It asks GitHub and floqix.com for updates, and Claude Code sends your chats to Anthropic, or to the provider you've set up.</dd>
+          <dd>The one you use with Claude Code: a Claude plan, or an API key on your local machine or an SSH host. Claude Code sends your chats to Anthropic, or to the provider you've set up. Floqix has no account and no telemetry of its own. It asks GitHub and floqix.com for updates, and gets the dictation model from Hugging Face once you ask for it. In each project, on a host too, it keeps copies of your plugins, your MCP servers with their tokens, and the skills you've added.</dd>
           <dt>What doesn't Floqix do?</dt>
           <dd>It has no terminal, file editor, phone app, or schedules, and you can't pick plan mode. On a host, rolling back a turn leaves the files as they are, and a message takes images but no other files.</dd>
           <dt>Is Floqix made by Anthropic?</dt>

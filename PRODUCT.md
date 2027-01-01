@@ -59,7 +59,7 @@ The agent map gets a picture after them, as it shows well, but nobody picks an a
 | They wonder | The answer |
 | --- | --- |
 | Does Claude go on when I close my laptop? | On a remote host, yes, in a container there or over SSH. On the laptop itself, no. |
-| What can Claude reach? | In a container, none of your laptop's folders, and the whole network. On an SSH host, all that your user there can. |
+| What can Claude reach? | In a container, none of your laptop's folders, and the whole network. On an SSH host, all that your user there can. On both, the copies that Floqix makes in each project, of your plugins, your MCP servers with their tokens, and the skills you've added. |
 | Is it another Claude, with another bill? | No. It runs Claude Code itself, with your own plan or API key. |
 | Who sees my code? | Anthropic, or the provider you've set up, as with Claude Code in a terminal. Floqix has no account and no telemetry of its own. |
 | How finished is it? | It's in early development, and the page says what it can't do yet. |
@@ -87,6 +87,8 @@ Two other headlines read as clearly to someone who had never heard of Floqix: "C
 | --- | --- |
 | Keeps working while your laptop sleeps, with no word on where | It's so on a remote host alone. A container on the laptop sleeps with it |
 | Sandboxed, isolated, safe or secure, of the container | It has the whole network and sudo, and all the projects on a machine share one |
+| Claude can't see anything of your laptop's, of the container | Say "folders". Floqix copies your plugins, your MCP servers with their tokens, and the skills you've added into each project there |
+| Asks before every command, or before it runs a command, with no exception | In Manual mode, Claude Code runs a command that only reads without asking |
 | A container for each project or session | There's one on each machine |
 | A worktree for each session or task | Only a fork gets one, and only in a Git repository |
 | Any Linux host | It needs systemd, OpenSSH's server, and x86-64 or ARM64 |
