@@ -52,24 +52,24 @@ What's expected still belongs in the text, once: a reader who doesn't find it ta
 ### The headline
 
 - **It names Claude Code, and says where it runs or what problem that ends.** Floqix is for Claude Code alone, so the name tells a reader at once whether it's for them.
-- Lines to start from, each true today:
-  - "Claude Code, locally, in Docker, or over SSH": the difference itself, in words a developer knows at once.
-  - "Keep Claude Code working while your laptop sleeps": the problem it ends. That's true on a remote host alone, so the subheadline has to say where.
-  - "Give Claude Code its own container or server": what the reader does with it.
-- **The subheadline then says what Floqix is, and is the place for the words people search for:** "Floqix is an open-source desktop app that runs as many Claude Code sessions as you like, on your local machine, in containers, or on SSH hosts." There, "as many sessions as you like" tells them what kind of app it is, which they need, without claiming that it's what sets it apart. The same goes for the page's title and description, where the `seo` skill has the words.
+- **The one in use, with the line under it, is in "The message" in `PRODUCT.md`,** and every page takes it from there. Three more were read by someone who had never heard of Floqix, on 1 January 2027, and their place is there too:
+  - "Claude Code, locally, in Docker, or over SSH", the difference in full, read best, and takes a line more than the website's hero has room for.
+  - "Give Claude Code its own container or server", what the reader does with it, read as clearly.
+  - "Keep Claude Code working while your laptop sleeps", the problem it ends, was taken to hold on the laptop too. It's true on a remote host alone, and the line under it didn't put that right.
+- **The subheadline then says what Floqix is, and is the place for the words people search for.** That it runs many sessions waits for the features: in the subheadline, it competes with the lead. The same goes for the page's title and description, where the `seo` skill has the words.
 - The headline is the user's to pick. Offer a few, each with what speaks for it and against it.
 
 ### The pictures
 
-- **The first picture shows the lead.** As the user asked, the website's hero is one moment, a session waiting for you (see "The hero" in `site/CLAUDE.md`). Keep the moment, and let the window around it show the rest: a project with a container's name in its badge, one with an SSH host's, and a session waiting its turn.
+- **The first picture shows the lead.** As the user asked, the website's hero is one moment, a session waiting for you (see "The hero" in `site/CLAUDE.md`). The window around it shows the rest: a project with a container's name in its badge, one with an SSH host's, and a session waiting its turn.
 - **Never first, and never large:** the slash menu, the Skills page, a settings page, an empty chat, or the model picker.
-- **No picture shows the lead yet.** `docs/images/` has the main window, the permission prompt, rolling back, the agent map and the Skills page, and the site's images are cut from those. Still to be taken: the Hosts page with a container and an SSH host, both Healthy; adding one, with its steps ticking off; the Tasks page with tasks at several statuses; and a session waiting its turn. Each feature in [features.md](features.md) says what its picture should hold.
+- **The lead has two, and each feature under Show has one:** New project with its three places, the Hosts page with all of them Healthy, the Tasks page, the diff beside the question, a session and its fork, and the agent map. They're in `docs/images/`, and the README's pictures and the site's are made from them (see "The pictures" in `docs/CLAUDE.md`). What's under Mention has none. Each feature in [features.md](features.md) says what its picture should hold.
 
 ### The README and the website
 
-- **README:** the first sentence says what Floqix is and where it runs Claude Code. Then the lead's section, then those of Show in their order, each with its picture. Mention and Expected go under "And more". It's also the manual, so it keeps everything, and only the order and the pictures say what counts.
-- **Website:** "How it works" is for Lead and Show, "And more" for Mention, and the facts about how Floqix runs for Trust. What's expected shows in passing, as in the hero's status line.
-- **The repository's description, lists and directories:** one line that starts with the category, then the lead, such as "An open-source desktop app for Claude Code that runs as many sessions as you like, on your local machine, in containers, or on SSH hosts. In early development." The `seo` skill has the rules for these, and each needs the user's OK.
+- **README:** the banner has the headline and the first picture, and the first sentence says what Floqix is and where it runs Claude Code. Then come the lead's two sections, then those of Show in their order, each with its picture. Mention and Expected go under "Also in Floqix". It's no manual: what a feature does in full, and each of its limits, is in `docs/guide.md`.
+- **Website:** "What Floqix does" is for Lead and Show, "Also in Floqix" for Mention, and the three facts for Trust. What's expected shows in passing, as in the intro to "Also in Floqix".
+- **The repository's description, lists and directories:** the line in "The message" in `PRODUCT.md` that fits the room there. The `seo` skill has the rules for these, and each needs the user's OK.
 - **A version's summary** starts with whichever of its changes is highest in the table above, not the one that took the most work.
 
 ## What to claim
@@ -82,19 +82,11 @@ What's expected still belongs in the text, once: a reader who doesn't find it ta
 
 Floqix doesn't have a terminal, a session that starts and steers others, a phone app or web access, schedules, several accounts or providers, agents other than Claude Code, a worktree for each new session, a file tree with an editor, plan mode, a browser or a preview of a dev server, comments on a diff's lines, or commits, pull requests and CI from the app.
 
-So never hint at one: not "an IDE", "review and ship", "from anywhere", "every permission mode", "each session in its own worktree" or "each session in its own container". What's planned is in the README's "Not built yet". When the user asks what to build next, start there, and from what people ask for in the repository's issues.
-
-## Where the pages stood
-
-On 29 December 2026, as this skill was written. Take each line out once it no longer holds.
-
-- **README:** its first paragraph has side by side, every step, asking first, and fork and rollback, and says nothing of where sessions run. Containers and SSH hosts come last of the nine sections, after "And more". The Skills page has a picture, and neither the hosts nor Tasks do.
-- **Website:** the headline is "Claude Code, side by side.", and the six features of "How it works" are mostly what's expected, but for the fork's own worktree and the agent map. Containers and SSH hosts are only in an answer under Questions. Tasks, the limit on concurrent sessions, and each session's CPU and memory aren't there at all.
-- **The repository's description, and the one line that the `seo` skill has everywhere use:** many sessions side by side, and asking first.
+So never hint at one: not "an IDE", "review and ship", "from anywhere", "every permission mode", "each session in its own worktree" or "each session in its own container". What's planned is in "Not built yet" in `docs/guide.md`. When the user asks what to build next, start there, and from what people ask for in the repository's issues.
 
 ## Keeping it true
 
-- **A feature that ships, changes or goes** changes its entry in [features.md](features.md) in the same change, as the README does, and its place in the table above if that's now another. One that a reader would expect anyway goes under Expected, however long it took to build.
+- **A feature that ships, changes or goes** changes its entry in [features.md](features.md) in the same change, as it does the guide, and its place in the table above if that's now another. One that a reader would expect anyway goes under Expected, however long it took to build.
 - **Before a headline or a launch**, go through "How a feature earns its place" again for the lead and for Show, as what readers expect changes from month to month.
 - **To learn what they expect**, read what people ask for, in public issues and forums, and what apps for Claude Code offer that day. Note the facts in your own words, as the `licensing` skill says, and bring here only what follows for Floqix: a feature's place, and what to say of it.
 - **What the user decides about a place or a claim** goes here, with its reason, so that the next page keeps to it.

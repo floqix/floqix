@@ -41,7 +41,7 @@ Training crawlers (`GPTBot`, `ClaudeBot`, `Google-Extended`, `CCBot`) are separa
 Before writing any title, description or heading, look at the words people actually use:
 
 - **Category words**, the ones assistants build their lists from: "Claude Code GUI", "desktop app for Claude Code", "Claude Code desktop", "agent orchestrator", "parallel agents", "multiple Claude Code sessions", "agentic IDE", "coding agent manager", "Claude Code session manager".
-- **The problem it solves**: "run several Claude Code sessions at once", "Claude Code in git worktrees", "approve Claude Code edits with a diff", "roll back Claude Code", "see Claude Code subagents".
+- **The problem it solves**: "run Claude Code in Docker", "Claude Code over SSH", "Claude Code on a remote server", "keep Claude Code running with the laptop closed", "run several Claude Code sessions at once", "Claude Code in git worktrees", "approve Claude Code edits with a diff", "see Claude Code subagents".
 - **Comparisons**, which people search and assistants answer constantly: "Claude Code desktop vs …", "alternatives to …".
 
 To check a phrase, search it in Google and in an assistant, and see what comes back. The pages that rank, and the lists that assistants give, show what wording and kind of page the query expects (a listicle, a GitHub repository, a product page). Don't invent search volumes. If a number matters, say it needs a keyword tool the user has.
@@ -64,10 +64,10 @@ Technical work, which is done once and then checked:
 
 Words on the page:
 
-- **What they say of Floqix** comes from the `product_features` skill, which has what sets it apart. That it runs many sessions side by side tells a searcher what kind of app it is, but can't be all that a title or a description says.
-- **`<title>`** (about 50–60 characters) and **`<h1>`** name the category in the searcher's words as well as the brand. "Floqix · Claude Code, side by side" is the brand line. A title such as "Floqix: a desktop app to run Claude Code sessions side by side" also matches "Claude Code desktop app". Changing the hero's `<h1>` is a design decision, so leave it unless the user agrees: the `<title>` and the description can carry the search words by themselves.
+- **What they say of Floqix** comes from "The message" in `PRODUCT.md`, which has the title and the description too, each written for its length. What sets Floqix apart, which it leads with, is in the `product_features` skill. That it runs many sessions side by side tells a searcher what kind of app it is, but can't be all that a title or a description says.
+- **`<title>`** (about 50–60 characters) names the category in the searcher's words as well as the brand: "Floqix: desktop app to run Claude Code in Docker or over SSH" matches "Claude Code desktop app", "Claude Code Docker" and "Claude Code SSH". The **`<h1>`** is the headline, which is the user's to pick, so leave it unless they agree to another: the `<title>` and the description can carry the search words by themselves.
 - **Meta description** (about 150–160 characters): what it is, who it's for, that it's free and open source.
-- **Questions**: the page's "Questions" section should answer the questions people ask assistants, in their words, each answer starting with a direct sentence: "Is there a GUI for Claude Code?", "How do I run several Claude Code sessions at once?", "How is Floqix different from Claude Code's own desktop app?" Assistants quote short, direct answers. Every answer has to be true today (see "Keeping it true" in `site/CLAUDE.md`).
+- **Questions**: the page's "Questions" section should answer the questions people ask assistants, in their words, each answer starting with a direct sentence: "Is there a GUI for Claude Code?", "How do I run Claude Code in a Docker container?", "Can Claude Code run on a remote server?", "How is Floqix different from Claude Code's own desktop app?" Assistants quote short, direct answers. Every answer has to be true today (see "Keeping it true" in `site/CLAUDE.md`).
 - **Alt text** describes what each screenshot shows in general terms (see `site/CLAUDE.md`), which is also what image search reads.
 
 Adding pages: one page can rank for its brand and a few phrases. Ranking for many more phrases takes pages written for them. Each of these is a real page only if the user wants it, and only with true, first-hand content:
@@ -82,11 +82,11 @@ The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML
 
 github.com/floqix/floqix is often a higher-ranking page than floqix.com for a new project, and it's a page that assistants trust. So:
 
-- **Description** (the About box): GitHub search reads this, and it's the snippet Google shows. Start with the category words, then what sets Floqix apart: "A desktop app (GUI) for Claude Code that runs many sessions, on your local machine, in containers, or on SSH hosts …". Keep "In early development" at its end.
+- **Description** (the About box): GitHub search reads this, and it's the snippet Google shows. Start with the category words, then what sets Floqix apart, as the one in `PRODUCT.md` does: "Desktop app (GUI) that runs Claude Code on your local machine, in a Docker container, or over SSH. In early development."
 - **Topics**: GitHub allows 20, each lowercase with hyphens, at most 50 characters. Topics feed github.com/topics pages and GitHub search. Use the ones people browse, such as `claude-code`, `claude`, `anthropic`, `ai-agents`, `agentic-coding`, `coding-agent`, `ai-coding`, `llm`, `gui`, `desktop-app`, `electron`, `developer-tools`, `git-worktree`, `parallel-agents`, `agent-orchestration`. Check how many repositories each has on github.com/topics/<name> before choosing.
 - **Website field**: https://floqix.com, as it is now (see "Publishing" in `site/CLAUDE.md`).
-- **Social preview**: Settings, Social preview. PNG, JPG or GIF under 1 MB, 1280×640 px. `site/social.png` is already 1280×640. Without one, links to the repository show GitHub's generated card instead.
-- **README**: its first lines say what Floqix is in the category's words, with a link to floqix.com. That's what GitHub search shows with `in:readme`, what Google indexes, and what assistants read first. The `README` section of the repository's `CLAUDE.md` still decides what it says.
+- **Social preview**: Settings, Social preview. PNG, JPG or GIF under 1 MB, 1280×640 px. `docs/logo/floqix-social.png` is made for it, and only the user can upload it, by hand. Without one, links to the repository show GitHub's generated card instead.
+- **README**: its first lines say what Floqix is in the category's words, with a link to floqix.com. That's what GitHub search shows with `in:readme`, what Google indexes, and what assistants read first. "README and guide" in the repository's `CLAUDE.md` still decides what it says.
 - **Releases**: each release is its own indexed page, and its notes are text that search engines and assistants can quote. Say what changed in plain words.
 - **Community health files** (README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue templates) fill in GitHub's community profile, a quality signal people check before they star.
 - **Discussions**, if the user wants them, give the repository questions and answers in public, in users' own words, which search engines index.
@@ -99,7 +99,7 @@ This is most of what puts a product in an assistant's list. The studies agree: l
 - **Comparisons and roundups**: articles like "best Claude Code GUIs in 2026" (dev.to, Medium, blogs). Ask their authors to consider Floqix, with a one-paragraph factual description. Don't ask for a particular ranking.
 - **Launch posts**: Show HN once the app is usable by anyone ("Show HN: Floqix – run Claude Code locally, in Docker, or over SSH"), with a first comment from the user saying who made it, why, and what isn't done yet. Plain words, no marketing language. Then the subreddits about Claude and Claude Code, such as r/ClaudeAI, each by its own rules, then Product Hunt if the user wants. A post that does well brings links, stars and mentions, all of which feed both kinds of search.
 - **Directories**: places that list developer tools or Claude Code tools (AlternativeTo, the awesome-list aggregators, MCP and agent tool directories), filled in with the same description everywhere.
-- **Consistency**: use the same one-line description everywhere, so that assistants find one clear statement of what Floqix is. Today it's "A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command." That says nothing of where sessions run, so "Page by page" in the `product_features` skill has one to propose in its place, everywhere at once.
+- **Consistency**: use the same description everywhere, so that assistants find one clear statement of what Floqix is. "The message" in `PRODUCT.md` has it in several lengths, with every place that carries it, so that a change to it reaches them all.
 
 ## Measuring
 

@@ -1,7 +1,7 @@
 {
   "name": "floqix",
   "version": "0.1.0",
-  "description": "A desktop app for working with Claude Code.",
+  "description": "Desktop app that runs Claude Code locally, in a container, or on an SSH host",
   "homepage": "https://github.com/floqix/floqix",
   "private": true,
   "license": "Apache-2.0",
