@@ -7,7 +7,7 @@ import type { MockScript } from './interfaces/MockScript.main.ts';
 export class MockScriptFile {
   // What a mock claude does in place of its own turn (see MockScript), as the file at
   // path says, as the e2e tests give an app started with --mock-claude=<file> (see
-  // ClaudeStart): JSON of { turns, outputs, models }, each turn a list of { at, line }, and
+  // ClaudeStarter): JSON of { turns, outputs, models }, each turn a list of { at, line }, and
   // after for one that has it, as MockMessage has them, but for each line being one of
   // claude's messages, as an object, rather than its line of JSON; outputs, which may be left
   // out, the text each command printed by its task's ID; and models, which may be too, the

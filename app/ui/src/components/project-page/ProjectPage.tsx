@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { ChevronLeft, Folder } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import { ReturnFocus } from '@/components/common/lib/returnFocus';
+import { PreviousFocus } from '@/components/common/lib/previousFocus';
 import { TabStyles } from '@/components/common/lib/tabStyles';
 import { PathLine } from '@/components/common/path-line/PathLine';
 import type { Host, Project, ProjectFolderSettings } from '@/lib/bridge';
@@ -64,7 +64,7 @@ export function ProjectPage({
   onBack,
 }: ProjectPageProps) {
   const pageRef = KeysPressedOutside.useKeysPressedOutside<HTMLElement>(true, handleKeyDown);
-  const returnFocus = ReturnFocus.usePageFocus();
+  const previousFocus = PreviousFocus.usePageFocus();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   // Whether the limit has still to get the cursor, as it does once: when the page shows again from
@@ -82,12 +82,12 @@ export function ProjectPage({
   // get it back, unless what shows takes it itself.
   function handleBack() {
     flushSync(onBack);
-    if (document.activeElement === document.body) returnFocus.giveBack();
+    if (document.activeElement === document.body) previousFocus.giveBack();
   }
 
   function handleNewSession() {
     flushSync(onNewSession);
-    ReturnFocus.toPrompt();
+    PreviousFocus.focusPrompt();
   }
 
   function handleTabChange(name: string) {

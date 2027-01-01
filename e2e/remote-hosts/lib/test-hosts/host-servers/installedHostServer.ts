@@ -1,5 +1,5 @@
-import { Wait } from '../../../../lib/app/wait.ts';
-import type { TestHost } from '../testHost.ts';
+import { Wait } from '../../../../lib/wait.ts';
+import type { TestHost } from '../test-host/testHost.ts';
 
 // The app's host server on a test's host, once the app's command has installed it there, for
 // a test to have something go wrong with it. What differs between the app's two kinds of host

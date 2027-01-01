@@ -5,9 +5,9 @@
 // task stands, and whether it waits on you, without your opening the session. In any
 // session, Claude sets another task's with it when you ask it to, by the task's ID.
 import type { Task } from '../bridge.ts';
-import type { SavedTasks } from '../savedTasks.main.ts';
-import type { SessionTask } from '../sessionTask.main.ts';
-import { TaskFields } from '../taskFields.ts';
+import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
+import type { SessionTask } from './sessionTask.main.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';

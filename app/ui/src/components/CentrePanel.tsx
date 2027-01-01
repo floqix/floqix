@@ -18,7 +18,7 @@ import type { Chat, Host, HostAddress, MessagePicks, PermissionRequest, Project,
 import type { CentreHomeStyle } from '@/lib/interfaces/CentreHomeStyle';
 import type { OpenProjectPage } from '@/lib/interfaces/OpenProjectPage';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import type { PanelPage } from '@/lib/panel-pages/panelPage';
 import { PanelPages } from '@/lib/panel-pages/panelPages';
 import { ProjectPageTabs } from '@/lib/project-tabs/projectPageTabs';

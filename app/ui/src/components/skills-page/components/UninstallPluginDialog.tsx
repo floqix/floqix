@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Plugin, PluginChange } from '@/lib/bridge';
-import { PluginWords } from '@/components/skills-page/lib/pluginWords';
+import { PluginWords } from '@/lib/plugin-words/pluginWords';
 
 // The dialog that asks before a plugin (plugin) is uninstalled from Claude Code, while
 // open, as an MCP server's Remove asks (see RemoveMcpServerDialog): what uninstalling it

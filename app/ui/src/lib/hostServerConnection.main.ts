@@ -2,8 +2,8 @@
 // Electron: a connection to the host server in the app's container on a host (see
 // app/host/CLAUDE.md, at the repository's root), through the command that joins the two
 // (ConnectCommand): docker exec on the local machine, or ssh to a remote host, running
-// host-server connect there (see HostReach). It speaks the host server's protocol
-// (app/host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
+// host-server connect there (see HostClients). It speaks the host server's protocol
+// (app/host/src/protocol/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
 // nothing else before it, and keeps what the server says of itself in its answer (said): its
@@ -14,10 +14,10 @@
 // with why, and onClose says so. One that nothing comes through any more, though the command
 // runs on, doesn't end by itself: silentFor says how long that has been.
 import crypto from 'node:crypto';
-import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import { Protocol, type Method } from '../../../host/src/protocol.ts';
-import type { ProcessEvent } from '../../../host/src/interfaces/ProcessEvent.ts';
-import type { ServerMessage } from '../../../host/src/interfaces/ServerMessage.ts';
+import type { Requests } from '../../../host/src/protocol/interfaces/Requests.ts';
+import { Protocol, type Method } from '../../../host/src/protocol/protocol.ts';
+import type { ProcessEvent } from '../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import type { ServerMessage } from '../../../host/src/protocol/interfaces/ServerMessage.ts';
 import type { HostServerVersion } from './bridge.ts';
 import type { ConnectCommand } from './interfaces/ConnectCommand.main.ts';
 import { JsonLines } from './jsonLines.main.ts';
@@ -99,9 +99,9 @@ export class HostServerConnection {
     }
   }
 
-  // Sends the host server a request (see Requests in app/host/src/interfaces/Requests.ts), and
-  // resolves with its answer, or rejects with why the server rejected it, or why the
-  // connection ended before it answered.
+  // Sends the host server a request (see Requests in
+  // app/host/src/protocol/interfaces/Requests.ts), and resolves with its answer, or rejects
+  // with why the server rejected it, or why the connection ended before it answered.
   request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
     if (this.endedBecause !== undefined) return Promise.reject(new Error(this.endedBecause));
     const id = crypto.randomUUID();

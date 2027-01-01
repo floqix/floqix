@@ -8,9 +8,9 @@
 // SetTaskStatusTool.
 import type { AllSessions } from '../../allSessions.main.ts';
 import type { Task } from '../../bridge.ts';
-import type { ClaudeTaskChanges, SavedTasks } from '../../savedTasks.main.ts';
-import type { SessionTask } from '../../sessionTask.main.ts';
-import { TaskFields } from '../../taskFields.ts';
+import type { ClaudeTaskChanges, SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
+import type { SessionTask } from '../sessionTask.main.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import { TaskPriorities } from '../../task-priority/taskPriorities.ts';
 import { DeleteTasksTool } from '../delete-tasks-tool/deleteTasksTool.main.ts';
 import { GetTaskTool } from '../getTaskTool.main.ts';
@@ -20,7 +20,7 @@ import { ProjectSessions } from '../projectSessions.main.ts';
 import { SetTaskStatusTool } from '../setTaskStatusTool.main.ts';
 import { TaskFinder } from '../taskFinder.main.ts';
 import { TaskName } from '../taskName.main.ts';
-import { TaskUpdate } from './taskUpdate.main.ts';
+import { UpdateTaskInput } from './updateTaskInput.main.ts';
 
 export class UpdateTaskTool implements AppMcpTool {
   // The tool, as the server names it.
@@ -46,7 +46,7 @@ export class UpdateTaskTool implements AppMcpTool {
           type: 'string',
           description: `What Claude is to do, in full, as it replaces the whole description the task has now, which ${GetTaskTool.NAME} reads. An empty string leaves the task with none.`,
         },
-        priority: { type: 'string', enum: TaskUpdate.PRIORITIES, description: 'How much it matters.' },
+        priority: { type: 'string', enum: UpdateTaskInput.PRIORITIES, description: 'How much it matters.' },
         project: { type: 'string', description: `The project it's for, by its name, or ${ProjectSessions.NO_PROJECT}.` },
       },
     },
@@ -72,8 +72,8 @@ export class UpdateTaskTool implements AppMcpTool {
   // it can put that back if you ask it to, as the app keeps no copy. A task that waits for a
   // session to pick it up stays as you set it to To do with.
   call(input: unknown) {
-    const update = new TaskUpdate(input, new ProjectFinder(ProjectSessions.of(this.sessions)));
-    const problem = update.problem();
+    const asked = new UpdateTaskInput(input, new ProjectFinder(ProjectSessions.of(this.sessions)));
+    const problem = asked.problem();
     if (problem !== undefined) return { text: problem, isError: true };
     const task = this.finder.find(input);
     if (!task) return { text: this.finder.notFound(input), isError: true };
@@ -81,7 +81,7 @@ export class UpdateTaskTool implements AppMcpTool {
     if (TaskFields.waitsToBePickedUp(task)) {
       return { text: `${id} stays as it is, as the user has set it to To do, for a session to pick it up as it's written. They can change it on the Tasks page.` };
     }
-    const changes = update.changesTo(task);
+    const changes = asked.changesTo(task);
     if (Object.keys(changes).length === 0) return { text: `${id} is like that already, so nothing changed.` };
     this.tasks.change(task, changes, this.tabId);
     return { text: `Changed ${TaskFields.idAndName({ ...task, ...changes })}. Before the change:\n${this.before(task, changes)}` };

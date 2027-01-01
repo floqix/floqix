@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../bridge.ts';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
-import { SessionTask } from '../sessionTask.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
 // The tool in a session that works on T-12, or on no task, among the tasks in sessions.
 function toolOnTask(sessions: MockSavedTabs) {
-  return new SetTaskStatusTool(sessions.savedTasks(), sessions.sessionTask());
+  return new SetTaskStatusTool(sessions.savedTasks(), SessionTask.of(MockSavedTabs.ON_TASK, sessions.savedTasks()));
 }
 function toolOnNoTask(sessions: MockSavedTabs) {
   return new SetTaskStatusTool(sessions.savedTasks());

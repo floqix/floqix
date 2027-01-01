@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): a mock claude that calls no model,
-// which each chat works with in an app started with --mock-claude (see ClaudeStart in
-// claudeStart.main.ts), so the chat can be tried and checked at no cost. It reads what
+// which each chat works with in an app started with --mock-claude (see ClaudeStarter in
+// claudeStarter.main.ts), so the chat can be tried and checked at no cost. It reads what
 // the app writes as claude does, and answers each message with a turn: it opens the turn
 // as claude does (see OPENING), then prints the turn's messages, each at its time and as
 // one whole line, as claude prints them. Its turns are RecordedTurns.MESSAGES, the same
@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
 import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
-import { MockAccount } from '../../mockAccount.main.ts';
+import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';

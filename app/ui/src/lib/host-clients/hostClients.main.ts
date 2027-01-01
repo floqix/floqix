@@ -33,14 +33,18 @@ import type { Host, HostServerVersion } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClient } from './host-client/hostClient.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from './host-client/hostProcessNames.main.ts';
-import type { HostReach } from '../host-reach/hostReach.main.ts';
-import { MockHostReach } from '../host-reach/mockHostReach.main.ts';
-import { RealHostReach } from '../host-reach/realHostReach.main.ts';
+import { HostProcessNames } from './hostProcessNames.main.ts';
+import { NoTarget } from '../host-target/noTarget.ts';
+import { SshTarget } from '../host-target/sshTarget.ts';
+import { HostLine } from '../hostLine.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
-import { MockHosts } from '../mockHosts.main.ts';
+import { MockLocalContainer } from '../local-container/mockLocalContainer.main.ts';
+import { RealLocalContainer } from '../local-container/real-local-container/realLocalContainer.main.ts';
+import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
+import { MockSshClient } from '../ssh-client/mockSshClient.main.ts';
+import { RealSshClient } from '../ssh-client/real-ssh-client/realSshClient.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
 type ReachableHost = Host & { reach: string };
@@ -56,11 +60,8 @@ export class HostClients {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
 
-  // Whether the app was started with --mock-claude (see ClaudeStart).
+  // Whether the app was started with --mock-claude (see ClaudeStarter).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
-
-  // How the app joins each host's server: a mock of it in an app started with --mock-hosts.
-  private static readonly hostReach: HostReach = MockHosts.ON ? new MockHostReach() : new RealHostReach();
 
   private static readonly hosts = new Map<number, KeptHost>();
   // The local machine, once its host server has been needed, and that server, as last started.
@@ -163,10 +164,25 @@ export class HostClients {
     return { client, connection };
   }
 
-  // Opens a connection to the host server on host.
+  // Opens a connection to the host server on host: through Docker in the app's container on the
+  // local machine, and over SSH anywhere else, as the line that says how to reach it tells
+  // (see HostLine). This is the one place that tells the two apart.
   private static async open({ reach, linux }: ReachableHost) {
-    const command = await HostClients.hostReach.command(reach, app.getPath('userData'));
+    const target = HostLine.read(reach);
+    if (target instanceof NoTarget) throw new Error(target.problem);
+    const command = await (target instanceof SshTarget ? HostClients.sshClient().connect(target) : HostClients.localContainer().connect());
     return HostServerConnection.open(command, linux ? 'ssh-host' : 'container');
+  }
+
+  // The app's container on the local machine, or a mock of it in an app started with
+  // --mock-hosts.
+  private static localContainer() {
+    return MockHosts.ON ? new MockLocalContainer() : new RealLocalContainer();
+  }
+
+  // The app's SSH client, or a mock of it in an app started with --mock-hosts.
+  private static sshClient() {
+    return MockHosts.ON ? new MockSshClient() : new RealSshClient(app.getPath('userData'));
   }
 
   // Starts the host server on the local machine, from the host folder, which is beside the

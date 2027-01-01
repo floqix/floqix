@@ -1,5 +1,5 @@
 import type { SlashCommand } from '@/lib/bridge';
-import { SkillReferences } from '../../../lib/skillReferences';
+import { SkillReferences } from '../../../lib/skill-references/skillReferences';
 import { ChipContent } from './chipContent';
 
 // Where the cursor is in a task's editable description (root), and what's at it: the

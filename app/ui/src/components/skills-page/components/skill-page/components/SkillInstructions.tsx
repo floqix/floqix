@@ -1,5 +1,5 @@
 import { ReplyMarkdown } from '@/components/reply-markdown/ReplyMarkdown';
-import type { InstructionSection } from '@/components/skills-page/lib/InstructionSection';
+import type { InstructionSection } from '@/components/skills-page/components/skill-page/lib/InstructionSection';
 
 // A skill's instructions drawn from their Markdown, as Claude's replies are
 // (ReplyMarkdown), a section at a time (sections), each marked with its id

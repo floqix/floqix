@@ -10,15 +10,15 @@
 // it ends, as what the container's check makes does.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import type { Requests } from '../../src/interfaces/Requests.ts';
-import { Pairing } from '../../src/pairing.ts';
-import { Protocol } from '../../src/protocol.ts';
-import { Testing } from '../../src/testing.ts';
-import { CheckArchive } from '../checkArchive.ts';
+import type { Requests } from '../../src/protocol/interfaces/Requests.ts';
+import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
+import { Protocol } from '../../src/protocol/protocol.ts';
+import { Wait } from '../../src/test-helpers/wait.ts';
+import { CheckArchive } from '../lib/checkArchive.ts';
 import { CheckSshHost } from './check-ssh-host/checkSshHost.ts';
-import { CheckResources } from '../checkResources.ts';
-import { CheckStep } from '../checkStep.ts';
-import { SshClient } from '../sshClient.ts';
+import { CheckResources } from '../lib/checkResources.ts';
+import { CheckStep } from '../lib/checkStep.ts';
+import { SshClient } from '../lib/sshClient.ts';
 
 const HOST_KEY = '/home/dev/.floqix/data/ssh/host_ed25519_key.pub';
 
@@ -114,7 +114,7 @@ async function main(name: string, distribution: string) {
     assert.equal(host.serverPid(), before);
     const paired = client.pair(name, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
-    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey), user: 'dev' } });
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: PairingCode.proofOf(code, paired.nonce, hostKey), user: 'dev' } });
     assert.match(JSON.stringify(client.pair(name, '/tmp/app_c', keyC).answer), /No pairing code is kept for this key/);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
@@ -159,9 +159,9 @@ async function main(name: string, distribution: string) {
 
   await CheckStep.run('updates itself in place when the app asks, with nothing to run there, and restarts as the newer version', async () => {
     host.offerUpdate(CheckArchive.pack(CheckArchive.NEWER));
-    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    await Wait.until(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO, UPDATE], 10), [helloFrom(), { id: 2, result: { version: CheckArchive.NEWER } }]);
-    await Testing.waitFor(() => host.ask([HELLO], 0).length > 0, 30000);
+    await Wait.until(() => host.ask([HELLO], 0).length > 0, 30000);
     assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
     // Its own files, and the project's copies, with their record.

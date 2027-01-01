@@ -6,13 +6,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../../host/src/bus-events/processEventLostEvent.ts';
-import { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
-import { Testing } from '../../../../../../host/src/testing.ts';
+import { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
+import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
+import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../../lib/bridge.ts';
 import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
-import { MockAccount } from '../../../../lib/mockAccount.main.ts';
-import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
+import { MockAccount } from '../../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { BusEventReader } from './busEventReader.main.ts';
 import { EventStoringHostServer } from './eventStoringHostServer.main.ts';
 
@@ -21,7 +22,7 @@ const NOW = Date.UTC(2026, 11, 26, 12);
 
 // A host server on a host of a kind, which keeps its events in a folder. Both go once the test
 // ends.
-function eventStoringServer(t: TestContext, kind = 'container', folder = Testing.tempFolder()) {
+function eventStoringServer(t: TestContext, kind = 'container', folder = TempFolder.make()) {
   const server = new EventStoringHostServer(folder, kind);
   t.after(() => {
     server.busEvents.close();
@@ -65,7 +66,7 @@ async function hostWithEvents(t: TestContext, id: number) {
 
 // The store of the app's own event bus, in a folder, both of which go once the test ends.
 function appStore(t: TestContext) {
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const store = new BusEventStore(() => folder);
   t.after(() => {
     store.close();
@@ -161,7 +162,7 @@ test("gives a new reading once the app's bus has received another event", async 
 
 test("says why the app's own events couldn't be read", async (t) => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   // A file where the folder of its events would be, so there can be no database in it.
   fs.writeFileSync(path.join(folder, 'events'), '');
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -182,7 +183,7 @@ test('still gives the events of a host that the app can no longer reach, and say
   const reader = new BusEventReader(appStore(t), () => [client]);
   await reader.read({ limit: 100 });
   server.kill();
-  await Testing.waitFor(() => client.status() !== 'connected');
+  await Wait.until(() => client.status() !== 'connected');
 
   // When
   const reading = await reader.read({ limit: 100 });
@@ -269,7 +270,7 @@ test('has no events of a host whose host server is from before it stored them, w
 
 test("says why a host couldn't list its events", async (t) => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   // A file where the folder of its events would be, so there can be no database in it.
   fs.writeFileSync(path.join(folder, EventStoringHostServer.EVENTS), '');
   const client = await clientOf(t, 1, eventStoringServer(t, 'container', folder));

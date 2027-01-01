@@ -28,15 +28,15 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import type { ChatsByTabId } from './lib/interfaces/ChatsByTabId.ts';
-import { ClaudeCodeDownloaded } from './lib/outside-events/claudeCodeDownloaded.ts';
-import { CommandRan } from './lib/outside-events/commandRan.ts';
-import { Downloaded } from './lib/outside-events/downloaded.ts';
-import type { OutsideEvent } from './lib/outside-events/outsideEvent.ts';
-import { SignedIn } from './lib/outside-events/signedIn.ts';
-import { Updated } from './lib/outside-events/updated.ts';
+import { ClaudeCodeDownloaded } from './lib/held-events/outside-events/claudeCodeDownloaded.ts';
+import { CommandRan } from './lib/held-events/outside-events/commandRan.ts';
+import { Downloaded } from './lib/held-events/outside-events/downloaded.ts';
+import type { OutsideEvent } from './lib/held-events/outside-events/outsideEvent.ts';
+import { SignedIn } from './lib/held-events/outside-events/signedIn.ts';
+import { Updated } from './lib/held-events/outside-events/updated.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
@@ -108,13 +108,13 @@ const REMOVE_HOST = { selector: '[role="menuitem"]', name: 'Remove host' };
 
 // A mock SSH host whose disk is nearly full, and one whose host server is from before it said
 // what each health check found, by their hostnames (see MockHosts.VARIANTS in
-// app/ui/src/lib/mockHosts.main.ts).
+// app/ui/src/lib/mock-hosts/mockHosts.main.ts).
 const FULL_DISK_HOST = 'nightly-full-disk';
 const OUTDATED_HOST = 'gpu-before-results';
 
 // The first version of a mock host's host server that updates itself (see
-// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mockHosts.main.ts); and build-box's Update
-// to on the Hosts page, and the dialog's Update.
+// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mock-hosts/mockHosts.main.ts); and
+// build-box's Update to on the Hosts page, and the dialog's Update.
 const UPDATES_ITSELF = '1.6.5';
 const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
 const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };

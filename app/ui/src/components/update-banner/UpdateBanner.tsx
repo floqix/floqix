@@ -3,7 +3,6 @@ import { ArrowUpCircle } from '@mynaui/icons-react';
 import { Banner } from '@/components/common/Banner';
 import { UpdateButton } from '@/components/UpdateButton';
 import { AppUpdates } from '@/lib/app-updates/appUpdates';
-import { DismissedUpdate } from '@/lib/dismissedUpdate';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 
 // The banner at the top of the centre panel that offers another version of the app: the
@@ -16,7 +15,7 @@ import { WhatsNewDialog } from './components/WhatsNewDialog';
 // the download fails, it says so over Try again. Elsewhere Update opens the release on
 // GitHub, to download it there. As the user asked, the ✕ hides the banner, even after the
 // app restarts, until a version newer than the one you closed it on is out
-// (DismissedUpdate), and drops the version on its way, if any. Settings' Updates tab
+// (AppUpdates.dismiss), and drops the version on its way, if any. Settings' Updates tab
 // still shows the one you closed (see UpdatesTab).
 //
 // Its look, the user's pick in a design review, is Banner's: an arrow up in a circle in
@@ -25,12 +24,11 @@ import { WhatsNewDialog } from './components/WhatsNewDialog';
 export function UpdateBanner() {
   const updates = AppUpdates.useAppUpdates();
   const status = updates.status();
-  const [dismissed, setDismissed] = useState(DismissedUpdate.version);
   const [notesOpen, setNotesOpen] = useState(false);
 
   const install = status?.install ?? null;
   const found = status?.found ?? null;
-  const offered = install ? install.release : found && !DismissedUpdate.hides(found.version, dismissed) ? found : null;
+  const offered = install ? install.release : found && !updates.isDismissed(found) ? found : null;
   if (!status || !offered) return null;
   const { version } = offered;
 
@@ -39,8 +37,7 @@ export function UpdateBanner() {
   }
 
   function handleDismiss() {
-    DismissedUpdate.remember(version);
-    setDismissed(DismissedUpdate.version());
+    updates.dismiss(version);
     if (install) void updates.cancel();
   }
 

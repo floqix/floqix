@@ -16,7 +16,7 @@ import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
 import { ComponentCrops } from '../screenshots/componentCrops.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
-import { Wait, type Check } from './wait.ts';
+import { Wait, type Check } from '../wait.ts';
 
 // The app, as a test uses it: started in folders of its own (see AppFolders) and hidden,
 // so it never shows a window, here or on GitHub's runners (see AppProcess), with its

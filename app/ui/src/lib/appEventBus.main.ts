@@ -7,7 +7,7 @@
 // which publishes an event of its own (see "The app's event bus" in CLAUDE.md, beside this
 // file).
 import { app } from 'electron';
-import { BusEventStore } from '../../../host/src/busEventStore.ts';
+import { BusEventStore } from '../../../host/src/bus-event-store/busEventStore.ts';
 import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
 
 export class AppEventBus {

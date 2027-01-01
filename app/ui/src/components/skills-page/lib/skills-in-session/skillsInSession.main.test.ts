@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
 import type { Skill } from '../../../../lib/bridge.ts';
-import { TestSessionCustomizations } from '../floqix-folders/session-customizations/testSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
 import { SkillsInSession } from './skillsInSession.main.ts';
 
 function skill(folder: string): Skill {
@@ -16,7 +16,7 @@ function skill(folder: string): Skill {
 // A project with a skill of its own, seed-data, which is in your list with pdf, a skill from
 // somewhere else.
 function projectWithSkill() {
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   return { project, seedData: path.join(project, '.claude', 'skills', 'seed-data'), pdf: path.resolve('/home/sam/skills/pdf') };
 }
 
@@ -52,11 +52,11 @@ test('in a project, Claude has the skills that are on there alone, even of those
 test("in a project, a skill that's on there but couldn't be copied says that its copy is missing", async (t) => {
   // Given
   t.mock.method(console, 'error', () => {});
-  const project = Testing.tempFolder();
-  const model = path.join(Testing.tempFolder(), 'model');
+  const project = TempFolder.make();
+  const model = path.join(TempFolder.make(), 'model');
   fs.mkdirSync(model);
   fs.writeFileSync(path.join(model, 'SKILL.md'), '');
-  fs.symlinkSync(Testing.tempFolder(), path.join(model, 'data'), 'junction');
+  fs.symlinkSync(TempFolder.make(), path.join(model, 'data'), 'junction');
   const customizations = TestSessionCustomizations.local(project, [model], []);
   await customizations.copies();
 
@@ -87,7 +87,7 @@ test("a skill whose folder is gone isn't listed", () => {
   const gone: Skill = { ...skill(path.resolve('/home/sam/skills/pdf')), missing: true };
 
   // When
-  const listed = SkillsInSession.of([gone], { folder: Testing.tempFolder() });
+  const listed = SkillsInSession.of([gone], { folder: TempFolder.make() });
 
   // Then
   assert.deepEqual(listed, []);

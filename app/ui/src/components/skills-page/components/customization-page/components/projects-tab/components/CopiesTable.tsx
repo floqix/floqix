@@ -1,4 +1,4 @@
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import { CopyRow } from './CopyRow';
 
 // The Projects tab's table: each project with how its copy is (copies), a row to each (CopyRow), in

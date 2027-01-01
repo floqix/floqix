@@ -50,7 +50,7 @@ export class SentMessage implements ClaudeOptions {
   // wrong when it can't go, such as a file attached to it that has gone.
   static async from(request: AskRequest, host?: HostClient) {
     const { runId, prompt, permissionMode, files = [] } = request;
-    // What a page may leave out (see AskRequestCheck): a session that isn't in a project has no
+    // What a page may leave out (see AskRequests): a session that isn't in a project has no
     // folder, and its claude starts where the app did.
     const cwd = request.cwd ?? undefined;
     const sessionId = request.sessionId ?? undefined;

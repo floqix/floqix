@@ -4,10 +4,9 @@
 // (hang), until it recovers (recover).
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { BusEventStore } from '../../../../../../host/src/busEventStore.ts';
+import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import { MockClaudeCli } from '../../../../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
-import { Processes } from '../../../../../../host/src/processes/processes.ts';
-import { Connection } from '../../../../../../host/src/server/connection/connection.ts';
+import { HostServer } from '../../../../../../host/src/host-server/hostServer.ts';
 
 export class EventStoringHostServer {
   // The folder of its events, in the folder it's given.
@@ -26,13 +25,18 @@ export class EventStoringHostServer {
 
   // One that keeps what it has in folder, on a host of a kind (kind, one of Protocol.HOST_KINDS).
   constructor(folder: string, kind: string) {
-    this.busEvents = new BusEventStore(() => path.join(folder, EventStoringHostServer.EVENTS));
-    const processes = new Processes({ dataDir: path.join(folder, 'processes'), claude: new MockClaudeCli() });
+    const server = new HostServer({
+      dataDir: path.join(folder, 'processes'),
+      eventsDir: path.join(folder, EventStoringHostServer.EVENTS),
+      kind,
+      claude: new MockClaudeCli(),
+    });
+    this.busEvents = server.busEvents;
     this.stdin.on('data', (request: Buffer) => {
       if (this.unanswered && request.includes('busEvents')) this.unanswered.push(request);
       else this.requests.write(request);
     });
-    new Connection(this.requests, this.stdout, processes, () => {}, { kind, version: '', busEvents: this.busEvents });
+    server.serve(this.requests, this.stdout);
   }
 
   // Ends it, as ending the command would: its output ends.

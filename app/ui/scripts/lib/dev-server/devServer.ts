@@ -134,28 +134,12 @@ export class DevServer {
   // localSessionCustomizations.main.ts), and folders with links in them (see
   // sessionSkills.main.ts): each file's path from the root.
   private static hostCode(root: string) {
-    const names = [
-      'busEventStore',
-      'folderPaths',
-      'pairing',
-      'projectFolder',
-      'protocol',
-      'refusal',
-      'sshKeys',
-      'textFiles',
-      'bus-events/busEvent',
-      'bus-events/retention/*',
-      'event-bus/*',
-      'floqix-folder/*',
-      'floqix-folder/skill-links/*',
-      'folder/*',
-      'git/*',
-      'mcp-config/*',
-      'project-scope/*',
-      'worktrees/*',
-    ];
-    const files = fs.globSync(`../host/src/{${names.join()}}.ts`, { cwd: root });
-    return files.filter((file) => !file.endsWith('.test.ts'));
+    const events = ['bus-event-store/*', 'bus-events/busEvent', 'bus-events/retention/*', 'event-bus/*'];
+    const connections = ['pairing-codes/pairing-code/*', 'protocol/*'];
+    const projects = ['floqix-folder/*', 'floqix-folder/skill-links/*', 'mcp-config/*', 'project-folder/*', 'project-scope/*'];
+    const files = ['folder/*', 'folder-paths/*', 'git/*', 'text-files/*', 'worktrees/*'];
+    const code = fs.globSync([...events, ...connections, ...projects, ...files].map((each) => `../host/src/${each}.ts`), { cwd: root });
+    return code.filter((file) => !file.endsWith('.test.ts'));
   }
 
   // That code as it is now, for the app in root, each file's name and what's in it.

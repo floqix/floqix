@@ -1,7 +1,7 @@
 // The .floqix folder that the app keeps in each project, here on the local machine: it says not
 // to modify it, and holds copies of the skills in your list on the Skills page, of one you add
 // there, and of the MCP servers you've added to Claude Code, as the mock claude has them (see
-// app/ui/src/components/skills-page/lib/floqix-folders/). None of it shows in the window, so each
+// app/ui/src/lib/customizations/floqix-folders/). None of it shows in the window, so each
 // test reads the folder. remote-hosts/floqix-folder.test.ts has the same on containers and SSH
 // hosts.
 import assert from 'node:assert/strict';

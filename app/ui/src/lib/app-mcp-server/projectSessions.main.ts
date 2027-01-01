@@ -5,7 +5,7 @@
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Host, Project, Tab } from '../bridge.ts';
 import type { NamedProject } from '../interfaces/NamedProject.ts';
-import { TaskFields } from '../taskFields.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 import { MachineWords } from './machineWords.main.ts';
 import { SessionFields } from './sessionFields.main.ts';
 

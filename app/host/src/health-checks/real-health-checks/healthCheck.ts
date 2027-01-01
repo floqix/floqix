@@ -1,6 +1,6 @@
 // One of the health checks (see RealHealthChecks): it tries something that a session needs, and
 // says what it found.
-import type { HealthCheckResult } from '../../interfaces/HealthCheckResult.ts';
+import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
 
 export abstract class HealthCheck {
   // Tries what it checks, and resolves with what it found: a result for each thing it got to. It

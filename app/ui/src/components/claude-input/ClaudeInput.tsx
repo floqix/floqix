@@ -33,7 +33,7 @@ import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/next-message-picks/nextMessagePicks';
 import type { NextMessage } from './lib/next-messages/nextMessage';
 import { NextMessages } from './lib/next-messages/nextMessages';
-import { Rollback } from './lib/rollback/rollback';
+import { RollbackPoints } from './lib/rollback-points/rollbackPoints';
 import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEvents } from './lib/run-events/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
@@ -78,8 +78,8 @@ import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
-import { AnswerWaits } from './lib/what-waits/answerWaits';
-import { MessageWaits } from './lib/what-waits/messageWaits';
+import { WaitingAnswer } from './lib/waiting-input/waitingAnswer';
+import { WaitingMessage } from './lib/waiting-input/waitingMessage';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
@@ -131,7 +131,7 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 //
 // Whatever has Claude work, a message, one that waited in the queue, the task to pick up, or
 // your answer to what Claude asked, goes on the app's event bus, in the main process (see
-// MessageSending), which has it until Claude goes on with it. As the user asked, a project can
+// MessageSender), which has it until Claude goes on with it. As the user asked, a project can
 // have a limit on its concurrent sessions, so that can take until it's the session's turn to
 // run (see ConcurrencyManager). While it waits its turn (waiting, its position in the project's
 // line), the conversation shows what you sent all the same, with a row under it that says where
@@ -454,7 +454,7 @@ export function ClaudeInput({
   // What waits for the session's turn to run, while it has to: that message, or your answers to
   // what Claude waits on you for, in the middle of its turn.
   const waitingAnswers = useMemo(() => givenAnswers.waiting(permissions), [givenAnswers, permissions]);
-  const waits = waitingAnswers.length > 0 ? new AnswerWaits() : messageWaits ? new MessageWaits() : undefined;
+  const waitingInput = waitingAnswers.length > 0 ? new WaitingAnswer() : messageWaits ? new WaitingMessage() : undefined;
   // The conversation as the chat shows it: with the message in line at its end, as if it had
   // gone, and the queue without it.
   const shown = useMemo(() => nextMessage?.shownIn(conversation, openedAt) ?? conversation, [conversation, nextMessage]);
@@ -593,7 +593,7 @@ export function ClaudeInput({
 
   // Has the main process have Claude work on a message (next), in this chat's session, folder and
   // host, with the files for Claude to read, in a run with the message's ID (see
-  // MessageSending.ask). What comes of it comes as run events (see below). One that can't go is in
+  // MessageSender.ask). What comes of it comes as run events (see below). One that can't go is in
   // the conversation all the same, with what went wrong as its answer.
   async function ask(next: NextMessage) {
     const startedAt = Date.now();
@@ -1090,12 +1090,12 @@ export function ClaudeInput({
   }
 
   // Asks for a rollback to before the turn that ends with the answer at index, as its
-  // Roll back button does (see Rollback.points): the confirmation opens, and says what the
+  // Roll back button does (see RollbackPoints.of): the confirmation opens, and says what the
   // rollback would do to the files in the conversation's latest session. Not while Claude
   // works, or is about to once it's the session's turn to run, nor before the chat knows
   // whether it does (caughtUp).
   function askRollback(index: number) {
-    const point = Rollback.points(messages).get(index);
+    const point = RollbackPoints.of(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
     void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd, host });
   }
@@ -1114,7 +1114,7 @@ export function ClaudeInput({
   async function rollBack() {
     const index = rollback.confirmable();
     if (index === undefined) return;
-    const point = Rollback.points(messagesNow.current).get(index);
+    const point = RollbackPoints.of(messagesNow.current).get(index);
     if (!point || working) {
       rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;
@@ -1161,7 +1161,7 @@ export function ClaudeInput({
                     steps={steps}
                     questions={questionRequests}
                     runId={runId}
-                    waiting={waits && waiting}
+                    waiting={waitingInput && waiting}
                     projectName={project?.name}
                     cwd={cwd}
                     signInHost={signInHost}
@@ -1198,8 +1198,8 @@ export function ClaudeInput({
                     unavailable={hostUnavailable}
                     started={started}
                     working={working}
-                    waiting={waits}
-                    inLine={waits !== undefined && waiting !== undefined}
+                    waiting={waitingInput}
+                    inLine={waitingInput !== undefined && waiting !== undefined}
                     stopping={stopping}
                     runId={runId}
                     queue={queued}

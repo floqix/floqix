@@ -6,7 +6,7 @@
 // the same moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { MockAccount } from '../../mockAccount.main.ts';
+import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';

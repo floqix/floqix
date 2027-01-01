@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ProjectScope } from './projectScope.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 // Writes a skill called name in the .claude/skills of folder.
 function writeSkill(folder: string, name: string) {
@@ -25,7 +25,7 @@ function writeMcpServer(folder: string, name: string) {
 
 // A repository at code/shop in a new folder, with a project in its packages/web, and where each is.
 function repository() {
-  const code = path.join(Testing.tempFolder(), 'code');
+  const code = path.join(TempFolder.make(), 'code');
   const root = path.join(code, 'shop');
   const project = path.join(root, 'packages', 'web');
   fs.mkdirSync(path.join(root, '.git'), { recursive: true });
@@ -51,7 +51,7 @@ test("in a repository, a project's skills are those of its folder and of each on
 
 test('without a repository, they are those of each folder up to the home folder, whose own are personal', () => {
   // Given
-  const home = Testing.tempFolder();
+  const home = TempFolder.make();
   const project = path.join(home, 'work', 'shop');
   writeSkill(project, 'seed-data');
   writeSkill(path.dirname(project), 'deploy');
@@ -68,7 +68,7 @@ test('without a repository, they are those of each folder up to the home folder,
 test("a skill is the project's where a link there leads to it, but not one elsewhere by its name", () => {
   // Given
   const { root, project } = repository();
-  const [tools, downloads] = [path.join(root, 'tools', 'deploy'), path.join(Testing.tempFolder(), 'deploy')];
+  const [tools, downloads] = [path.join(root, 'tools', 'deploy'), path.join(TempFolder.make(), 'deploy')];
   writeSkillFile(tools);
   writeSkillFile(downloads);
   fs.mkdirSync(path.join(root, '.claude', 'skills'), { recursive: true });
@@ -100,7 +100,7 @@ test('a project reached through a link has what is above the folder that it lead
   // Given
   const { root, project } = repository();
   writeSkill(root, 'deploy');
-  const link = path.join(Testing.tempFolder(), 'web');
+  const link = path.join(TempFolder.make(), 'web');
   fs.symlinkSync(project, link, 'junction');
 
   // When

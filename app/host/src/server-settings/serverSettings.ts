@@ -3,7 +3,7 @@
 // UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
 // on the local machine, the app. The tests set what each needs.
 import fs from 'node:fs';
-import { Protocol } from '../protocol.ts';
+import { Protocol } from '../protocol/protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
 export class ServerSettings {
@@ -45,14 +45,14 @@ export class ServerSettings {
   static readonly VERSION = ServerSettings.installedVersion() ?? process.env.HOST_SERVER_VERSION ?? '';
 
   // The URL of the archive that has the latest version of the host server, which it updates
-  // itself from (see RealHostServerUpdate).
+  // itself from (see RealHostServerUpdater).
   static readonly ARCHIVE = process.env.HOST_SERVER_ARCHIVE || 'https://floqix.com/host-server.tar.gz';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
-  // (see LoginEnvironment).
+  // (see SshHost.enterLoginEnvironment).
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
-  // Whether the server updates Claude Code as it starts (see ClaudeUpdate), as in the
+  // Whether the server updates Claude Code as it starts (see ClaudeCli.update), as in the
   // container. An SSH host's is the user's own, for them to update.
   static readonly UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
 

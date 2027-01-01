@@ -4,9 +4,9 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { HashedCopy } from '../interfaces/HashedCopy.ts';
-import type { JsonObject } from '../interfaces/JsonObject.ts';
-import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
+import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
+import type { JsonObject } from '../protocol/interfaces/JsonObject.ts';
+import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
 import { McpConfig } from '../mcp-config/mcpConfig.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';

@@ -19,16 +19,16 @@ import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { UninstallPluginDialog } from './components/UninstallPluginDialog';
-import { CopiedIds } from './lib/copiedIds';
+import { CopiedIds } from '../../lib/copiedIds';
 import { CustomizationCopies } from './lib/customizationCopies';
 import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';
-import { McpServerLists } from './lib/mcpServerLists';
-import { PluginLists } from './lib/pluginLists';
-import { ProjectCopies } from './lib/project-copies/projectCopies';
-import { SkillLists } from './lib/skillLists';
+import { McpServerLists } from '../../lib/mcp-server-lists/mcpServerLists';
+import { PluginLists } from '../../lib/pluginLists';
+import { ProjectCopies } from '../../lib/project-copies/projectCopies';
+import { SkillLists } from '../../lib/skillLists';
 import { SkillWords } from './lib/skillWords';
-import { WindowFocus } from './lib/windowFocus';
+import { WindowFocus } from '../../lib/windowFocus';
 
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
 // place, with tabs across the top of its list, as the user picked from a design review

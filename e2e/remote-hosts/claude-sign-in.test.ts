@@ -6,7 +6,7 @@
 // signed in once that's seen to.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { ServerError } from './lib/mock-internet/faults/serverError.ts';
 import { ClaudeAccount } from './lib/mock-internet/sites/mock-claude-server/claudeAccount.ts';
 import { SignedInPageRequestHandler } from './lib/mock-internet/sites/mock-claude-server/request-handlers/signed-in-page/signedInPageRequestHandler.ts';

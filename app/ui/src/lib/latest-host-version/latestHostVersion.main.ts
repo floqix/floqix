@@ -11,11 +11,11 @@
 // In an app started with --mock-hosts, it looks nowhere: the latest is the mock hosts' (see
 // MockHosts.LATEST_VERSION).
 import { app, net } from 'electron';
-import { Protocol } from '../../../../host/src/protocol.ts';
+import { Protocol } from '../../../../host/src/protocol/protocol.ts';
 import type { LatestHostServer } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
-import { MockHosts } from '../mockHosts.main.ts';
+import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { PublishedHostVersion } from './publishedHostVersion.main.ts';
 
 export class LatestHostVersion {

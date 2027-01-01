@@ -1,5 +1,5 @@
 import type { AppFolders } from './app-folders/appFolders.ts';
-import { Wait } from './app/wait.ts';
+import { Wait } from './wait.ts';
 import type { FilesByPath } from './interfaces/FilesByPath.ts';
 
 // The copies of what you've added that the app keeps in a project's .floqix folder, on the local

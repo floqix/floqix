@@ -188,10 +188,11 @@ jobs:
       # What a host downloads, from that image's commit, not from main, which can have changes
       # that no release has published yet: host.sh; the host server, with the image's version;
       # and what the app reads, that version and the protocol the server speaks
-      # (Protocol.VERSION in app/host/src/protocol.ts), as an app that speaks another can't use
-      # it. An image built before app/host/ was moved there from host/ has it in host/, and
-      # pack.sh is wherever that image's source has it, as it was in packaging/ssh-host/ until
-      # the server could update itself.
+      # (Protocol.VERSION in app/host/src/protocol/protocol.ts), as an app that speaks another
+      # can't use it. An image built before app/host/ was moved there from host/ has it in host/,
+      # and pack.sh and protocol.ts are wherever that image's source has them, as pack.sh was in
+      # packaging/ssh-host/ until the server could update itself, and protocol.ts at the top of
+      # src/ until it had a folder.
       - name: Gather what a host downloads
         env:
           VERSION: ${{ steps.image.outputs.version }}
@@ -203,7 +204,7 @@ jobs:
           host="$RUNNER_TEMP/image-source/app/host"
           [ -d "$host" ] || host="$RUNNER_TEMP/image-source/host"
           sh "$(find "$host/packaging" -name pack.sh)" _site/host-server.tar.gz "$VERSION"
-          protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$host/src/protocol.ts")
+          protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$(find "$host/src" -name protocol.ts)")
           printf '{"version":"%s","protocol":%s}\n' "$VERSION" "$protocol" > _site/host-server.json
 
       # The pages this deploy changes: each one in its sitemap, or in the sitemap floqix.com

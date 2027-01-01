@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../host/src/test-helpers/tempFolder.ts';
 import { InstanceId } from './instanceId.main.ts';
 
 // An ID, as the class makes them.
@@ -10,7 +10,7 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 test('a copy of the app has the same ID each time it starts', () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const before = InstanceId.inFolder(folder);
 
   // When
@@ -22,7 +22,7 @@ test('a copy of the app has the same ID each time it starts', () => {
 
 test('two copies of the app, each with a data folder of its own, have an ID each', () => {
   // Given
-  const folders = [Testing.tempFolder(), Testing.tempFolder()];
+  const folders = [TempFolder.make(), TempFolder.make()];
 
   // When
   const ids = folders.map(InstanceId.inFolder);
@@ -33,7 +33,7 @@ test('two copies of the app, each with a data folder of its own, have an ID each
 
 test('a copy of the app whose data folder takes no files, as when the disk is full, has an ID all the same', () => {
   // Given
-  const folder = path.join(Testing.tempFolder(), 'data');
+  const folder = path.join(TempFolder.make(), 'data');
   // A file in its place, which has every write there fail on each system.
   fs.writeFileSync(folder, '');
 
@@ -46,7 +46,7 @@ test('a copy of the app whose data folder takes no files, as when the disk is fu
 
 test("an ID that the app didn't make is replaced", () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   fs.writeFileSync(path.join(folder, 'instance.json'), JSON.stringify({ id: 'mine' }));
 
   // When

@@ -1,6 +1,6 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
-import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import { CustomizationLines } from '@/lib/customizationLines';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Skill } from '@/lib/bridge';
 
 // A skill in the Skills page's list: its name, what it's for under it, or that its folder has gone

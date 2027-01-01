@@ -1,7 +1,7 @@
 // Carries out the events of a claude on a host, for HostClaudeCli, each kind with a handler
 // of its own.
-import type { Exit } from '../../../../../../../host/src/interfaces/Exit.ts';
-import type { ProcessEvent } from '../../../../../../../host/src/interfaces/ProcessEvent.ts';
+import type { Exit } from '../../../../../../../host/src/protocol/interfaces/Exit.ts';
+import type { ProcessEvent } from '../../../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import type { ClaudeCli } from '../../../../claude-cli/claudeCli.main.ts';
 import { ErrorEventHandler } from './error/errorEventHandler.main.ts';
 import { ExitEventHandler } from './exit/exitEventHandler.main.ts';

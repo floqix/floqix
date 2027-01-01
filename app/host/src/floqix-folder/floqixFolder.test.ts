@@ -3,12 +3,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
-import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { FoundCopies } from '../interfaces/FoundCopies.ts';
-import type { McpServerCopy } from '../interfaces/McpServerCopy.ts';
-import { Refusal } from '../refusal.ts';
-import { Testing } from '../testing.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
+import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
+import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
+import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
+import { Refusal } from '../protocol/refusal.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
+import { ThrownError } from '../test-helpers/thrownError.ts';
 import { FloqixFolder } from './floqixFolder.ts';
 import { SkillLinks } from './skill-links/skillLinks.ts';
 
@@ -17,7 +18,7 @@ const WINDOWS = process.platform === 'win32';
 
 // The environment of a claude whose user has set nothing up in Claude Code, whatever there is on the
 // machine that the tests run on.
-const NOTHING_SET_UP = { CLAUDE_CONFIG_DIR: path.join(Testing.tempFolder(), 'no-claude-code') };
+const NOTHING_SET_UP = { CLAUDE_CONFIG_DIR: path.join(TempFolder.make(), 'no-claude-code') };
 
 // The app whose folder it is in the tests, and another app, by their IDs.
 const APP = 'this-app';
@@ -71,7 +72,7 @@ function skillsFound(args: string[]) {
 // The .floqix folder of a new project, with copies of the skills deploy and review, of the plugins
 // lint@acme and critic@acme, and of the MCP servers notes and github, and the project's own folder.
 async function filled() {
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = folderOf(project);
   const files = [file('SKILL.md')];
   const mcpServers = [{ name: 'notes', config: { command: 'notes' } }, { name: 'github', config: { command: 'gh' } }];
@@ -82,7 +83,7 @@ async function filled() {
 // A new project whose .floqix folder has what Floqix has no record of writing there: the skill deploy
 // and the MCP server notes.
 function withUnrecorded() {
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   fs.mkdirSync(path.join(project, '.floqix', 'skills', 'deploy'), { recursive: true });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), 'Theirs');
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'theirs' } } }));
@@ -91,7 +92,7 @@ function withUnrecorded() {
 
 // A new project whose repository has a file at its path there (at).
 function repositoryWith(at: string) {
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   fs.mkdirSync(path.dirname(path.join(project, at)), { recursive: true });
   fs.writeFileSync(path.join(project, at), '{}');
   execFileSync('git', ['init', '--quiet'], { cwd: project });
@@ -108,7 +109,7 @@ function link(at: string, target: string) {
 
 test('a project gets a folder that says not to modify it', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await folderOf(project).prepare();
@@ -119,7 +120,7 @@ test('a project gets a folder that says not to modify it', async () => {
 
 test('a folder just made has no copies', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const contents = await folderOf(project).prepare();
@@ -130,7 +131,7 @@ test('a folder just made has no copies', async () => {
 
 test('several apps can have one folder made at the same time', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const made = await Promise.allSettled(Array.from({ length: 20 }, () => folderOf(project).prepare()));
@@ -142,8 +143,8 @@ test('several apps can have one folder made at the same time', async () => {
 
 test('copies written at the same time are all there, by whichever path the project is reached', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const alsoProject = path.join(Testing.tempFolder(), 'linked');
+  const project = TempFolder.make();
+  const alsoProject = path.join(TempFolder.make(), 'linked');
   link(alsoProject, project);
 
   // When
@@ -161,7 +162,7 @@ test('copies written at the same time are all there, by whichever path the proje
 
 test('the copies in a folder are listed by name', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = folderOf(project);
   await folder.write({
     skills: [{ name: 'write-tests', files: [file('SKILL.md')] }, { name: 'deploy', files: [file('SKILL.md')] }],
@@ -189,7 +190,7 @@ test('what Floqix has no record of writing there is no copy', async () => {
 
 test("copies that another app wrote, as in a project from someone else's machine, count for nothing", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await folderOf(project, ANOTHER_APP).write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'theirs' } }] });
 
   // When
@@ -201,7 +202,7 @@ test("copies that another app wrote, as in a project from someone else's machine
 
 test('a copy that two apps have is as either of them wrote it last, for both', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const [theirs, yours] = ['Theirs', 'Yours'].map((text) => ({ skills: [{ name: 'deploy', files: [file('SKILL.md', text)] }], plugins: [], mcpServers: [] }));
   await folderOf(project, ANOTHER_APP).write(theirs);
   await folderOf(project).write(yours);
@@ -216,7 +217,7 @@ test('a copy that two apps have is as either of them wrote it last, for both', a
 
 test("an app that comes to another's folder, and writes copies of its own there, leaves that one its own", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const theirs = folderOf(project, ANOTHER_APP);
   await theirs.write({ skills: [], plugins: [{ name: 'lint@acme', files: [file('hooks/lint.js')] }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
   await folderOf(project).prepare();
@@ -231,7 +232,7 @@ test("an app that comes to another's folder, and writes copies of its own there,
 
 test('an app that gives no ID, as version 1.11.0 does not, has all that Floqix wrote there', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const before = new FloqixFolder(project);
   await before.write({ skills: [], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
@@ -245,7 +246,7 @@ test('an app that gives no ID, as version 1.11.0 does not, has all that Floqix w
 
 test("a copy that an app without an ID wrote is no other app's, so that one deletes it as it removes its own", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const deploy = { skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [] };
   await new FloqixFolder(project).write(deploy);
   const listed = await folderOf(project).prepare();
@@ -261,7 +262,7 @@ test("a copy that an app without an ID wrote is no other app's, so that one dele
 
 test("a copy that an app without an ID writes anew stays the other app's", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Theirs')] });
 
   // When
@@ -290,7 +291,7 @@ test("a record that doesn't read as one, or doesn't say which apps have the copy
 
 test('a note that was changed is put back', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = folderOf(project);
   await folder.prepare();
   const note = read(project, 'CLAUDE.md');
@@ -305,7 +306,7 @@ test('a note that was changed is put back', async () => {
 
 test('git status shows nothing of the folder', { skip: !HAS_GIT }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   execFileSync('git', ['init', '--quiet'], { cwd: project });
 
   // When
@@ -317,7 +318,7 @@ test('git status shows nothing of the folder', { skip: !HAS_GIT }, async () => {
 
 test('a copy has the files of its folder, and of the folders in it', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', '# Deploy'), file('scripts/lib/run.py', 'print()')] });
@@ -328,7 +329,7 @@ test('a copy has the files of its folder, and of the folders in it', async () =>
 
 test('a copy written again keeps none of its old files', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Old'), file('old.md')] });
 
   // When
@@ -340,7 +341,7 @@ test('a copy written again keeps none of its old files', async () => {
 
 test('writing a copy leaves nothing else behind', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'Old')] });
 
   // When
@@ -354,7 +355,7 @@ test('writing a copy leaves nothing else behind', async () => {
 test('each copy is found with the hash that yours has, and when it was written', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T09:41:00Z') });
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const copies = {
     skills: [{ name: 'deploy', files: [file('SKILL.md', '# Deploy'), file('run.sh', '#!/bin/sh', true)] }],
     plugins: [{ name: 'review@acme', files: [file('agents/critic.md', '# Critic')] }],
@@ -373,7 +374,7 @@ test('each copy is found with the hash that yours has, and when it was written',
 
 test('a copy that was changed in the project counts as edited, and the others do not', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const folder = folderOf(project);
   await folder.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }, { name: 'review', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }, { name: 'github', config: { command: 'gh' } }] });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'NOTES.md'), 'Mine');
@@ -388,7 +389,7 @@ test('a copy that was changed in the project counts as edited, and the others do
 
 test('a copy written again no longer counts as edited', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
   fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), 'Mine');
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md', 'New')] });
@@ -402,9 +403,9 @@ test('a copy written again no longer counts as edited', async () => {
 
 test('a copy with a link in it to somewhere else has no hash, and counts as edited', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
-  link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), Testing.tempFolder());
+  link(path.join(project, '.floqix', 'skills', 'deploy', 'keys'), TempFolder.make());
 
   // When
   const { copies } = await folderOf(project).copies(['skills/deploy']);
@@ -427,7 +428,7 @@ test("what Floqix has no record of writing isn't found", async () => {
 
 test('only the copies asked for are found', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const files = [file('SKILL.md')];
   const mcpServers = [{ name: 'notes', config: {} }, { name: 'github', config: {} }];
   await folderOf(project).write({ skills: [{ name: 'deploy', files }, { name: 'review', files }], plugins: [{ name: 'review', files }], mcpServers });
@@ -441,7 +442,7 @@ test('only the copies asked for are found', async () => {
 
 test('looking at the copies of a project without the folder makes nothing', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const found = await folderOf(project).copies(['skills/deploy']);
@@ -452,7 +453,7 @@ test('looking at the copies of a project without the folder makes nothing', asyn
 
 test("a project whose own folder isn't there says so, rather than that it has no copies", async () => {
   // Given
-  const project = path.join(Testing.tempFolder(), 'gone');
+  const project = path.join(TempFolder.make(), 'gone');
 
   // When
   const found = await folderOf(project).copies(['skills/deploy']);
@@ -463,8 +464,8 @@ test("a project whose own folder isn't there says so, rather than that it has no
 
 test('the copies of a project whose .floqix is a link are refused', async () => {
   // Given
-  const project = Testing.tempFolder();
-  link(path.join(project, '.floqix'), Testing.tempFolder());
+  const project = TempFolder.make();
+  link(path.join(project, '.floqix'), TempFolder.make());
 
   // When
   const finding = folderOf(project).copies(['skills/deploy']);
@@ -475,7 +476,7 @@ test('the copies of a project whose .floqix is a link are refused', async () => 
 
 test('only the user can read what was written when', { skip: WINDOWS && 'Windows has no such modes' }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md')] });
@@ -486,7 +487,7 @@ test('only the user can read what was written when', { skip: WINDOWS && 'Windows
 
 test('a folder Floqix may not write to is said in plain words', { skip: (WINDOWS || process.getuid?.() === 0) && 'every folder can be written to here' }, async (t) => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   fs.chmodSync(project, 0o555);
   t.after(() => fs.chmodSync(project, 0o755));
 
@@ -499,7 +500,7 @@ test('a folder Floqix may not write to is said in plain words', { skip: (WINDOWS
 
 test('a script stays executable', { skip: WINDOWS && "Windows doesn't say which files are programs" }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeSkills(project, { name: 'deploy', files: [file('SKILL.md'), file('run.sh', '#!/bin/sh', true)] });
@@ -511,7 +512,7 @@ test('a script stays executable', { skip: WINDOWS && "Windows doesn't say which 
 
 test('MCP servers are written beside those there, each in place of the one by its name', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await writeMcpServers(project, { name: 'github', config: { type: 'http', url: 'https://old.example.com' } }, { name: 'notes', config: { command: 'notes' } });
 
   // When
@@ -524,7 +525,7 @@ test('MCP servers are written beside those there, each in place of the one by it
 
 test("a file of MCP servers that doesn't read as one is written anew", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   await folderOf(project).prepare();
   fs.writeFileSync(path.join(project, '.floqix', '.mcp.json'), '{ "mcpServers": ');
 
@@ -537,7 +538,7 @@ test("a file of MCP servers that doesn't read as one is written anew", async () 
 
 test('only the user can read the MCP servers, which can hold a token', { skip: WINDOWS && 'Windows has no such modes' }, async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await writeMcpServers(project, { name: 'notes', config: { command: 'notes' } });
@@ -551,7 +552,7 @@ test('a copy whose name leads elsewhere, or is hidden, is refused', async () => 
   const names = ['..', '', 'a/b', 'a\\b', '.hidden'];
 
   // When
-  const written = await Promise.allSettled(names.map((name) => writeSkills(Testing.tempFolder(), { name, files: [] })));
+  const written = await Promise.allSettled(names.map((name) => writeSkills(TempFolder.make(), { name, files: [] })));
 
   // Then
   const refused = written.map((each) => each.status === 'rejected' && /can't be called/.test(String(each.reason)));
@@ -560,7 +561,7 @@ test('a copy whose name leads elsewhere, or is hidden, is refused', async () => 
 
 test("a file outside the copy's folder is refused", async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   const writing = writeSkills(project, { name: 'deploy', files: [file('SKILL.md'), file('../../escaped')] });
@@ -571,8 +572,8 @@ test("a file outside the copy's folder is refused", async () => {
 
 test('a folder that is a link is refused, and nothing is written where it leads', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   link(path.join(project, '.floqix'), elsewhere);
 
   // When
@@ -584,8 +585,8 @@ test('a folder that is a link is refused, and nothing is written where it leads'
 
 test('a folder whose skills are a link is refused, and nothing is written where it leads', async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   link(path.join(project, '.floqix', 'skills'), elsewhere);
 
   // When
@@ -597,8 +598,8 @@ test('a folder whose skills are a link is refused, and nothing is written where 
 
 test("a link in a copy's place is replaced, and what it leads to stays", async () => {
   // Given
-  const project = Testing.tempFolder();
-  const elsewhere = Testing.tempFolder();
+  const project = TempFolder.make();
+  const elsewhere = TempFolder.make();
   fs.writeFileSync(path.join(elsewhere, 'mine.md'), 'Mine');
   link(path.join(project, '.floqix', 'skills', 'deploy'), elsewhere);
 
@@ -612,8 +613,8 @@ test("a link in a copy's place is replaced, and what it leads to stays", async (
 
 test("a note that's a link is replaced, and the file it leads to stays as it was", { skip: WINDOWS && 'links to files need rights on Windows' }, async () => {
   // Given
-  const project = Testing.tempFolder();
-  const mine = path.join(Testing.tempFolder(), 'CLAUDE.md');
+  const project = TempFolder.make();
+  const mine = path.join(TempFolder.make(), 'CLAUDE.md');
   fs.writeFileSync(mine, 'Mine');
   fs.mkdirSync(path.join(project, '.floqix'));
   fs.symlinkSync(mine, path.join(project, '.floqix', 'CLAUDE.md'));
@@ -627,7 +628,7 @@ test("a note that's a link is replaced, and the file it leads to stays as it was
 
 test('what else is in the folder stays, as the app’s own server does on an SSH host', async () => {
   // Given
-  const home = Testing.tempFolder();
+  const home = TempFolder.make();
   fs.mkdirSync(path.join(home, '.floqix', 'server'), { recursive: true });
   fs.writeFileSync(path.join(home, '.floqix', 'server', 'main.ts'), 'run();');
 
@@ -666,7 +667,7 @@ test("a copy that is removed stays for another app that has it, and for that one
   const theirs = folderOf(project, ANOTHER_APP);
   const files = [file('SKILL.md')];
   await theirs.write({ skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
-  const args = theirs.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+  const args = theirs.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(TempFolder.make(), 'chat.mcp'), NOTHING_SET_UP);
 
   // When
   await folder.remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
@@ -683,7 +684,7 @@ test("a copy that is removed stays for another app that has it, and for that one
 
 test('a copy that two apps have is deleted, with its record, once both have removed it', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const apps = [folderOf(project), folderOf(project, ANOTHER_APP)];
   for (const folder of apps) await folder.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [] });
 
@@ -730,7 +731,7 @@ test('a plugin that is in use stays, with its record', async () => {
 
 test('copies that are removed while others are written go, and the others are there', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
   const servers = (kind: string) => ['notes', 'wiki', 'files', 'mail'].map((name) => ({ name: `${kind}-${name}`, config: { command: name } }));
   await writeMcpServers(project, ...servers('old'));
 
@@ -746,7 +747,7 @@ test('copies that are removed while others are written go, and the others are th
 
 test('removing copies from a project without the folder makes nothing', async () => {
   // Given
-  const project = Testing.tempFolder();
+  const project = TempFolder.make();
 
   // When
   await folderOf(project).remove(['skills/deploy', 'plugins/lint@acme', 'mcpServers/notes']);
@@ -758,7 +759,7 @@ test('removing copies from a project without the folder makes nothing', async ()
 test('claude is given the copies it is to load, but for one that is not there', async () => {
   // Given
   const { project, folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
 
   // When
   const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'gone'], plugins: ['critic@acme', 'gone@acme'], mcpServers: ['notes', 'gone'] }, mcpConfig, NOTHING_SET_UP);
@@ -774,7 +775,7 @@ test('claude is given nothing for the kinds it is to load none of', async () => 
   const { folder } = await filled();
 
   // When
-  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: ['../../elsewhere'], mcpServers: ['gone'] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: ['../../elsewhere'], mcpServers: ['gone'] }, path.join(TempFolder.make(), 'chat.mcp'), NOTHING_SET_UP);
 
   // Then
   assert.deepEqual(args, []);
@@ -783,7 +784,7 @@ test('claude is given nothing for the kinds it is to load none of', async () => 
 test('claude is given nothing that Floqix has no record of writing for the app', async () => {
   // Given
   const contents = { skills: ['deploy'], plugins: ['lint@acme'], mcpServers: ['notes'] };
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
   const unrecorded = withUnrecorded();
   await folderOf(unrecorded).prepare();
   const { project } = await filled();
@@ -798,7 +799,7 @@ test('claude is given nothing that Floqix has no record of writing for the app',
 test("claude finds each skill it is to load, and no other, as the last of the project's to start has them", async () => {
   // Given
   const { folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
   folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // When
@@ -811,7 +812,7 @@ test("claude finds each skill it is to load, and no other, as the last of the pr
 test('the claudes of two projects in one folder find the skills of their own, whichever starts last', async () => {
   // Given
   const { folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
   const first = folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // When
@@ -824,7 +825,7 @@ test('the claudes of two projects in one folder find the skills of their own, wh
 test('a claude that is to load nothing leaves the folder as it is', async () => {
   // Given
   const { folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
   const before = folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, mcpConfig, NOTHING_SET_UP);
 
   // When
@@ -837,14 +838,14 @@ test('a claude that is to load nothing leaves the folder as it is', async () => 
 test('a skill that the project has by that name, or the user has as a personal one, is not loaded from its copy', async () => {
   // Given
   const { project, folder } = await filled();
-  const claudeCode = Testing.tempFolder();
+  const claudeCode = TempFolder.make();
   fs.mkdirSync(path.join(project, '.claude', 'skills', 'deploy'), { recursive: true });
   fs.writeFileSync(path.join(project, '.claude', 'skills', 'deploy', 'SKILL.md'), '');
   fs.mkdirSync(path.join(claudeCode, 'skills', 'review'), { recursive: true });
   fs.writeFileSync(path.join(claudeCode, 'skills', 'review', 'SKILL.md'), '');
 
   // When
-  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(TempFolder.make(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
 
   // Then
   assert.deepEqual(args, []);
@@ -853,12 +854,12 @@ test('a skill that the project has by that name, or the user has as a personal o
 test('an MCP server that the project has by that name, or the user has set up there, is not loaded from its copy', async () => {
   // Given
   const { project, folder } = await filled();
-  const claudeCode = Testing.tempFolder();
+  const claudeCode = TempFolder.make();
   fs.writeFileSync(path.join(project, '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'team-notes' } } }));
   fs.writeFileSync(path.join(claudeCode, '.claude.json'), JSON.stringify({ mcpServers: { github: { command: '/usr/bin/gh' } } }));
 
   // When
-  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['notes', 'github'] }, path.join(Testing.tempFolder(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
+  const args = folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['notes', 'github'] }, path.join(TempFolder.make(), 'chat.mcp'), { CLAUDE_CONFIG_DIR: claudeCode });
 
   // Then
   assert.deepEqual(args, []);
@@ -867,7 +868,7 @@ test('an MCP server that the project has by that name, or the user has set up th
 test('claude no longer finds a skill once its copy is removed', async () => {
   // Given
   const { folder } = await filled();
-  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(Testing.tempFolder(), 'chat.mcp'), NOTHING_SET_UP);
+  const args = folder.argsToLoad(PROJECT_ID, { skills: ['deploy', 'review'], plugins: [], mcpServers: [] }, path.join(TempFolder.make(), 'chat.mcp'), NOTHING_SET_UP);
 
   // When
   await folder.remove(['skills/deploy']);
@@ -879,7 +880,7 @@ test('claude no longer finds a skill once its copy is removed', async () => {
 test('claude is given only the config of the MCP servers it is to load', async () => {
   // Given
   const { folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
 
   // When
   folder.argsToLoad(PROJECT_ID, { skills: [], plugins: [], mcpServers: ['github'] }, mcpConfig, NOTHING_SET_UP);
@@ -891,7 +892,7 @@ test('claude is given only the config of the MCP servers it is to load', async (
 test('only the user can read the config claude is given, whoever could read the file there before', { skip: WINDOWS && 'Windows has no such modes' }, async () => {
   // Given
   const { folder } = await filled();
-  const mcpConfig = path.join(Testing.tempFolder(), 'chat.mcp');
+  const mcpConfig = path.join(TempFolder.make(), 'chat.mcp');
   fs.writeFileSync(mcpConfig, '', { mode: 0o644 });
 
   // When
@@ -905,13 +906,13 @@ test('a folder with a link on the way to the skills for claude is refused, and n
   // Given
   // A project for each folder on the way, with a link in its place.
   const way = [path.join('.floqix', 'links'), ...linksOf('').folders];
-  const projects = await Promise.all(way.map(async (at) => ({ ...(await filled()), at, elsewhere: Testing.tempFolder() })));
+  const projects = await Promise.all(way.map(async (at) => ({ ...(await filled()), at, elsewhere: TempFolder.make() })));
   for (const { project, at, elsewhere } of projects) link(path.join(project, at), elsewhere);
 
   // When
   const said = projects.map(({ folder, elsewhere }) => {
     const load = () => folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(elsewhere, 'chat.mcp'), NOTHING_SET_UP);
-    return { refused: Testing.failsWith(load, Refusal), written: fs.readdirSync(elsewhere) };
+    return { refused: ThrownError.of(load) instanceof Refusal, written: fs.readdirSync(elsewhere) };
   });
 
   // Then
@@ -960,7 +961,7 @@ test("Floqix goes on using a folder of its own in a project's repository", { ski
 
 test("a project's folder that isn't there is refused, not made", async () => {
   // Given
-  const project = path.join(Testing.tempFolder(), 'gone');
+  const project = path.join(TempFolder.make(), 'gone');
 
   // When
   const said = await folderOf(project).prepare().catch(String);

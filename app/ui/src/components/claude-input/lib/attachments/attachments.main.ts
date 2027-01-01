@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the part of attaching files to a
 // message that the page can't do itself (attachments.ts beside this file is the page's
 // part). The files are copied where Claude can read them, images go inside the message,
-// and the prompt names the copies (see contentOf). MessageSending has this done for each
+// and the prompt names the copies (see contentOf). MessageSender has this done for each
 // message you send or steer. An image pasted into the text box is saved to disk first (see
 // savePastedImage), for TextBox.main.ts.
 import crypto from 'node:crypto';
@@ -11,7 +11,7 @@ import path from 'node:path';
 import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { ImageBlock } from '../../../../lib/claude-client/interfaces/ImageBlock.main.ts';
 import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
-import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
+import { NameCandidates } from '../nameCandidates.main.ts';
 import { ImageRoom } from './imageRoom.main.ts';
 
 export class Attachments {

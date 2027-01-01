@@ -10,11 +10,11 @@
 //                               output, as a child process of the app's on the local machine
 //   host-server setup <key>     gets the server running on a host, in the container or as a
 //                               service, and authorizes the app's key, from the app's
-//                               command (see setup.ts), which pipes it the app's pairing
-//                               code
+//                               command (see SetupCommandHandler), which pipes it the
+//                               app's pairing code
 //   host-server authorize <key> authorizes an app's key on the SSH server, which setup
 //                               runs where the server does, keeps the pairing code setup hands
-//                               it in FLOQIX_PAIRING, if any (see pairing.ts), and prints
+//                               it in FLOQIX_PAIRING, if any (see pairingCodes.ts), and prints
 //                               the server's host key
 //   host-server install-service gives the systemd service that runs the server on an SSH host
 //                               the unit of the server's files, as the server updates itself
@@ -29,8 +29,8 @@
 // packaging/ssh-host/floqix, which takes the same commands.
 import { CommandHandlers } from './command-handlers/commandHandlers.ts';
 import { CommandInput } from './command-handlers/commandInput.ts';
-import { ServerLog } from './serverLog.ts';
-import { SetupProblem } from './setupProblem.ts';
+import { ServerLog } from './server-log/serverLog.ts';
+import { SetupProblem } from './host/setupProblem.ts';
 
 try {
   const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.slice(2)));

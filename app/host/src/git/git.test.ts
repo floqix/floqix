@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { Git } from './git.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
@@ -13,7 +13,7 @@ const WINDOWS = process.platform === 'win32';
 
 // A new repository that has a file in the folder tracked, and not the one in the folder other.
 function repository() {
-  const folder = fs.realpathSync.native(Testing.tempFolder());
+  const folder = fs.realpathSync.native(TempFolder.make());
   for (const name of ['tracked', 'other']) {
     fs.mkdirSync(path.join(folder, name));
     fs.writeFileSync(path.join(folder, name, 'notes.md'), name);
@@ -58,7 +58,7 @@ test('in a folder of the repository, the name is looked for in that folder', { s
 
 test('where there is no repository, or no folder, nothing is tracked', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
 
   // When
   const tracked = await Promise.all([folder, path.join(folder, 'gone')].map((each) => Git.tracks(each, 'tracked')));
@@ -69,7 +69,7 @@ test('where there is no repository, or no folder, nothing is tracked', async () 
 
 test('a worktree whose repository is not there tracks nothing', { skip: !HAS_GIT }, async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   fs.writeFileSync(path.join(folder, '.git'), `gitdir: ${path.join(folder, 'gone', '.git', 'worktrees', 'fork')}\n`);
 
   // When

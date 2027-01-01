@@ -26,17 +26,16 @@
 // (tools/list); it calls one (tools/call) when Claude does, by the server's name and its own,
 // such as mcp__floqix__report_artifact.
 //
-// Every session's claude starts with one (see args, among ClaudeStart's in
-// src/components/claude-input/lib/tab-claude-manager/claude-start/claudeStart.main.ts), and TabClaude
-// hands it each of its messages (see answer). The Skills page lists the server as one that
-// comes with the app, with what it's for (see DESCRIPTION), which is why it's here rather than
-// with TabClaude.
+// Every session's claude starts with one (see args, among ClaudeStarter's in
+// src/components/claude-input/lib/tab-claude-manager/claude-starter/claudeStarter.main.ts),
+// and TabClaude hands it each of its messages (see answer). The Skills page lists the server
+// as one that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
+// rather than with TabClaude.
 import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
-import type { SavedProjectAccess } from '../savedProjectAccess.main.ts';
-import type { SavedTasks } from '../savedTasks.main.ts';
-import type { SessionTask } from '../sessionTask.main.ts';
+import type { SavedProjectAccess } from '../../services/session-store/savedProjectAccess.main.ts';
+import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { CreateTaskTool } from './createTaskTool.main.ts';
 import { DeleteTasksTool } from './delete-tasks-tool/deleteTasksTool.main.ts';
@@ -49,6 +48,7 @@ import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts'
 import { ReadSessionTool } from './read-session-tool/readSessionTool.main.ts';
 import { ReportArtifactTool } from './report-artifact-tool/reportArtifactTool.main.ts';
 import { RequestAccessTool } from './request-access-tool/requestAccessTool.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 import { UpdateTaskTool } from './update-task-tool/updateTaskTool.main.ts';
 
@@ -58,8 +58,8 @@ export class AppMcpServer {
   static readonly NAME = 'floqix';
 
   // What the server is for, as the Skills page says it under its name, where it lists the
-  // app's own MCP servers (see SystemMcpServers in skills-page's
-  // lib/systemMcpServers.main.ts), with the tools it gives Claude.
+  // app's own MCP servers (see SystemMcpServers in src/lib/systemMcpServers.main.ts), with the
+  // tools it gives Claude.
   static readonly DESCRIPTION =
     "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. It also lets Claude list your sessions, wherever they run, and read what was said in those in its own project, and once you've allowed it, in another. And it lets Claude list the tasks on your Tasks page, read and change each one, set its status, and create new ones, which wait there until you start them. It asks you before Claude deletes any.";
   static readonly TOOLS: McpTool[] = [
@@ -123,8 +123,8 @@ export class AppMcpServer {
   // The server for the session whose ID is tabId, among all of sessions, which hands report
   // each artifact Claude reports in it, lets Claude read the sessions that it may (access), and
   // gives Claude the tools for the tasks on the Tasks page (tasks), which are for the one the
-  // session works on (task) unless Claude names another, and the instructions for that one, when
-  // it works on one, and for a session on a host, when it's on one (onHost).
+  // session works on unless Claude names another, and the instructions for that one, when it
+  // works on one, and for a session on a host, when it's on one (onHost).
   constructor(
     report: (artifact: Artifact) => void,
     {
@@ -132,10 +132,10 @@ export class AppMcpServer {
       sessions,
       access,
       tasks,
-      task,
       onHost = false,
-    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks: SavedTasks; task?: SessionTask; onHost?: boolean },
+    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks: SavedTasks; onHost?: boolean },
   ) {
+    const task = SessionTask.of(tabId, tasks);
     this.tools = [
       new ReportArtifactTool(report),
       new ListSessionsTool(sessions, tabId),

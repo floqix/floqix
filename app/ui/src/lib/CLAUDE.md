@@ -12,13 +12,17 @@ Prefer keeping JavaScript logic with each component. If something is used in onl
 
 As the user asked, the code for each of these is in one folder, behind one public class, so what's in the folder matters only to a change in how that one thing works (see "Abstraction" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). Everywhere else, use the class, and when it lacks something you need, give it a method for that rather than import what's behind it.
 
-- What the app has a host do: `HostClients`, in `host-clients/`, gives the `HostClient` of a container, an SSH host or the local machine, which has a method for each thing, such as `previewPage`, `makeWorktree` and `startClaude`. Behind it are the connection to the host, reconnecting, the host server's protocol, and joining it through `docker/` or `ssh/` (`host-reach/`).
+- What the app has a host do: `HostClients`, in `host-clients/`, gives the `HostClient` of a container, an SSH host or the local machine, which has a method for each thing, such as `previewPage`, `makeWorktree` and `startClaude`. Behind it are the connection to the host, reconnecting, the host server's protocol, and joining it through Docker (`LocalContainer`) or SSH (`SshClient`).
+- The app's container on the local machine, which Docker runs: `LocalContainer`, in `local-container/`, which sets it up, updates it and connects to it. Behind it are the `docker` command, and downloading the container's image.
+- Logging in to a container on a remote host or to an SSH host: `SshClient`, in `ssh-client/`. Behind it are the system's `ssh` and its options, the app's key, and the host keys the app trusts. The page has that key's public half from `AppKey`, in the same folder.
 - What the app has claude do: `ClaudeClient`, in `claude-client/`, has a method for each thing, such as `sendMessage`, `interrupt` and `setModel`, and tells its listener what claude does. Behind it are the messages in JSON that the two send each other. `OneOffClaude`, in `oneOffClaude.main.ts`, starts a claude for a single question.
 - Whether a session would work on a host: `HostHealths`, in `host-healths/` (see "How each host is").
 - Signing Claude in on a host, with Claude Code installed there first: `HostSignIns`, in `host-sign-ins/`.
 - The tools the app gives Claude: `AppMcpServer`, in `app-mcp-server/`.
+- What you've added to Claude yourself, which Floqix copies to each of your projects: `Customizations`, in `customizations/`, has the one of each part that the app goes through: `ClaudeMcpServers`, for the MCP servers, `ClaudePlugins`, for the plugins, and `FloqixFolders`, for the copies in each project and what a session there gets of them (see `customizations/floqix-folders/CLAUDE.md`). The list of your skills is `Skills`'s, in `skills/`, and for the page, `ProjectCopies`, in `project-copies/`, says how each copy is, and resyncs it.
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
+- Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`. Behind it are the mock of a host server, and the claudes it runs.
 - What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
 - Running the `claude` that's installed, for a chat, a question or one of its commands: `ClaudeCommand`, in `claude-command/`. Behind it are where it's installed, what it's run with, and which claudes still run.
 - What the app opens outside its window, such as a link in your browser, a file in its app or the folder picker: `Desktop`, in `desktop.main.ts`. In a hidden app, it opens nothing.
@@ -33,9 +37,9 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 
 As the user asked, what you send in a chat, a message or your answer to what Claude asks, goes on the app's own event bus at once, and stays there until its session is active. Then the session's reader reads it, and it's dispatched, to claude or to the event bus of the host its session is on. That bus is `AppEventBus.bus` (`appEventBus.main.ts`), one for the whole app. It's in the main process, as only that has a connection to every host. It's the host server's own `EventBus`, so how to publish, subscribe, read and acknowledge, and what an event's `retention` means, is in "The event bus" in `app/host/CLAUDE.md`, at the repository's root.
 
-How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sending/`, behind `MessageSending`, which the chat's part of the main process sends one through:
+How a message gets to Claude, all of it in `src/components/claude-input/lib/message-sender/`, behind `MessageSender`, which the chat's part of the main process sends one through:
 
-1. `MessageSending` checks the message and publishes a `MessageSentEvent`, which stays on the bus until it's acknowledged.
+1. `MessageSender` checks the message and publishes a `MessageSentEvent`, which stays on the bus until it's acknowledged.
 2. `ConcurrencyManager` makes the session active, right away unless its project is at its limit (see "Which sessions are active"). The session's reader, its `SessionReader`, then reads the message, hands it to `MessageDispatcher` and acknowledges it.
 3. `MessageDispatcher` starts the message's run (`ChatRuns`, in `src/components/claude-input/lib/chat-runs/`), for Stop to find, copies its files, and hands the message to `TabClaudeManager` (`src/components/claude-input/lib/tab-claude-manager/`), which keeps every tab's claude (`TabClaude`) and has the chat's answer it, starting one when there's none.
 4. That claude runs on a host server, in the container, on the SSH host, or on the local machine, whose host server the app runs itself. So the message goes to that server, marked as one (`ClaudeCli.sendMessage`), which puts it on its own event bus, and a subscriber there has it written to claude (see "How a message gets to Claude" in `app/host/CLAUDE.md`).

@@ -1,6 +1,6 @@
 import { createRef, useLayoutEffect, useRef } from 'react';
 import { ChangeNotifier } from '@/lib/changeNotifier';
-import { FollowEnd } from './followEnd';
+import { ScrollPosition } from './scrollPosition';
 import type { MinimapGeometry } from './interfaces/MinimapGeometry';
 import type { TurnPlace } from './interfaces/TurnPlace';
 import type { TurnPlaces } from './turnPlaces';
@@ -11,7 +11,7 @@ import type { TurnPlaces } from './turnPlaces';
 // - The ticks sit 8px apart, closer if they wouldn't otherwise fit in the minimap with
 //   6px to spare at each end, and the column of them is centred in it.
 // - Pressing a tick scrolls the list so that turn's message sits where your latest one
-//   sits at the end of the list, a fifth of the way down (FollowEnd.promptInset), or as
+//   sits at the end of the list, a fifth of the way down (ScrollPosition.promptInset), or as
 //   near there as the list goes (scrollToTurn). As the user asked, this shows the
 //   message, where centring the whole turn would leave the message of a turn taller
 //   than the list out of view.
@@ -23,7 +23,7 @@ import type { TurnPlaces } from './turnPlaces';
 //   so the tick you pressed marks it, or the first turn before any has. At the end of
 //   the list it's the last turn.
 // - All of these are your own scrolling, so they stop the list following its end (see
-//   FollowEnd.pause), and pressing a tick, a jump (see FollowEnd.jumping).
+//   ScrollPosition.pause), and pressing a tick, a jump (see ScrollPosition.jumping).
 // - The minimap gets out of the way when it would come within 16px of the text: the
 //   list is then too narrow for both.
 //
@@ -62,32 +62,32 @@ export class Minimap {
   private readonly contentRef: ReturnType<typeof createRef<HTMLElement>>;
   // Where each turn's message is in the list, and what keeps the list at its end.
   private readonly turns: TurnPlaces;
-  private readonly follow: FollowEnd;
+  private readonly position: ScrollPosition;
   private readonly changes = new ChangeNotifier();
   private snapshot = Minimap.NOTHING;
 
-  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, follow: FollowEnd) {
+  private constructor(listRef: ReturnType<typeof createRef<HTMLElement>>, contentRef: ReturnType<typeof createRef<HTMLElement>>, turns: TurnPlaces, position: ScrollPosition) {
     this.listRef = listRef;
     this.contentRef = contentRef;
     this.turns = turns;
-    this.follow = follow;
+    this.position = position;
   }
 
   // The minimap of a list, for the component that calls it, made once for it. listRef is
   // the scrolling element, contentRef the element inside it that holds the messages, turns
-  // where the message that starts each turn is, and follow what keeps the list at its end.
+  // where the message that starts each turn is, and position where the list is scrolled to.
   static useTurnMinimap(
     listRef: ReturnType<typeof createRef<HTMLElement>>,
     contentRef: ReturnType<typeof createRef<HTMLElement>>,
     turns: TurnPlaces,
-    follow: FollowEnd,
+    position: ScrollPosition,
   ) {
     const minimap = useRef<Minimap>(null);
     minimap.current ??= new Minimap(
       listRef,
       contentRef,
       turns,
-      follow,
+      position,
     );
 
     // While the list is shown: in a hidden tab React stops its effects.
@@ -131,14 +131,14 @@ export class Minimap {
   }
 
   // Scrolls the list so the message that starts the turn at index sits
-  // FollowEnd.promptInset below its top, as far as the list goes. The turns are found
+  // ScrollPosition.promptInset below its top, as far as the list goes. The turns are found
   // afresh, so the press finds the message where it is now, whatever has changed size
   // since the last measure.
   scrollToTurn(index: number) {
-    this.follow.jumping();
+    this.position.jumping();
     const list = this.listRef.current;
     const turn = this.turns.afresh().at(index);
-    if (list && turn) this.land(turn.top - FollowEnd.promptInset(list));
+    if (list && turn) this.land(turn.top - ScrollPosition.promptInset(list));
   }
 
   // Scrolls the list as a scrollbar would for a press on its track at clientY, a place on
@@ -211,7 +211,7 @@ export class Minimap {
 
   // Scrolls the list to top, as far as it goes, as your own scrolling does.
   private scrollTo(top: number) {
-    this.follow.pause();
+    this.position.pause();
     this.land(top);
   }
 
@@ -293,7 +293,7 @@ export class Minimap {
   // Where a turn's message counts as reached, in the list's scrolled content: where a
   // pressed tick parks it, and a little below.
   private static readingLine(list: HTMLElement) {
-    return list.scrollTop + FollowEnd.promptInset(list) + Minimap.PARKED_PX;
+    return list.scrollTop + ScrollPosition.promptInset(list) + Minimap.PARKED_PX;
   }
 
   private static maxScrollOf(list: HTMLElement) {

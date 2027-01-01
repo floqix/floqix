@@ -3,11 +3,11 @@
 import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { FolderPaths } from '../folderPaths.ts';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
-import type { FolderCopy } from '../interfaces/FolderCopy.ts';
-import type { HashedCopy } from '../interfaces/HashedCopy.ts';
-import { Refusal } from '../refusal.ts';
+import { FolderPaths } from '../folder-paths/folderPaths.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
+import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
+import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
+import { Refusal } from '../protocol/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { FolderFiles } from './folderFiles.ts';
 import { Replacement } from './replacement.ts';

@@ -3,7 +3,7 @@
 // searching a folder for more (see Skills), with the system's folder picker; for its MCP
 // servers tab, the MCP servers Claude has, which claude says, those that come with the app,
 // its system MCP servers, and those removed there that Claude Code's settings now block, with
-// removing one and putting one back (see ClaudeMcp); and, for its Plugins tab, the plugins
+// removing one and putting one back (see ClaudeMcpServers); and, for its Plugins tab, the plugins
 // installed in Claude Code, with enabling, disabling and uninstalling one (see
 // ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
 // install skills from it in the chat's session (see SkillList). The skills you add, and your
@@ -12,10 +12,10 @@
 import path from 'node:path';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { Desktop } from '../../lib/desktop.main.ts';
-import { Customizations } from './lib/customizations.main.ts';
-import { Skills } from './lib/skills/skills.main.ts';
+import { Customizations } from '../../lib/customizations/customizations.main.ts';
+import { Skills } from '../../lib/skills/skills.main.ts';
 import { SkillsInSession } from './lib/skills-in-session/skillsInSession.main.ts';
-import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
+import { SystemMcpServers } from '../../lib/systemMcpServers.main.ts';
 
 // Whether something the page sent is a folder's absolute path.
 function isFolder(value: unknown): value is string {
@@ -49,7 +49,7 @@ Bridge.handle('skills:search', async (_event, folder) =>
 );
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
-// page opens (see ClaudeMcp).
+// page opens (see ClaudeMcpServers).
 Bridge.handle('skills:check-mcp-servers', () => Customizations.mcp.check());
 
 // The MCP servers that come with the app, its system MCP servers, which every chat's
@@ -61,7 +61,7 @@ Bridge.handle('skills:load-system-mcp-servers', () => SystemMcpServers.list());
 Bridge.handle('skills:load-removed-mcp-servers', () => Customizations.mcp.removed());
 
 // Removes the MCP server the page sends from Claude Code, for every session (see
-// McpServerRemoval). It's one the page was given; its name is still checked, as it goes
+// RealClaudeMcpServers). It's one the page was given; its name is still checked, as it goes
 // to claude or into your settings.
 Bridge.handle('skills:remove-mcp-server', async (_event, server) => {
   if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };

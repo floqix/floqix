@@ -8,7 +8,7 @@ import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import type { TaskContents } from '@/lib/interfaces/TaskContents';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
 import { ByClaudeNote } from './components/ByClaudeNote';
 

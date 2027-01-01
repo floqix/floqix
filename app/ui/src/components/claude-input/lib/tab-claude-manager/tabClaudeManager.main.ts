@@ -16,22 +16,22 @@ import { AllSessions } from '../../../../lib/allSessions.main.ts';
 import type { HostClient } from '../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
-import { Customizations } from '../../../skills-page/lib/customizations.main.ts';
+import { Customizations } from '../../../../lib/customizations/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../sent-message/sentMessage.main.ts';
-import { ClaudeStart } from './claude-start/claudeStart.main.ts';
+import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
 import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
-import { CustomizationsLookup } from './customizations-lookup/customizationsLookup.main.ts';
+import { ClaudeCustomizations } from './claude-customizations/claudeCustomizations.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
 import type { SessionAdditions } from './SessionAdditions.main.ts';
 import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
-import { SlashCommandLookup } from './slashCommandLookup.main.ts';
+import { ClaudeSlashCommands } from './claudeSlashCommands.main.ts';
 import { TabClaude } from './tab-claude/tabClaude.main.ts';
 
 export class TabClaudeManager {
@@ -153,12 +153,12 @@ export class TabClaudeManager {
   // working at workplace: those its claude last said it has, or else those a claude started
   // only to say would have, until its own has said, or once what's on in its project has
   // changed, as the chat's next message then starts another (see ask). Left out when claude
-  // couldn't say (see SlashCommandLookup).
+  // couldn't say (see ClaudeSlashCommands).
   static async commandsOf(tabId: number, workplace: ClaudeWorkplace): Promise<SlashCommandsLookup> {
     const additions = TabClaudeManager.additionsOf(tabId);
     const claude = TabClaudeManager.of(tabId);
     const known = claude?.hasSame(additions.customizations) ? claude.commands() : undefined;
-    const commands = known ?? (await SlashCommandLookup.list(`commands${tabId}`, additions, workplace));
+    const commands = known ?? (await ClaudeSlashCommands.list(`commands${tabId}`, additions, workplace));
     return commands ? { commands } : {};
   }
 
@@ -168,8 +168,8 @@ export class TabClaudeManager {
   // TaskCustomizations). undefined when claude couldn't say.
   static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
     const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
-    const claude = ClaudeStart.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
-    return CustomizationsLookup.read(claude, customizations);
+    const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
+    return ClaudeCustomizations.read(claude, customizations);
   }
 
   // Starts a claude for the chat in page, started with options, which the chat then works with,

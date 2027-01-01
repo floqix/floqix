@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import { PreparedFiles } from '../lib/preparedFiles.ts';
 import { ThrowawayMachine } from '../lib/throwawayMachine.ts';
-import { Certificates } from './certificates.ts';
-import { ContainerImage } from './containerImage.ts';
-import { HostImages } from './hostImages.ts';
-import { HostServerArchive } from './hostServerArchive.ts';
+import { Certificates } from './certificates/certificates.ts';
+import { ContainerImage } from './container-image/containerImage.ts';
+import { HostImages } from './host-images/hostImages.ts';
+import { HostServerArchive } from './host-server-archive/hostServerArchive.ts';
 
 ThrowawayMachine.check();
 fs.rmSync(PreparedFiles.FOLDER, { recursive: true, force: true });

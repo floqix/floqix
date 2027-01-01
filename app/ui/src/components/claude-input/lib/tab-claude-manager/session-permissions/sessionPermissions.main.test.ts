@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
-import { Testing } from '../../../../../../../host/src/testing.ts';
+import { Wait } from '../../../../../../../host/src/test-helpers/wait.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { PermissionResult } from '../../../../../lib/claude-client/interfaces/PermissionResult.main.ts';
 import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import { MockSavedTabs } from '../../../../../lib/mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../../../services/session-store/mockSavedTabs.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
 import { SessionPermissions } from './sessionPermissions.main.ts';
 
@@ -66,7 +66,7 @@ test('a change to a file waits on you once it has been compared with the file', 
   // When
   permissions.add('r1', SampleAsks.MANUAL_EDIT);
   const atFirst = [...shown];
-  await Testing.waitFor(() => shown.length > 0);
+  await Wait.until(() => shown.length > 0);
 
   // Then
   const [request] = permissions.requests();
@@ -80,7 +80,7 @@ test('a request made after a change is shown after it, however long the change t
   // When
   permissions.add('r1', SampleAsks.MANUAL_EDIT);
   permissions.add('r2', SampleAsks.COMMAND);
-  await Testing.waitFor(() => permissions.requests().length > 0);
+  await Wait.until(() => permissions.requests().length > 0);
 
   // Then
   assert.deepEqual(shown, [[], ['r1', 'r2']]);
@@ -94,7 +94,7 @@ test("a change that claude no longer waits for by the time it's compared isn't s
 
   // When
   permissions.cancel('r1');
-  await Testing.waitFor(() => shown.length > 0);
+  await Wait.until(() => shown.length > 0);
 
   // Then
   assert.deepEqual(shown, [['r2']]);

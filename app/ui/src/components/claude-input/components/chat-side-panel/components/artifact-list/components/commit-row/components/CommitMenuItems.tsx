@@ -1,6 +1,6 @@
 import { Copy, ExternalLink, Github, Link } from '@mynaui/icons-react';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
-import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageNote';
+import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commit-page-note/commitPageNote';
 import type { CommitPage } from '@/lib/bridge';
 import type { CommitMenuParts } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/lib/CommitMenuParts';
 

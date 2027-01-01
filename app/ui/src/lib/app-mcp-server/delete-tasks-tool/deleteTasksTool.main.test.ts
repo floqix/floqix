@@ -1,9 +1,9 @@
 // Tests for the tool that the Claude of any session deletes tasks with
-// (deleteTasksTool.main.ts), and what the chat asks you then (taskDeletion.main.ts). npm test
+// (deleteTasksTool.main.ts), and what the chat asks you then (deletionRequest.main.ts). npm test
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../services/session-store/mockSavedTabs.main.ts';
 import { DeleteTasksTool } from './deleteTasksTool.main.ts';
 
 // T-12, T-13 and T-14, in that order.

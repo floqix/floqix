@@ -48,7 +48,7 @@ const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 // waiting whether it's to once it's the session's turn to run, latest whether this is the
 // latest answer, and endsConversation whether the conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
-// Rollback.points), which gives a reply its row even when it has no text to copy, so a
+// RollbackPoints.of), which gives a reply its row even when it has no text to copy, so a
 // turn that only changed files isn't left without a way back.
 //
 // Drawn again only when one of these changes: a message stays the same once it's in the

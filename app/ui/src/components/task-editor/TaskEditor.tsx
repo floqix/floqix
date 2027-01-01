@@ -5,15 +5,15 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { CustomizationStore } from '@/lib/customization-store/customizationStore';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 import { AddImagesButton } from './components/AddImagesButton';
 import { DescriptionEditor } from './components/description-editor/DescriptionEditor';
 import { ProjectField } from './components/project-field/ProjectField';
 import { SkillList } from './components/SkillList';
 import { TaskImageTile } from './components/task-image-tile/TaskImageTile';
 import { DescriptionCursor } from './lib/descriptionCursor';
-import { SkillReferences } from './lib/skillReferences';
-import { SkillReveal } from './lib/skillReveal';
+import { SkillReferences } from './lib/skill-references/skillReferences';
+import { SkillToShow } from './lib/skillToShow';
 import type { TaskImages } from './lib/taskImages';
 import type { TaskText } from './lib/taskText';
 
@@ -83,7 +83,7 @@ export function TaskEditor({ label, text, images, projects, projectId, startsInD
   const descriptionCursor = DescriptionCursor.useDescriptionCursor(startsInDescription);
   const [nameMissing, setNameMissing] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [reveal, setReveal] = useState<SkillReveal>();
+  const [skillToShow, setSkillToShow] = useState<SkillToShow>();
   const project = projects.find((each) => each.id === projectId);
   const customizations = CustomizationStore.useCustomizationStore(project);
   const whereLabel = project ? `in ${project.name}` : 'outside a project';
@@ -120,7 +120,7 @@ export function TaskEditor({ label, text, images, projects, projectId, startsInD
   }
 
   function showSkill(name: string) {
-    setReveal(new SkillReveal(name));
+    setSkillToShow(new SkillToShow(name));
   }
 
   function addImages(files: File[]) {
@@ -234,11 +234,11 @@ export function TaskEditor({ label, text, images, projects, projectId, startsInD
               customizations={customizations}
               whereLabel={whereLabel}
               cursor={descriptionCursor}
-              reveal={reveal}
+              skillToShow={skillToShow}
               onChange={handleDescriptionChange}
               onLeave={handleBlur}
             />
-            <SkillList customizations={customizations} references={references} whereLabel={whereLabel} onReveal={showSkill} />
+            <SkillList customizations={customizations} references={references} whereLabel={whereLabel} onShowSkill={showSkill} />
           </div>
           <div
             className={`sticky bottom-0 mt-5 flex items-center gap-2 border-t border-divider py-3 ${dragging ? 'bg-drop-target' : 'bg-background'}`}

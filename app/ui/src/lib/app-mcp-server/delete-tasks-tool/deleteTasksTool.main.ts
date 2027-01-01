@@ -4,15 +4,15 @@
 // You're asked each time (see asks in AppMcpTool), once for all the tasks of a call, as the
 // Tasks page asks you once for all the rows you've selected.
 import type { Task } from '../../bridge.ts';
-import type { SavedTasks } from '../../savedTasks.main.ts';
-import { TaskFields } from '../../taskFields.ts';
+import type { SavedTasks } from '../../../services/session-store/savedTasks.main.ts';
+import { TaskFields } from '../../task-fields/taskFields.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import type { AskedPermission } from '../interfaces/AskedPermission.main.ts';
 import { ListTasksTool } from '../listTasksTool.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
 import { UnaskedCall } from '../unaskedCall.main.ts';
 import type { AskedDeletion } from './AskedDeletion.main.ts';
-import { TaskDeletion } from './taskDeletion.main.ts';
+import { DeletionRequest } from './deletionRequest.main.ts';
 
 export class DeleteTasksTool implements AppMcpTool {
   // The tool, as the server names it.
@@ -64,10 +64,10 @@ export class DeleteTasksTool implements AppMcpTool {
   // What the chat asks you, unless Claude asked wrongly, or what it asks for is gone already.
   asks(input: unknown): AskedPermission {
     const left = this.askedFor(input).tasks.filter(this.isThere);
-    return left.length > 0 ? { permission: new TaskDeletion(left, this.delete) } : {};
+    return left.length > 0 ? { permission: new DeletionRequest(left, this.delete) } : {};
   }
 
-  // Tells Claude which tasks are gone, now that you've allowed it (see TaskDeletion), and the
+  // Tells Claude which tasks are gone, now that you've allowed it (see DeletionRequest), and the
   // same when it's called again. It never deletes them itself, so a call you weren't asked
   // about deletes nothing.
   call(input: unknown): { text: string; isError?: boolean } {

@@ -1,7 +1,7 @@
 import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
-import { CustomizationLines } from '@/components/skills-page/lib/customizationLines';
-import { PluginWords } from '@/components/skills-page/lib/pluginWords';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import { CustomizationLines } from '@/lib/customizationLines';
+import { PluginWords } from '@/lib/plugin-words/pluginWords';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Plugin } from '@/lib/bridge';
 
 // A plugin in the Skills page's list, drawn as an MCP server's row (McpServerRow): its name, what

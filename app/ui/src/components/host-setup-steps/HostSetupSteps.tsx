@@ -48,7 +48,7 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   const stepsRef = KeptScroll.useKeptScroll();
   const host = run.host();
   const name = WaitingWords.nameOf(host);
-  const lookup = WaitingWords.lookup(host);
+  const addressState = WaitingWords.addressState(host);
   const reached = run.reached();
   const connected = reached !== undefined;
   const signIn = hostId === undefined ? undefined : signIns.stateOf(hostId);
@@ -68,13 +68,13 @@ export function HostSetupSteps({ run, hostId, addressRef, onReached }: HostSetup
   return (
     <div ref={stepsRef} className="min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <ol className="flex flex-col">
-        <NumberedStep number={1} title="Enter the host's address" done={lookup?.isFound() === true}>
+        <NumberedStep number={1} title="Enter the host's address" done={addressState?.isFound() === true}>
           <AddressFields
             ref={addressRef}
             address={host.address}
             port={host.port}
             problem={host.problem}
-            lookup={lookup}
+            state={addressState}
             connected={connected}
             onAddressChange={run.changeAddress}
             onPortChange={run.changePort}

@@ -4,7 +4,7 @@
 // left behind, the host is set up once the downloads come.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { CorruptedDownload } from './lib/mock-internet/faults/corruptedDownload.ts';
 import { CutOffDownload } from './lib/mock-internet/faults/cutOffDownload.ts';
 import type { Fault } from './lib/mock-internet/faults/fault.ts';

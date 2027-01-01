@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { FolderLocks } from './folderLocks.ts';
 
 // Something to do in a folder that takes a moment, and says in log when it starts and ends.
@@ -17,7 +17,7 @@ function slowly(name: string, log: string[]) {
 
 test('what is asked for in a folder waits for what was asked for there before it', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const log: string[] = [];
 
   // When
@@ -31,7 +31,7 @@ test('what is asked for in a folder waits for what was asked for there before it
 
 test('something that fails in a folder does not keep the next from being done', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const failing = FolderLocks.withLock(folder, () => Promise.reject(new Error('The disk is full.'))).catch(String);
 
   // When
@@ -46,7 +46,7 @@ test('what is asked for in another folder does not wait', async () => {
   const log: string[] = [];
 
   // When
-  await Promise.all([FolderLocks.withLock(Testing.tempFolder(), slowly('here', log)), FolderLocks.withLock(Testing.tempFolder(), slowly('there', log))]);
+  await Promise.all([FolderLocks.withLock(TempFolder.make(), slowly('here', log)), FolderLocks.withLock(TempFolder.make(), slowly('there', log))]);
 
   // Then
   assert.deepEqual(log.slice(0, 2).sort(), ['here starts', 'there starts']);

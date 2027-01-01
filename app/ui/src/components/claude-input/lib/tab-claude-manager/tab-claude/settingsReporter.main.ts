@@ -13,7 +13,7 @@
 // None of it names an effort level, so one that a skill sets for its own turn doesn't show.
 import type { SettingsInUse } from '../../../../../lib/bridge.ts';
 import type { StreamMessage } from '../../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
-import { ModelReplies } from '../../model-settings/modelReplies.main.ts';
+import { ModelReplies } from '../../modelReplies.main.ts';
 import { ModelName } from '../../modelName.main.ts';
 import type { SettingsSwitcher } from './settingsSwitcher.main.ts';
 

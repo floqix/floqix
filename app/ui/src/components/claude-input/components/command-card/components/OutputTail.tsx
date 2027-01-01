@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { KeepAtEnd } from '@/components/claude-input/components/command-card/lib/keepAtEnd';
+import { OutputScroll } from '@/components/claude-input/components/command-card/lib/outputScroll';
 import { TaskOutputText } from '@/components/claude-input/components/command-card/lib/taskOutputText';
 import { TaskOutputReader } from '@/components/claude-input/components/command-card/lib/taskOutputReader';
 
@@ -8,7 +8,7 @@ import { TaskOutputReader } from '@/components/claude-input/components/command-c
 // command line (command) on a slightly darker band, and under a hairline what it printed,
 // in the chat's grey, up to 256px tall before it scrolls, both 11px mono. It keeps to
 // its end as lines come while you're at its end: scrolling up more than 4px stops that,
-// and scrolling back down starts it again (see KeepAtEnd). A line a progress bar rewrote
+// and scrolling back down starts it again (see OutputScroll). A line a progress bar rewrote
 // shows only its last state, and colour codes are left out. Under the card, in the grey's
 // 12px, when what's shown is only the end: "Showing the end of 12.3 KB of output."
 //
@@ -28,10 +28,10 @@ export function OutputTail({ tabId, taskId, running, command }: OutputTailProps)
   const read = TaskOutputReader.useTaskOutput(tabId, running, taskId);
   const outputRef = useRef<HTMLPreElement>(null);
   const text = useMemo(() => (read?.output !== undefined ? TaskOutputText.of(read.output, read.truncated === true) : ''), [read]);
-  const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);
+  const scroll = OutputScroll.useOutputScroll(outputRef, text);
 
   function handleScroll() {
-    keepAtEnd.scrolled();
+    scroll.scrolled();
   }
 
   // What it says in place of the output, when it has none to show.

@@ -9,7 +9,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { FoundSkill, Skill, SkillSearch } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { FolderSearch } from './lib/folderSearch';
-import { FoundSkills, type FoundGroup } from './lib/foundSkills';
+import { FoundSkills, type FoundGroup } from './lib/found-skills/foundSkills';
 
 // n of something, such as "1 skill" or "4 copies".
 function count(n: number, one: string, many = `${one}s`) {

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { Disk } from './disk.ts';
 
 test('is as big as its file system says', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const { blocks, frsize } = fs.statfsSync(folder);
 
   // When
@@ -41,7 +41,7 @@ test('never runs out of inodes where it has none', async (t) => {
 
 test('is none for a folder that isn’t there yet, as claude’s own before it first runs', async () => {
   // Given
-  const missing = path.join(Testing.tempFolder(), 'missing');
+  const missing = path.join(TempFolder.make(), 'missing');
 
   // When
   const disk = await Disk.of(missing);

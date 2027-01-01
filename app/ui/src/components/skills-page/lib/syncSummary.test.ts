@@ -1,8 +1,8 @@
 // Tests for how the copies of one thing are, taken together (syncSummary.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CopyState } from './copy-state/copyState.ts';
-import { CopyStates } from './copy-state/copyStates.ts';
+import type { CopyState } from '../../../lib/copy-state/copyState.ts';
+import { CopyStates } from '../../../lib/copy-state/copyStates.ts';
 import { SyncSummary } from './syncSummary.ts';
 
 const { SYNCED, OLDER, EDITED, FAILED, UNCOPIABLE, OFFLINE, OUTDATED_HOST, NO_FOLDER, OFF, CHECKING, SYNCING } = CopyStates;

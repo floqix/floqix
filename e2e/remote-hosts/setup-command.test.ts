@@ -2,7 +2,7 @@
 // says there, and that it works once what it asks for is done.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostSetupDialog } from './lib/hostSetupDialog.ts';
+import { HostSetupDialog } from './lib/host-dialog/hostSetupDialog.ts';
 import { UnknownHostname } from './lib/mock-internet/faults/unknownHostname.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { DockerlessTestHost } from './lib/test-hosts/dockerlessTestHost.ts';

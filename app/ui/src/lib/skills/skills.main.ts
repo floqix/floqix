@@ -1,0 +1,52 @@
+// Runs in the main process (see the top of main.ts): the skills that the Skills page lists
+// (see SkillsPage.main.ts), and the + menu under a chat's text box (see SkillsInSession), each
+// read from its folder as it is now: those in your list, which the app keeps, and its own, its
+// system skills. It also searches a folder for skills to add to your list.
+import path from 'node:path';
+import { app } from 'electron';
+import { AppPlugin } from '../appPlugin.main.ts';
+import type { Skill, SkillSearch } from '../bridge.ts';
+import { Desktop } from '../desktop.main.ts';
+import { SkillFolders } from '../skill-folders/skillFolders.main.ts';
+import { SavedSkills } from './savedSkills.main.ts';
+import { SkillFinder } from './skill-finder/skillFinder.main.ts';
+
+export class Skills {
+  // What the Skills page calls where a system skill is, over its name on its page.
+  private static readonly SYSTEM_PLACE = 'Comes with Floqix';
+
+  // The skills in your list, in the order they were added.
+  static inList(): Promise<Skill[]> {
+    return Promise.all(Skills.folders().map((folder) => SkillFolders.readSkill(folder)));
+  }
+
+  // The folders of the skills in your list, in the order they were added.
+  static folders() {
+    return SavedSkills.folders();
+  }
+
+  // Keeps the skills in folders, as the page sent them, as your list, and gives the folders of
+  // those you've just added to it.
+  static saveList(folders: unknown[]) {
+    return SavedSkills.save(folders);
+  }
+
+  // The skills that come with the app, in its own plugin (see AppPlugin), which Claude has
+  // in every session: its system skills, A to Z. They're never in your list, so they can't be
+  // removed from it.
+  static async system(): Promise<Skill[]> {
+    const folders = AppPlugin.skillFolders(AppPlugin.folder(app.getAppPath()));
+    const skills = await Promise.all(folders.map((folder) => SkillFolders.readSkill(folder)));
+    return skills.map((skill): Skill => ({ ...skill, scope: 'system', place: Skills.SYSTEM_PLACE }));
+  }
+
+  // The skills in folder, and in the folders in it, to add to your list.
+  static search(folder: string): Promise<SkillSearch> {
+    return SkillFinder.search(path.resolve(folder));
+  }
+
+  // Shows the SKILL.md of the skill in folder picked out there, in the system's file manager.
+  static showInFolder(folder: string) {
+    Desktop.showInFolder(path.join(folder, SkillFolders.SKILL_FILE));
+  }
+}

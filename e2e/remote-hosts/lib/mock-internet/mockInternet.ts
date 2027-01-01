@@ -1,5 +1,5 @@
-import { Protocol } from '../../../../app/host/src/protocol.ts';
-import { Wait } from '../../../lib/app/wait.ts';
+import { Protocol } from '../../../../app/host/src/protocol/protocol.ts';
+import { Wait } from '../../../lib/wait.ts';
 import { AddressAnswer } from './dns-server/dns-answers/addressAnswer.ts';
 import { RealDnsAnswer } from './dns-server/dns-answers/realDnsAnswer.ts';
 import { UnknownNameAnswer } from './dns-server/dns-answers/unknownNameAnswer.ts';

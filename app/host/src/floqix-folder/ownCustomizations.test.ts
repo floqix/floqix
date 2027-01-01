@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { OwnCustomizations } from './ownCustomizations.ts';
 
 test("the user's MCP servers are there: those for every project, and those for this one alone, by the repository's root", () => {
   // Given
-  const [root, claudeCode] = [fs.realpathSync.native(Testing.tempFolder()), Testing.tempFolder()];
+  const [root, claudeCode] = [fs.realpathSync.native(TempFolder.make()), TempFolder.make()];
   const project = path.join(root, 'packages', 'web');
   fs.mkdirSync(path.join(root, '.git'));
   fs.mkdirSync(project, { recursive: true });

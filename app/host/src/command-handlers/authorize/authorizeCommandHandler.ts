@@ -1,10 +1,11 @@
 // host-server authorize <key>: authorizes an app's key on the host server's own SSH server, as
 // setup runs it, in the container or on an SSH host, and prints the server's host key.
-import { Pairing } from '../../pairing.ts';
-import { ServerLog } from '../../serverLog.ts';
+import { AppKey } from '../../app-key/appKey.ts';
+import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
+import { PairingCode } from '../../pairing-codes/pairing-code/pairingCode.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
-import { Ssh } from '../ssh.ts';
-import { SshKeys } from '../../sshKeys.ts';
+import { SshServer } from '../../ssh-server/sshServer.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { CommandOutput } from '../commandOutput.ts';
@@ -20,21 +21,22 @@ export class AuthorizeCommandHandler extends CommandHandler {
   // server, which ServeCommandHandler starts once there's a key, accepts connections.
   async handle(given: CommandInput) {
     const input = new AuthorizeCommandInput(given);
-    const key = SshKeys.appKey(input.key);
+    const key = AppKey.of(input.key);
     if (!key) {
       ServerLog.write("that isn't an app's SSH key");
       return new CommandOutput(2);
     }
     if (input.code !== undefined) {
-      const valid = Pairing.codeOf(input.code);
+      const valid = PairingCode.of(input.code);
       if (!valid) {
         ServerLog.write("FLOQIX_PAIRING isn't a pairing code");
         return new CommandOutput(2);
       }
-      new Pairing(ServerSettings.DATA).offer(key, valid);
+      new PairingCodes(ServerSettings.DATA).offer(key, valid);
     }
-    const hostKey = SshKeys.authorize(ServerSettings.DATA, key, ServerSettings.CONNECT);
-    if (!(await Ssh.acceptsConnections(ServerSettings.DATA))) {
+    const sshServer = new SshServer(ServerSettings.DATA);
+    const hostKey = sshServer.authorize(key);
+    if (!(await sshServer.acceptsConnections())) {
       ServerLog.write("the SSH server didn't start: its log says why");
       return new CommandOutput(1);
     }

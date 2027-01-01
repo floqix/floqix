@@ -5,7 +5,7 @@ import type { ChatMessage } from './ChatMessage.ts';
 // Claude answered (see RestoredChats.messagesOf), which has neither. One that came
 // after claude took in the message has where the conversation went on from it
 // (forkPoint), which a rollback of the turn after it goes back to (see
-// Rollback.points). One with signIn says that Claude isn't signed in on the chat's host, or
+// RollbackPoints.of). One with signIn says that Claude isn't signed in on the chat's host, or
 // that Claude Code isn't installed there, which the chat offers to see to while it's the
 // last message (see SignInCard). It has no at, files, runId or steerId.
 export interface ErrorMessage extends ChatMessage {

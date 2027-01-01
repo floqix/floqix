@@ -3,7 +3,7 @@
 // test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../services/session-store/mockSavedTabs.main.ts';
 import { RequestAccessTool } from './requestAccessTool.main.ts';
 
 // Garden, which the session on T-12 is in, on the local machine, and shop-api in a container on

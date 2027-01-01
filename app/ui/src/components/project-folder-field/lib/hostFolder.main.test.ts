@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { TestHostClient } from '../../../lib/host-clients/host-client/testHostClient.main.ts';
-import { MockAccount } from '../../../lib/mockAccount.main.ts';
-import { MockHostServer } from '../../../lib/mock-host-server/mockHostServer.main.ts';
+import { MockAccount } from '../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
 import { HostFolder } from './hostFolder.main.ts';
 
 // The app's client of a mock host whose host server is from before it could say what's at a

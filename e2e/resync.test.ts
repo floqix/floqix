@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import { ProjectCopies } from './lib/projectCopies.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
@@ -52,7 +52,7 @@ const YOURS = skillFile('compost', 'Layer greens and browns, and turn them weekl
 const THEIRS = skillFile('compost', 'Layer greens and browns, and water them.');
 
 // The plugin of the mock claude's that has a folder once a test makes it (see
-// app/ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), by its copies'
+// app/ui/src/lib/customizations/claude-plugins/mockClaudePlugins.main.ts), by its copies'
 // ID, and the file of its skill in a copy. What the skill says is what tells its versions apart.
 const PLUGIN = 'plugins/changelog@acme-tools';
 const PLUGIN_SKILL = 'skills/changelog/SKILL.md';

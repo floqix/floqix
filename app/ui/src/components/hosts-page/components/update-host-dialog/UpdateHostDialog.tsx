@@ -11,11 +11,10 @@ import { CommandUpdate } from './components/CommandUpdate';
 import { InPlaceUpdate } from './components/InPlaceUpdate';
 import { LocalUpdate } from './components/LocalUpdate';
 import { WhatItStops } from './components/WhatItStops';
-import { HostServerUpdate } from './lib/hostServerUpdate';
+import { RemoteHostServer } from './lib/remoteHostServer';
 import type { InPlaceUpdateState } from './lib/in-place-update-state/inPlaceUpdateState';
 import { RestartingHostServer } from './lib/in-place-update-state/restartingHostServer';
-import { LocalContainerUpdate } from './lib/localContainerUpdate';
-import { RestartWait } from './lib/restartWait';
+import { LocalContainer } from './lib/localContainer';
 
 // Updating a host (listing, with its host) to the latest version of the host server, which
 // a host's Update to on the Hosts page opens. No host updates by itself, but Update has it done,
@@ -52,11 +51,11 @@ export function UpdateHostDialog({ listing, latest, returnFocusTo, onOpenChange 
   const withCommand = !local && !updating && !(connected && updatesItself);
   const busy = localSetup !== undefined && localSetup.step !== 'failed' && !upToDate;
   const description = upToDate ? undefined : `The host server on ${name} is ${version ? `version ${version}` : 'from before versions'}, and ${latest} is the latest.`;
-  RestartWait.useRetries(host.id, !local);
+  RemoteHostServer.useRetries(host.id, !local);
 
   function handleUpdate() {
-    if (local) LocalContainerUpdate.start(setLocalSetup);
-    else HostServerUpdate.start(host.id, setInPlace);
+    if (local) LocalContainer.update(setLocalSetup);
+    else RemoteHostServer.update(host.id, setInPlace);
   }
 
   return (

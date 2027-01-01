@@ -7,7 +7,7 @@
 // container or SSH host can't read every conversation you have.
 import type { AllSessions } from '../../allSessions.main.ts';
 import type { Tab } from '../../bridge.ts';
-import type { SavedProjectAccess } from '../../savedProjectAccess.main.ts';
+import type { SavedProjectAccess } from '../../../services/session-store/savedProjectAccess.main.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import { ListSessionsTool } from '../list-sessions-tool/listSessionsTool.main.ts';
 import { MachineWords } from '../machineWords.main.ts';

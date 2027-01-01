@@ -5,7 +5,7 @@ import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/C
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { SwitchedMode } from '@/components/claude-input/lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
-import { WhatWaits } from '@/components/claude-input/lib/what-waits/whatWaits';
+import { WaitingInput } from '@/components/claude-input/lib/waiting-input/waitingInput';
 import type {
   ContextReading,
   Host,
@@ -32,21 +32,21 @@ import { ClaudeModels } from './services/claudeModels';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
-import { SteerMessage } from './lib/steerMessage';
+import { RunningTurn } from './lib/runningTurn';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
 import { SlashMenu } from './components/slash-menu/SlashMenu';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { ArgumentHint } from './lib/argumentHint';
+import { FittedRow } from './lib/fittedRow';
+import { LastSentMessage } from './lib/lastSentMessage';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
-import { RecentSend } from './lib/recentSend';
-import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
 import { SlashCommandList } from './lib/slashCommandList';
-import { SlashMenuState } from './lib/slashMenuState';
+import { SlashMenuState } from './lib/slash-menu-state/slashMenuState';
 import { TextBoxContents } from './lib/textBoxContents';
-import { WordInsertion } from './lib/word-insertion/wordInsertion';
+import { DictatedWords } from './lib/dictated-words/dictatedWords';
 
 // What the empty box says while you dictate, by what the microphone is doing (see
 // Dictation), or nothing when it says what it always does.
@@ -86,7 +86,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // button stops that.
 //
 // Ctrl/Cmd+Enter, or a click on the button with Ctrl/Cmd held, steers what you've typed
-// into the turn Claude is working on (the run with the ID runId; see SteerMessage.send)
+// into the turn Claude is working on (the run with the ID runId; see RunningTurn.steer)
 // instead of queueing it: holding Ctrl/Cmd turns the button's arrow into a steer arrow.
 // The box empties once the message is on its way; if it can't go, the message stays, for
 // Enter to send. In the empty box, Ctrl/Cmd+Enter steers the next queued message (see
@@ -134,7 +134,7 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 // (see RecordingBar), the text can't change, and no edit of a queued message can begin or
 // end, so what you say goes in the text you began in. The bar's ✓, or Enter, inserts
 // everything you said, at the cursor or in place of the text you've selected (see
-// WordInsertion), and sends nothing; its ✕, or Escape anywhere in the chat (see
+// DictatedWords), and sends nothing; its ✕, or Escape anywhere in the chat (see
 // ClaudeInput), cancels it. What the microphone needs first, or what went wrong, shows
 // over the text (see DictationNote).
 //
@@ -177,7 +177,7 @@ interface TextBoxProps {
   unavailable?: string;
   started: boolean;
   working: boolean;
-  waiting?: WhatWaits;
+  waiting?: WaitingInput;
   inLine: boolean;
   stopping: boolean;
   runId?: string;
@@ -262,9 +262,9 @@ export function TextBox({
   onOpenUsage,
 }: TextBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  // The row under the text, which leaves out what it hasn't room for (see RowFit).
+  // The row under the text, which leaves out what it hasn't room for (see FittedRow).
   const rowRef = useRef<HTMLDivElement>(null);
-  RowFit.useRowFit(rowRef, textareaRef);
+  FittedRow.useFittedRow(rowRef, textareaRef);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
   // the session is no longer in line, or nothing covers the box (see PermissionPromptFocus).
@@ -296,13 +296,13 @@ export function TextBox({
   const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
-  const recentSend = RecentSend.useRecentSend();
+  const lastSentMessage = LastSentMessage.useLastSentMessage();
   const slashCommands = SlashCommandList.useSlashCommandList(tabId, skills, unavailable === undefined, folder, host?.id);
   const slashMenu = SlashMenuState.useSlashMenuState();
   const slashListId = useId();
   // What you dictate, which goes in the box once you finish.
   Dictation.useSpokenWords(dictation, !asking && !covered, (words) => {
-    if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
+    if (textareaRef.current) new DictatedWords(words).insertInto(textareaRef.current);
   });
   const dictating = dictation.isOn();
   const dictationNote = dictation.note();
@@ -317,7 +317,7 @@ export function TextBox({
   const editingId = editing?.id;
   // What the button does, for screen readers.
   let buttonLabel = queues ? 'Queue message' : 'Send message';
-  if (stops) buttonLabel = waiting ? waiting.stopLabel(stopping) : WhatWaits.turnStopLabel(stopping);
+  if (stops) buttonLabel = waiting ? waiting.stopLabel(stopping) : WaitingInput.turnStopLabel(stopping);
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 
@@ -328,7 +328,7 @@ export function TextBox({
     onSend(message, permissionMode, MessageFiles.asSent(files), pick);
     // The thumbnails go with the message, which shows them, so they're kept.
     contents.clear();
-    recentSend.record();
+    lastSentMessage.record();
     // A click leaves the focus on the button, which the empty box then
     // disables, so put the cursor back in the box for the next message.
     textareaRef.current?.focus();
@@ -339,13 +339,13 @@ export function TextBox({
     const steeredDraft = draft;
     const steeredFiles = files;
     setSteering(true);
-    const result = await SteerMessage.send(runId, { id: crypto.randomUUID(), text, files: MessageFiles.asSent(files) }, onSteered);
+    const result = await RunningTurn.steer(runId, { id: crypto.randomUUID(), text, files: MessageFiles.asSent(files) }, onSteered);
     setSteering(false);
     textareaRef.current?.focus();
     if (result.error) return;
     // Anything typed while it went stays.
     contents.clearUnlessChanged(steeredDraft, steeredFiles);
-    recentSend.record();
+    lastSentMessage.record();
   }
 
   // A press leaves the focus on the button, which turns back into the disabled send
@@ -467,7 +467,7 @@ export function TextBox({
     else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
-    else if (unavailable === undefined && queue.length > 0 && !recentSend.isRecent()) {
+    else if (unavailable === undefined && queue.length > 0 && !lastSentMessage.isRecent()) {
       setSteerNextRequest(steerNextIds.newId());
     }
   }
@@ -603,7 +603,7 @@ export function TextBox({
             the + and 2px on the context meter, the pills, the model and effort pickers and
             the usage-limit indicator, then, at its end, the permission mode picker, the
             microphone and the send button, 6px apart. As it runs out of room, it leaves
-            out what can best go (see RowFit), and when that isn't enough, its end wraps
+            out what can best go (see FittedRow), and when that isn't enough, its end wraps
             onto a line of its own, 4px under the tools. It's a container, so what's in it
             sits closer in a narrow one (see PickerButton). The send button stays disabled
             while there's nothing to send, or while a steer is on its way; as Stop, while

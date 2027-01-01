@@ -152,7 +152,7 @@ export type { FolderChoice } from './interfaces/FolderChoice.ts';
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// A host that the app pairs with (see RemoteSetup in remoteSetup.main.ts): its kind, as the host
+// A host that the app pairs with (see RemoteHost in remoteHost.main.ts): its kind, as the host
 // server names it (see HostKind): 'container', the app's container, or 'ssh-host', an SSH host,
 // where Claude runs directly, as one of its users; the address and port of the SSH server that
 // the app's command starts there, as they were given; the one-time pairing code in that command;
@@ -168,10 +168,10 @@ export type { HostHealth } from './interfaces/HostHealth.ts';
 // what's wrong (problem), and why, in words; and of the api check, the disk and the memory,
 // what each says more (ApiCheckResult, DiskCheckResult and MemoryCheckResult). A newer host
 // server may run a check, or find a problem, that the app has no words for.
-export type { HealthCheckResult } from '../../../host/src/interfaces/HealthCheckResult.ts';
-export type { ApiCheckResult } from '../../../host/src/interfaces/ApiCheckResult.ts';
-export type { DiskCheckResult } from '../../../host/src/interfaces/DiskCheckResult.ts';
-export type { MemoryCheckResult } from '../../../host/src/interfaces/MemoryCheckResult.ts';
+export type { HealthCheckResult } from '../../../host/src/protocol/interfaces/HealthCheckResult.ts';
+export type { ApiCheckResult } from '../../../host/src/protocol/interfaces/ApiCheckResult.ts';
+export type { DiskCheckResult } from '../../../host/src/protocol/interfaces/DiskCheckResult.ts';
+export type { MemoryCheckResult } from '../../../host/src/protocol/interfaces/MemoryCheckResult.ts';
 export type { HostServerVersion } from './interfaces/HostServerVersion.ts';
 export type { LatestHostServer } from './interfaces/LatestHostServer.ts';
 export type { HostUpdateResult } from './interfaces/HostUpdateResult.ts';
@@ -194,7 +194,7 @@ export type { TaskCustomizations } from './interfaces/TaskCustomizations.ts';
 export type { TaskCustomizationsLookup } from './interfaces/TaskCustomizationsLookup.ts';
 
 
-// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
+// ---- MCP servers, on the Skills page (see src/lib/customizations/claude-mcp-servers/) ---
 
 export type { McpServer } from './interfaces/McpServer.ts';
 export type { McpTool } from './interfaces/McpTool.ts';
@@ -204,7 +204,7 @@ export type { McpCheck } from './interfaces/McpCheck.ts';
 // it's done, or why it couldn't be, in a sentence.
 export type McpServerChange = { problem?: string };
 
-// ---- Plugins, on the Skills page (see skills-page/lib/claude-plugins/) ------------
+// ---- Plugins, on the Skills page (see src/lib/customizations/claude-plugins/) ---
 
 export type { Plugin } from './interfaces/Plugin.ts';
 export type { PluginContents } from './interfaces/PluginContents.ts';
@@ -234,7 +234,7 @@ export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { BusEventsReading } from './interfaces/BusEventsReading.ts';
 export type { BusEventListing } from './interfaces/BusEventListing.ts';
 export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
-export type { BusEventMetadata } from '../../../host/src/interfaces/BusEventMetadata.ts';
+export type { BusEventMetadata } from '../../../host/src/protocol/interfaces/BusEventMetadata.ts';
 export type { BusEventsRequest } from './interfaces/BusEventsRequest.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
 

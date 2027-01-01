@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, Check, ChevronLeft, CornerDownLeft, Search } from '@mynaui/icons-react';
 import type { SessionSkill } from '@/lib/bridge';
-import { SearchSkills } from './lib/searchSkills';
+import { SkillListEntries } from './lib/skillListEntries';
 import { SkillListHeading } from './lib/skillListHeading';
 import { SkillListSkill } from './lib/skillListSkill';
 import { SkillListWords } from './lib/skillListWords';
@@ -47,8 +47,8 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   // The rows for what's typed, with the session's and the recent skills as they were
-  // when the list opened (see SearchSkills.entries).
-  const entries = SearchSkills.entries(library ?? [], query, installedAtOpen, recentAtOpen);
+  // when the list opened (see SkillListEntries.of).
+  const entries = SkillListEntries.of(library ?? [], query, installedAtOpen, recentAtOpen);
   const pickable = entries.filter((entry): entry is SkillListSkill => entry instanceof SkillListSkill && entry.isPickable(installed));
   const active = pickable.find((entry) => entry.key === activeKey) ?? pickable[0];
   const optionId = (key: string) => `${listId}-${entries.findIndex((entry) => entry.key === key)}`;

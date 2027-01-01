@@ -11,7 +11,7 @@ import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLo
 import { SessionStateChangedEvent } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
-import { HeldEvents } from './lib/heldEvents.ts';
+import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 

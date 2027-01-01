@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { mock } from 'node:test';
 import type { BusEvent } from '../../../app/host/src/bus-events/busEvent.ts';
-import { BusEventStore } from '../../../app/host/src/busEventStore.ts';
+import { BusEventStore } from '../../../app/host/src/bus-event-store/busEventStore.ts';
 
 // The event store of the app's host server on the local machine, whose events the Performance
 // page's Events tab lists (see BusEventStore in app/host/src/), for a test to add some to, each

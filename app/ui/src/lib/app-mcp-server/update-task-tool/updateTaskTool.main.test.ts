@@ -2,7 +2,8 @@
 // works on (updateTaskTool.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../../services/session-store/mockSavedTabs.main.ts';
+import { SessionTask } from '../sessionTask.main.ts';
 import { UpdateTaskTool } from './updateTaskTool.main.ts';
 
 // The tool in S-2, which works on no task, or in S-3, which works on T-12, among sessions.
@@ -10,7 +11,7 @@ function toolOnNoTask(sessions: MockSavedTabs) {
   return new UpdateTaskTool(sessions.savedTasks(), sessions.allSessions(), MockSavedTabs.ON_NO_TASK);
 }
 function toolOnTask(sessions: MockSavedTabs) {
-  return new UpdateTaskTool(sessions.savedTasks(), sessions.allSessions(), MockSavedTabs.ON_TASK, sessions.sessionTask());
+  return new UpdateTaskTool(sessions.savedTasks(), sessions.allSessions(), MockSavedTabs.ON_TASK, SessionTask.of(MockSavedTabs.ON_TASK, sessions.savedTasks()));
 }
 
 // T-12, as it is in sessions now.

@@ -1,7 +1,7 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import type { McpServer } from '@/lib/bridge';
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
-import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
+import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
 
 // MCP servers folded away at the end of the MCP servers tab's list, after yours, as the
 // system skills are (see SystemSkills): the servers removed, which Claude Code's settings

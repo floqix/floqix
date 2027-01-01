@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { DiskCheck } from './diskCheck.ts';
 
 const GB = 2 ** 30;
@@ -18,7 +18,7 @@ function mockDisks(t: TestContext, folders: Map<string, number>, inodes = new Ma
 
 test('passes where there’s room and a file can be written', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const check = new DiskCheck([folder], [folder], 1);
 
   // When
@@ -42,7 +42,7 @@ test('says how much is free on the disk with the least', async (t) => {
 
 test('leaves no file behind', async () => {
   // Given
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
 
   // When
   await new DiskCheck([folder], [folder], 1).run();
@@ -77,7 +77,7 @@ test('fails when under 1% of the inodes are free, on any of the disks', async (t
 
 test('fails where a file can’t be written', async () => {
   // Given
-  const missing = path.join(Testing.tempFolder(), 'missing');
+  const missing = path.join(TempFolder.make(), 'missing');
 
   // When
   const results = await new DiskCheck([], [missing], 1).run();
@@ -88,7 +88,7 @@ test('fails where a file can’t be written', async () => {
 
 test('passes for a folder that isn’t there yet, as claude’s own before it first runs', async () => {
   // Given
-  const missing = path.join(Testing.tempFolder(), 'missing');
+  const missing = path.join(TempFolder.make(), 'missing');
 
   // When
   const results = await new DiskCheck([missing], [], 1).run();

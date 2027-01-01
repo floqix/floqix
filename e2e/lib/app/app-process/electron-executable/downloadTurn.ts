@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Wait } from '../../wait.ts';
+import { Wait } from '../../../wait.ts';
 
 // The turn that one test's process at a time has to download Electron (see
 // ElectronExecutable), among those of the tests' files, which run side by side.

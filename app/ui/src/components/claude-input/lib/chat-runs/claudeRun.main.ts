@@ -12,13 +12,13 @@ import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import type { KeptRun } from '../interfaces/KeptRun.main.ts';
 import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
 import { StepList } from '../stepList.ts';
-import { AnswerNumbering } from './answerNumbering.main.ts';
+import { AnswerIds } from './answerIds.main.ts';
 
 export class ClaudeRun {
   // The page its chat is in, and its ID.
   readonly page: ChatPage;
   readonly id: string;
-  private readonly numbering: AnswerNumbering;
+  private readonly answerIds: AnswerIds;
   // When claude started on what it's answering now, and what it has done on that so far (see
   // ClaudeSteps).
   private turnStartedAt: number;
@@ -45,7 +45,7 @@ export class ClaudeRun {
   constructor(page: ChatPage, id: string, kept?: KeptRun) {
     this.page = page;
     this.id = id;
-    this.numbering = new AnswerNumbering(id, kept?.numbered);
+    this.answerIds = new AnswerIds(id, kept?.numbered);
     this.turnStartedAt = kept?.turnStartedAt ?? Date.now();
     this.answers = kept?.answers ?? [];
     this.stopping = kept?.stopping ?? false;
@@ -96,7 +96,7 @@ export class ClaudeRun {
 
   // What the app keeps of it while it's closed (see HostClaudeRecord).
   kept(): KeptRun {
-    return { id: this.id, turnStartedAt: this.turnStartedAt, stopping: this.stopping, answers: this.answers, numbered: this.numbering.count() };
+    return { id: this.id, turnStartedAt: this.turnStartedAt, stopping: this.stopping, answers: this.answers, numbered: this.answerIds.count() };
   }
 
   // Forgets the answers up to the last one that the chat's conversation has been saved with
@@ -233,7 +233,7 @@ export class ClaudeRun {
   // The steps so far go with it. Whatever it is, it's the answer to what you stopped, if you
   // did.
   private deliver(content: AnswerContent, final: boolean, at: number) {
-    const answer: Answer = { ...content, id: this.numbering.newId(), startedAt: this.turnStartedAt, at, final };
+    const answer: Answer = { ...content, id: this.answerIds.newId(), startedAt: this.turnStartedAt, at, final };
     this.answers.push(answer);
     this.stepsSoFar = [];
     this.stopping = false;

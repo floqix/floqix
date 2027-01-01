@@ -13,7 +13,7 @@
 // Its test loads it in Node, which doesn't know the @/ alias, so it imports by path.
 import type { Step, ToolStep } from '../../../../../../lib/bridge.ts';
 import { StepKinds } from '../../../../../../lib/stepKinds.ts';
-import { FilePaths } from '../filePaths.ts';
+import { FilePaths } from '../../../../lib/filePaths.ts';
 import type { StepLabel } from './step-label-handlers/stepLabel.ts';
 import { StepLabelHandlers } from './step-label-handlers/stepLabelHandlers.ts';
 import { StepLabelInput } from './step-label-handlers/stepLabelInput.ts';

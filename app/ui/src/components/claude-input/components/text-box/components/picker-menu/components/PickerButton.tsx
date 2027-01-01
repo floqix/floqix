@@ -8,7 +8,7 @@ import { ChevronDown } from '@mynaui/icons-react';
 // and grows to its edge over 150ms, and goes at once when the pointer leaves; pressing,
 // or the open menu, deepens it to 7% and darkens the text. There is no focus ring. In a
 // row under 28rem wide, a container, it's 6px in at its sides rather than 8, to leave its
-// words more room, and in one that's out of room, it has no chevron (see RowFit). It can
+// words more room, and in one that's out of room, it has no chevron (see FittedRow). It can
 // shrink, so words too long for a whole line are truncated rather than overflowing. It
 // takes a ref, an ID, a title, whether it's disabled, ARIA's attributes and the events a
 // button has, as Radix's DropdownMenu.Trigger, with asChild, hands them on to open its menu

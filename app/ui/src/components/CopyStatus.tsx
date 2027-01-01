@@ -1,5 +1,5 @@
 import { CopyStateIcon } from '@/components/CopyStateIcon';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import { AgeWords } from '@/lib/ageWords';
 import { TimeAgo } from '@/lib/timeAgo';
 

@@ -1,7 +1,7 @@
 import { Copy, ExternalLink, Github, Link, TextAlignLeft } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CommitPageFinder } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageFinder';
-import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageNote';
+import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commit-page-note/commitPageNote';
 import { CopyAction } from './components/CopyAction';
 
 // What you can do with the commit a commit's own view shows (see CommitView), in a row

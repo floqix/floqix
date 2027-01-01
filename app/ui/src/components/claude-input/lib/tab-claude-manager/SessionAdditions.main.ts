@@ -1,7 +1,7 @@
-import type { SessionCustomizations } from '../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 
 // What the app has a session's claude have of what you've added to Claude, beyond what Claude Code
-// finds by itself where it works (see ClaudeStart and SessionSettings).
+// finds by itself where it works (see ClaudeStarter and SessionSettings).
 export interface SessionAdditions {
   // The folder the skills installed in the chat's session are linked into, for claude to load
   // (see SessionSkills).

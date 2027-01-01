@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no Electron:
 // the events that one event bus has received, the app's own (see AppBusEvents) or a host's (see
 // HostBusEvents), as its event store last listed them (see BusEventStore in
-// app/host/src/busEventStore.ts). The app keeps that list, so the page still has it while the store
-// can't be asked for a newer one.
-import type { BusEventList } from '../../../../../../host/src/interfaces/BusEventList.ts';
+// app/host/src/bus-event-store/busEventStore.ts). The app keeps that list, so the page still
+// has it while the store can't be asked for a newer one.
+import type { BusEventList } from '../../../../../../host/src/protocol/interfaces/BusEventList.ts';
 
 export abstract class BusEvents {
   // Tells the bus from every other, and with their IDs in its store, its events from theirs.

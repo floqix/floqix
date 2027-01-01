@@ -49,7 +49,7 @@
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
-// Until it answers, more messages can be steered into a run (see MessageSending.steer).
+// Until it answers, more messages can be steered into a run (see MessageSender.steer).
 // claude takes one in while it works, at its next step, and answers
 // it with the rest. One that comes as claude is already writing its answer gets an answer
 // of its own right after: then the earlier answer isn't final, and also has untaken, the
@@ -103,7 +103,7 @@
 // needs the local machine's files: it starts without the skills installed in the session
 // and the folders of the attached files, gets the files of the app's plugin sent to it, as
 // it can't reach the plugin's folder, and isn't asked to link the files it names, which the
-// chat can't open (see ClaudeStart). When it says it isn't signed in, its
+// chat can't open (see ClaudeStarter). When it says it isn't signed in, its
 // answer is marked (signIn), for the chat to sign it in there (see ClaudeProblems). It reads
 // its sign-in afresh for each message, so the same claude answers the next one after that.
 // The run's answer is marked in the same way where Claude Code isn't installed, for the
@@ -133,12 +133,9 @@ import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfa
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostSignIns } from '../../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { HostHealths } from '../../../../../lib/host-healths/hostHealths.main.ts';
-import { SavedProjectAccess } from '../../../../../lib/savedProjectAccess.main.ts';
-import { SavedTasks } from '../../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../../services/session-store/sessionStore.main.ts';
-import { SessionTask } from '../../../../../lib/sessionTask.main.ts';
 import { ClaudeSteps } from './claude-steps/claudeSteps.main.ts';
-import { ClaudeStart } from '../claude-start/claudeStart.main.ts';
+import { ClaudeStarter } from '../claude-starter/claudeStarter.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { ChatPage } from '../../chat-page/chatPage.main.ts';
@@ -146,7 +143,7 @@ import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
-import { ModelSettings } from '../../model-settings/modelSettings.main.ts';
+import { ModelSettings } from '../../modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
@@ -162,7 +159,7 @@ import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts
 import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
-import type { SessionCustomizations } from '../../../../skills-page/lib/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
 import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
 
@@ -204,10 +201,10 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private readonly host?: HostClient;
   // What TabClaudeManager gave it, such as what it has of what you've added to Claude.
   private readonly setup: TabClaudeSetup;
-  // The app's own MCP server, which this claude starts with (see ClaudeStart).
+  // The app's own MCP server, which this claude starts with (see ClaudeStarter).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
-  // ClaudeStart), as what runs it knows it, and the client that has it do things, and tells
+  // ClaudeStarter), as what runs it knows it, and the client that has it do things, and tells
   // this what it does.
   private readonly cli: ClaudeCli;
   private readonly claude: ClaudeClient;
@@ -289,22 +286,20 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     this.cwd = cwd;
     this.host = host;
     this.setup = setup;
-    const tasks = new SavedTasks(SessionStore.savedTabs, SessionStore.changeTask, SessionStore.addTask, SessionStore.deleteTasks);
     this.appServer = new AppMcpServer(this.reportArtifact, {
       tabId,
       sessions: setup.sessions,
-      access: new SavedProjectAccess(SessionStore.savedTabs, SessionStore.allowAccess),
-      tasks,
-      task: SessionTask.of(tabId, tasks),
+      access: SessionStore.savedProjectAccess(),
+      tasks: SessionStore.savedTasks(),
       onHost: this.onHost(),
     });
     this.cli =
       left && host
         ? host.takeUpClaude(left.progress)
-        : ClaudeStart.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
+        : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
-    const starting = (model?: string) => ModelSettings.applied(ClaudeStart.startForModels(cwd, host, model));
+    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels(cwd, host, model));
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
@@ -468,7 +463,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // started by itself meanwhile. Until claude has the message, stopping the run ends it
   // without sending it, rather than stopping claude, which isn't working on it yet. The
   // message goes with the run's ID as its own, which claude keeps as the message's ID in
-  // the session, so the page knows the file checkpoint it starts (see rewindFiles.main.ts)
+  // the session, so the page knows the file checkpoint it starts (see fileCheckpoints.main.ts)
   // by the run it sent. claude says the model and effort level it works with as it gets
   // the message, so the pickers under the text box show those it answers with.
   private async begin(entry: WaitingRun, waited: boolean) {
@@ -779,7 +774,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // more, says why in its errors rather than in its result (see ClaudeProblems.inTurn). A
   // turn that went wrong is forked where it ended, as a stopped one is: the conversation
   // goes on from there, and a rollback of the turn after it goes back to there (see
-  // Rollback.points in rollback.ts).
+  // RollbackPoints.of in rollbackPoints.ts).
   private answerOf(run: ClaudeRun, result: StreamMessage): AnswerContent {
     const usage = this.usageLimits.latest();
     const context = contextOf(result, this.model);

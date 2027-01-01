@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { CommandBox } from '@/components/CommandBox';
 import type { Host } from '@/lib/bridge';
-import { AppKey } from '@/lib/appKey';
+import { AppKey } from '@/lib/ssh-client/appKey';
 import { HostLine } from '@/lib/hostLine';
 import { PairingCode } from '@/lib/pairingCode';
 

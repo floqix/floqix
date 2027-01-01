@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how one host is, the local machine too: whether a session would work there. The
-// host server there checks its host by itself (see HostHealth in app/host/src/hostHealth.ts),
-// and this asks it over and over what it last found, for as long as the app is connected to
-// it. When something there has just gone wrong, or been put right, it has the host check
-// itself at once (checkNow).
+// host server there checks its host by itself (see HostHealth in
+// app/host/src/host-server/hostHealth.ts), and this asks it over and over what it last found,
+// for as long as the app is connected to it. When something there has just gone wrong, or been
+// put right, it has the host check itself at once (checkNow).
 //
 // Whether the host answers at all is for the app to find out, as a host that's gone can't say
 // so, nor why the app can't reach it (see HostClient.whyOffline). Once nothing has come from
@@ -18,11 +18,11 @@
 // from then on, whatever its own checks say, until Claude answers in a chat there
 // (signInWorks), or its sign-in there is found to work, as once you've signed in again (see
 // ClaudeSignIn). The app remembers it when it's opened again too (see RefusedSignIns).
-import type { HealthReport } from '../../../../../host/src/interfaces/HealthReport.ts';
+import type { HealthReport } from '../../../../../host/src/protocol/interfaces/HealthReport.ts';
 import type { CheckedHealth } from './CheckedHealth.main.ts';
 import type { HostHealth } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
+import type { RefusedSignIns } from '../refusedSignIns.main.ts';
 
 export class HostHealthMonitor {
   // How long after the host has said how it is it's asked again, in ms, and how long while its

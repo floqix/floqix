@@ -109,7 +109,7 @@ ARG HOST_SERVER_VERSION=
 
 # ~/.local/bin is where Claude Code's installer puts claude, and where other tools
 # installed for one user go. The host server updates Claude Code each time the container
-# starts (see ClaudeUpdate in src/), as nothing in the image does.
+# starts (see ClaudeCli.update in src/), as nothing in the image does.
 ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
     LANG=C.UTF-8 \
     PATH=/home/claude/.local/bin:$PATH \

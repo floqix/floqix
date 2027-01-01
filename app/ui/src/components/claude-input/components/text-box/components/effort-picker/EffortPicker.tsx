@@ -24,7 +24,7 @@ const LOCKED_NOTE = 'Your organization sets the effort level.';
 // at, or else the one picked, or, for a model that hasn't it, the highest below it the
 // model has, as Claude Code falls back; or else the one Claude Code's settings give (see
 // ChatModels.effort). In a row that's out of room, the bars stand for the level (see
-// RowFit), which its tooltip says. It opens the effort menu, drawn as the model menu is
+// FittedRow), which its tooltip says. It opens the effort menu, drawn as the model menu is
 // (see PickerMenu), under a small grey heading: the levels the model has, low to high, each
 // with what it's for, and a check on the one in use; then the level that new sessions start
 // at, which can be changed there, and onDefaultChange hears of it (see DefaultEffortPicker).

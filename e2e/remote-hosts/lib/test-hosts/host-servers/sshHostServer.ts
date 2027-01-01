@@ -19,7 +19,7 @@ export class SshHostServer extends InstalledHostServer {
   }
 
   async upgrade() {
-    await this.run(`${InstalledHostServer.newer('~/.floqix/server/src/protocol.ts')} && systemctl --user restart floqix`);
+    await this.run(`${InstalledHostServer.newer('~/.floqix/server/src/protocol/protocol.ts')} && systemctl --user restart floqix`);
   }
 
   async giveFreePorts(first: number, count: number) {

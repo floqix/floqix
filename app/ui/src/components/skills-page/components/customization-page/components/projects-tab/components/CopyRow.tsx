@@ -3,8 +3,8 @@ import { AgeInWords } from '@/components/common/AgeInWords';
 import { CopyStatus } from '@/components/CopyStatus';
 import { HostName } from '@/components/HostName';
 import { ResyncButton } from '@/components/ResyncButton';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
-import { SyncWords } from '@/components/skills-page/lib/syncWords';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
+import { SyncWords } from '@/lib/syncWords';
 import { ProjectHostIcon } from './ProjectHostIcon';
 
 // A project's row in the Projects tab's table (copy): its name, the host it's on, while the table

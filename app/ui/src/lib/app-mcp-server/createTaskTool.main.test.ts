@@ -2,7 +2,7 @@
 // (createTaskTool.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { CreateTaskTool } from './createTaskTool.main.ts';
 
 // The tool in the session whose ID is tabId, among sessions: S-2, in no project, or S-3, in

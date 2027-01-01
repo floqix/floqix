@@ -7,7 +7,7 @@ import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
+import type { ClaudeProgram } from '../../../../host/src/protocol/interfaces/ClaudeProgram.ts';
 import type { ClaudeCommandOutcome } from './ClaudeCommandOutcome.main.ts';
 import { ClaudeCommandRun } from './claudeCommandRun.main.ts';
 
@@ -40,7 +40,7 @@ export class ClaudeCommand {
   // It also has claude keep file checkpoints, as Claude Code does when you use it in a
   // terminal: before Claude first changes a file after each message, claude keeps a copy
   // of it, so a rollback can restore the files to how they were at that message (see
-  // rewindFiles.main.ts). claude keeps none when it runs for an app (-p) unless asked.
+  // fileCheckpoints.main.ts). claude keeps none when it runs for an app (-p) unless asked.
   // Claude Code's own settings still have the last word: one that turns checkpoints off
   // (fileCheckpointingEnabled, or CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING) keeps them off.
   //

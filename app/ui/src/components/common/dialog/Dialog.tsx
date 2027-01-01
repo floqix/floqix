@@ -1,7 +1,7 @@
 import type { createRef, ReactNode } from 'react';
 import { ArrowLeft, X } from '@mynaui/icons-react';
 import { Dialog as RadixDialog } from 'radix-ui';
-import { ReturnFocus } from '@/components/common/lib/returnFocus';
+import { PreviousFocus } from '@/components/common/lib/previousFocus';
 
 // What the buttons share, whatever their size: 8px corners, a fill (--button-color) with
 // a 1px edge 13% darker, a faint light line along the top inside and a dark one along the
@@ -101,7 +101,7 @@ export function Dialog({
   focusOnClose,
   children,
 }: DialogProps) {
-  const focus = ReturnFocus.useDialogFocus(open);
+  const focus = PreviousFocus.useDialogFocus(open);
 
   function handleOpenAutoFocus(event: Event) {
     if (!focusOnOpen?.current) return;

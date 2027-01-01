@@ -1,8 +1,8 @@
 import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterBar } from '@/components/common/MeterBar';
-import type { CopyFilter } from '@/components/skills-page/lib/copy-filter/copyFilter';
-import { CopyFilters } from '@/components/skills-page/lib/copy-filter/copyFilters';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
+import type { CopyFilter } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/copy-filter/copyFilter';
+import { CopyFilters } from '@/components/skills-page/components/customization-page/components/projects-tab/lib/copy-filter/copyFilters';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 
 // How your projects' copies are, taken together (copies), over the Projects tab's table: a bar with
 // a part for each group they're in (see CopyFilters), and under it what each part is, with how many

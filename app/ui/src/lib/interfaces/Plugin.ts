@@ -2,7 +2,7 @@ import type { PluginContents } from './PluginContents.ts';
 
 // A Claude Code plugin installed on the local machine for every folder, as the Skills page
 // lists it (see InstalledPlugins in
-// src/components/skills-page/lib/claude-plugins/installedPlugins.main.ts):
+// src/lib/customizations/claude-plugins/installedPlugins.main.ts):
 // its ID, as Claude Code knows it, such as code-review@claude-plugins-official; its name,
 // what it's for (description, '' when it says nothing) and its version and author, when
 // it gives them; the marketplace it comes from, after the @ in its ID, which is builtin for
@@ -16,7 +16,7 @@ import type { PluginContents } from './PluginContents.ts';
 // scope, as claude plugin enable, disable and uninstall take it (their --scope): your own,
 // for every folder (user); those of the project in your home folder (project), which are
 // your own too; or your organization's managed settings (managed), which Floqix can't
-// change. The page reads it as a PluginScope (see skills-page/lib/plugin-scope/).
+// change. The page reads it as a PluginScope (see src/lib/plugin-words/plugin-scope/).
 export interface Plugin {
   id: string;
   name: string;

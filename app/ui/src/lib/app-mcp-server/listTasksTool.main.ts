@@ -3,8 +3,8 @@
 // appMcpServer.main.ts) that the Claude of any session lists the tasks on the Tasks page
 // with, whichever sessions work on them, so you can ask it about them, or name one, and it
 // finds the ID to read that one with (see GetTaskTool).
-import type { SavedTasks } from '../savedTasks.main.ts';
-import { TaskFields } from '../taskFields.ts';
+import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 import { TaskPriorities } from '../task-priority/taskPriorities.ts';
 import { TaskStatuses } from '../task-status/taskStatuses.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';

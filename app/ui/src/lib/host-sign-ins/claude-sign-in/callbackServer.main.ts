@@ -9,7 +9,7 @@
 // state that shows a request comes from that page, and never keeps or logs what comes
 // with it, a one-time authorization code.
 import http from 'node:http';
-import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
+import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
 import { SignInPage } from './signInPage.main.ts';
 
 export class CallbackServer {

@@ -1,6 +1,6 @@
-import type { CopyState } from './copy-state/copyState.ts';
-import { CopyStates } from './copy-state/copyStates.ts';
-import type { ProjectCopy } from './ProjectCopy.ts';
+import type { CopyState } from '../../../lib/copy-state/copyState.ts';
+import { CopyStates } from '../../../lib/copy-state/copyStates.ts';
+import type { ProjectCopy } from '../../../lib/project-copies/interfaces/ProjectCopy.ts';
 
 // How the copies of one thing you've added are, taken together, in a few words, for its row in the
 // list, and for the Projects tab of its page. It says what needs you first, such as "4 out of sync",

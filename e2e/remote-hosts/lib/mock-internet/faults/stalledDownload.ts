@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { TimeLimit } from '../../../../lib/app/timeLimit.ts';
+import { TimeLimit } from '../../../../lib/timeLimit.ts';
 import { Answer } from '../web-server/answer.ts';
 import { Fault } from './fault.ts';
 

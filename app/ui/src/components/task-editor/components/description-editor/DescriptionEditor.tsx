@@ -4,8 +4,8 @@ import type { SlashCommand } from '@/lib/bridge';
 import type { CustomizationStore } from '@/lib/customization-store/customizationStore';
 import { ReadCustomizations } from '@/lib/customization-store/readCustomizations';
 import type { DescriptionCursor } from '../../lib/descriptionCursor';
-import { SkillReferences } from '../../lib/skillReferences';
-import type { SkillReveal } from '../../lib/skillReveal';
+import { SkillReferences } from '../../lib/skill-references/skillReferences';
+import type { SkillToShow } from '../../lib/skillToShow';
 import { SkillCard } from './components/SkillCard';
 import { SkillMenu } from './components/SkillMenu';
 import { ChipCaret } from './lib/chipCaret';
@@ -36,10 +36,10 @@ import { SkillCompletions } from './lib/skillCompletions';
 // skill named in text, its card opens under it (SkillCard), with a fix for a typo, and a
 // screen reader hears what it says. A chip stays when you pick another project, struck
 // through if that project has no such skill. When description changes other than by your
-// typing, as when Claude changes the task, the new one takes its place. reveal puts the
-// cursor on a skill, as the list of the skills it names asks, or adds the skill where the
-// cursor is, or at the end when it isn't here, as the card of one of the project's skills
-// asks (see SkillReveal); cursor puts it at the end as the page opens.
+// typing, as when Claude changes the task, the new one takes its place. skillToShow puts
+// the cursor on a skill, as the list of the skills it names asks, or adds the skill where
+// the cursor is, or at the end when it isn't here, as the card of one of the project's
+// skills asks (see SkillToShow); cursor puts it at the end as the page opens.
 //
 // Its look: the task editor's description (see TaskEditor), in the 14px body text, ten
 // lines tall at least, with its placeholder in light grey while it's empty, and text
@@ -49,7 +49,7 @@ interface DescriptionEditorProps {
   customizations: CustomizationStore;
   whereLabel: string;
   cursor: DescriptionCursor;
-  reveal?: SkillReveal;
+  skillToShow?: SkillToShow;
   onChange: (description: string) => void;
   onLeave: () => void;
 }
@@ -61,7 +61,7 @@ const CARD_WIDTH = 340;
 // a line break or an opening bracket or quote last.
 const STARTS_NAME = /(^|[\s(["'])$/;
 
-export function DescriptionEditor({ description, customizations, whereLabel, cursor, reveal, onChange, onLeave }: DescriptionEditorProps) {
+export function DescriptionEditor({ description, customizations, whereLabel, cursor, skillToShow, onChange, onLeave }: DescriptionEditorProps) {
   const listId = useId();
   const areaRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -114,15 +114,15 @@ export function DescriptionEditor({ description, customizations, whereLabel, cur
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !reveal) return;
-    const skill = known.find((each) => each.name === reveal.name);
-    if (ChipCaret.placeAtSkill(root, reveal.name, known)) {
+    if (!root || !skillToShow) return;
+    const skill = known.find((each) => each.name === skillToShow.name);
+    if (ChipCaret.placeAtSkill(root, skillToShow.name, known)) {
       root.focus({ preventScroll: true });
       scrollToChip(root);
       changed();
     } else if (skill) add(root, skill);
     // Only a new request moves the cursor.
-  }, [reveal]);
+  }, [skillToShow]);
 
   const dismissed = token && dismissedAt && token.node === dismissedAt.node && token.start === dismissedAt.start;
   const shown = focused && token && !dismissed ? token : undefined;

@@ -2,13 +2,13 @@
 // its session works on (taskFinder.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockSavedTabs } from '../mockSavedTabs.main.ts';
-import { SessionTask } from '../sessionTask.main.ts';
+import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
+import { SessionTask } from './sessionTask.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';
 
 // The finder in a session that works on T-12, or on no task, among the tasks in sessions.
 function finderOnTask(sessions: MockSavedTabs) {
-  return new TaskFinder(sessions.savedTasks(), sessions.sessionTask());
+  return new TaskFinder(sessions.savedTasks(), SessionTask.of(MockSavedTabs.ON_TASK, sessions.savedTasks()));
 }
 function finderOnNoTask(sessions: MockSavedTabs) {
   return new TaskFinder(sessions.savedTasks());

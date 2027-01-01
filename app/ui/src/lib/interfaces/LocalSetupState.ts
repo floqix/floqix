@@ -1,7 +1,7 @@
 import type { HostProblem } from '../bridge.ts';
 
-// Where getting the container running on the local machine has got to (see LocalSetup in
-// localSetup.main.ts), at a step:
+// Where getting the container running on the local machine has got to (see LocalContainer in
+// localContainer.main.ts), at a step:
 // - 'docker': the app is looking for Docker, and goes on while it isn't there, with why it
 //   isn't (problem), once it has looked.
 // - 'download': Docker is downloading the container's image: how much of it has come

@@ -14,23 +14,22 @@
 // A container comes without Claude Code, as the user asked, so this installs it there first
 // (install), with Anthropic's own installer (see HostClient.installClaudeCode).
 //
-// claude there says whether it's signed in (AuthStatus), but not whether Anthropic still
-// accepts its sign-in, which the app has it find out (SignInVerification). Where that can't
-// be told, a chat the sign-in was refused in says more than claude does: Claude counts as
-// signed out until you've signed it in again, or Anthropic, or Claude answering in a chat,
-// shows that the sign-in works (see RefusedSignIns).
+// claude there says whether it has a sign-in, but not whether Anthropic still accepts it, which
+// the app has it find out (see SavedSignIn). Where that can't be told, a chat the sign-in was
+// refused in says more than claude does: Claude counts as signed out until you've signed it in
+// again, or Anthropic, or Claude answering in a chat, shows that the sign-in works (see
+// RefusedSignIns).
 //
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState } from '../../bridge.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import type { RefusedSignIns } from '../../refusedSignIns.main.ts';
-import { AuthStatus } from './authStatus.main.ts';
+import type { RefusedSignIns } from '../../host-healths/refusedSignIns.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
+import { SavedSignIn } from './savedSignIn.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
-import { SignInVerification } from './signInVerification.main.ts';
 
 // A press on a way to sign in: the way, and the run of claude's sign-in it's for.
 type SignInPress = { way: string; login: ClaudeLogin };
@@ -38,6 +37,8 @@ type SignInPress = { way: string; login: ClaudeLogin };
 export class ClaudeSignIn {
   // The app's client of the host.
   private readonly client: HostClient;
+  // The sign-in that claude has saved there.
+  private readonly saved: SavedSignIn;
   // The hosts where a chat was refused (see above), this one among them while it holds.
   private readonly refused: RefusedSignIns;
   private readonly openPage: (url: string) => void;
@@ -56,6 +57,7 @@ export class ClaudeSignIn {
   // is told each new state.
   constructor(client: HostClient, refused: RefusedSignIns, openPage: (url: string) => void, onState: (state: SignInState) => void) {
     this.client = client;
+    this.saved = new SavedSignIn(client);
     this.refused = refused;
     this.openPage = openPage;
     this.onState = onState;
@@ -256,13 +258,13 @@ export class ClaudeSignIn {
   // the top of this file). claude is asked again once Anthropic hasn't accepted it, as it
   // removes one that was rejected.
   private async signInThere(): Promise<SignInState> {
-    const state = await AuthStatus.on(this.client);
+    const state = await this.saved.state();
     if (state.step !== 'signed-in') return state;
-    if (await SignInVerification.isAccepted(this.client)) {
+    if (await this.saved.isAccepted()) {
       this.signInWorks();
       return state;
     }
-    const since = await AuthStatus.on(this.client);
+    const since = await this.saved.state();
     return since.step === 'signed-in' && this.refused.has(this.client.host.id) ? { step: 'signed-out' } : since;
   }
 

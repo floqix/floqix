@@ -5,7 +5,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { TaskColumns } from '@/components/tasks-page/lib/task-columns/taskColumns';
 import { NoStatus } from '@/lib/task-status/noStatus';
-import { TaskFields } from '@/lib/taskFields';
+import { TaskFields } from '@/lib/task-fields/taskFields';
 
 // Where the page's sessionStorage, which lasts until the app closes, keeps a name you've
 // typed and not created a task from yet.

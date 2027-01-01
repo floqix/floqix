@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { ProjectSkillLinks } from './projectSkillLinks.ts';
 
 // Copies of the skills called names, in a folder of their own, each with a file that says its name,
 // the links to them, which there are none of yet, and where those go.
 function copiesOf(...names: string[]) {
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const copies = names.map((name) => path.join(root, 'skills', name));
   for (const copy of copies) {
     fs.mkdirSync(copy, { recursive: true });
@@ -119,7 +119,7 @@ test("nothing goes from where a link in place of one of the links' folders leads
   // links would be.
   const linked = copiesOf().links.folders.map((_, level) => {
     const { links, linksFolder } = copiesOf();
-    const [elsewhere, place] = [Testing.tempFolder(), links.folders[level]];
+    const [elsewhere, place] = [TempFolder.make(), links.folders[level]];
     const yours = path.join(elsewhere, path.relative(place, linksFolder), 'deploy');
     fs.mkdirSync(yours, { recursive: true });
     fs.mkdirSync(path.dirname(place), { recursive: true });

@@ -54,7 +54,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 - The folder is named after the public class, and holds everything that serves it (see "A class's folder"). Files outside import only that class, and with `import type`, the types that its methods take and give. TypeScript doesn't check this, so check it yourself.
 - When something outside needs more, give the public class a method for what it wants to do, rather than import a class from behind it.
 - A test in the folder tests what's inside. One outside gets the public class ready-made, from a helper or a mock in the folder, rather than putting it together from its parts.
-- Inside, do the same again, with each layer hiding one decision from the one above. `HostClient`, which `HostClients` has one of for each host, knows what the app asks of a host; `HostConnection`, under it, keeps the connection going; `HostServerConnection` makes lines of JSON of requests; and `HostReach` tells Docker from SSH.
+- Inside, do the same again, with each layer hiding one decision from the one above. `HostClient`, which `HostClients` has one of for each host, knows what the app asks of a host; `HostConnection`, under it, keeps the connection going; `HostServerConnection` makes lines of JSON of requests; and `LocalContainer` and `SshClient`, under that, know how Docker and ssh join the app to a host server.
 
 ### Where one is missing
 
@@ -64,7 +64,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 - A test has to put several objects together to get the one it's about, as the tests of forks on a host once took six classes to connect to one.
 - A component makes several objects and hands each what it needs of the others, as the conversation did with the six that scroll it, now behind `ConversationScroll`.
 - Code about one thing has another's words in it, such as `stdin` or `JSON.parse` in the code of a chat.
-- A detail of one thing is among the files of something larger, as `sshPidFile.ts` is at the top of the host server (see "Checking the folders").
+- A detail of one thing is among the files of something larger, as `sshPidFile.ts` once was at the top of the host server (see "Checking the folders").
 
 ### Where not to add one
 
@@ -77,7 +77,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 
 As the user asked, a class is a thing: something that people who know the subject, and have never seen this code, would point at and name, such as an SSH host, an SSH server, an SSH connection or a PID file. What's done to a thing is a method of its class. So find the things before you write a class, as the rest follows from them: what's private, what goes in which folder, and what a reader can skip.
 
-The host server has two classes that aren't things. `Ssh` is named for a protocol, and nobody can point at "an SSH": there are SSH hosts, SSH clients, SSH servers and the connections between them, and what this class runs is an SSH server. `SshHostSetup` is an activity, while what it sets up, the SSH host, has no class. So what there is to know of an SSH host is spread over the two, and as both read the PID file of its SSH server, that file's class went where both could reach it. `SshPidFile` is a good class, as a PID file is a thing, but it's a detail of one SSH server, and there it is at the top of the whole program:
+The host server once had two classes that weren't things. `Ssh` was named for a protocol, and nobody can point at "an SSH": there are SSH hosts, SSH clients, SSH servers and the connections between them, and what that class ran was an SSH server. `SshHostSetup` was an activity, while what it set up, the SSH host, had no class. So what there was to know of an SSH host was spread over the two, and as both read the PID file of its SSH server, that file's class went where both could reach it. `SshPidFile` is a good class, as a PID file is a thing, but it's a detail of one SSH server, and there it was at the top of the whole program:
 
 ```
 app/host/src/
@@ -90,14 +90,15 @@ app/host/src/
       sshHostSetup.ts    SshHostSetup, which sets an SSH host up
 ```
 
-With a class for each thing, `SshHost` asks its `SshServer` whether it's listening, and how the server can tell is nobody else's business:
+Now there's a class for each thing. `SshHost` asks its `SshServer` whether it's listening, and how the server can tell is nobody else's business:
 
 ```
 app/host/src/
   main.ts
   host/
+    host.ts              Host, with setUp()
     ssh-host/
-      sshHost.ts         SshHost, with setUp()
+      sshHost.ts         SshHost, which extends Host
   ssh-server/
     sshServer.ts         SshServer, with start(), stop() and isListening()
     sshPidFile.ts        SshPidFile, which only SshServer uses
@@ -126,7 +127,7 @@ What this section rests on, from Meyer's advice on finding the classes to Riel's
 ### Checking the folders
 
 - As the user asked, look at which files are in each folder, as that shows whether the classes are right. Once you've written, moved or renamed one, list its folder and read the names as someone who's new to it would: each should be something they'd expect in a folder of that name.
-- The top folder of a program, such as `app/host/src/`, holds its entry points, with their tests, and a folder for each thing that the program is made of. Any other class there reads as something that matters to the whole program, as `sshPidFile.ts` does. In the app, the same goes for the top of a `lib/` or `services/` folder: a file that's loose there is a thing by itself, and a detail of another goes in that one's folder.
+- The top folder of a program, such as `app/host/src/`, holds its entry points, with their tests, and a folder for each thing that the program is made of. Any other class there reads as something that matters to the whole program, as `sshPidFile.ts` did. In the app, the same goes for the top of a `lib/` or `services/` folder: a file that's loose there is a thing by itself, and a detail of another goes in that one's folder.
 - A detail that's higher up than the thing it's a detail of, so that two classes can reach it, isn't in the wrong folder: the two are the wrong classes. Find the thing that it belongs to first, rather than another place for the file.
 
 ## Classes
@@ -141,12 +142,12 @@ As the user asked, each TypeScript file is a class with public and private membe
 The rest:
 
 - A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `claudeCommand.main.ts` holds `ClaudeCommand`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
-- Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
+- Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `ScrollPosition.useScrollPosition()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
 - What keeps state keeps it in an instance's private fields, and what others do with it is its public methods:
   - A service in the app's page is made once, in `renderer.tsx`, and handed down through React context: its class's static `Context`, which `renderer.tsx` provides, and its static `use<Class>()` hook, which a component calls to get it, such as `PagePerformance.usePagePerformance()`.
-  - What each component needs one of, such as what keeps one list at its end, is made by its hook, once for each component that calls it: `FollowEnd.useFollowEnd()`.
+  - What each component needs one of, such as where its list is scrolled to, is made by its hook, once for each component that calls it: `ScrollPosition.useScrollPosition()`.
   - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `app/ui/main.ts` imports it.
 - A method handed on to be called later, such as to an observer or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
@@ -239,7 +240,7 @@ app/host/src/command-handlers/
 - `handle` takes the base input too, and makes its own from it, `const input = new RunCommandInput(given);`, so reading and checking a case's parameters is its input's job, and the handler reads as what it does.
 - A handler with no parameters of its own takes the base input as it is, and one with nothing of its own to return returns the base output, rather than each having an empty class. An output that several handlers return, such as `EmptyRequestOutput`, goes beside the base classes. Handlers whose list only has effects, with nothing to hand back, as those of an event, return nothing, and have no output class.
 - Name them for the case and then the base class: `RunCommandHandler`, `RunCommandInput`, `RunCommandOutput`. The case's folder is named for the case alone, `run/`, and what only that handler uses goes in it too.
-- What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `app/host/src/server/connection/request-handlers/`, does.
+- What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `app/host/src/host-server/connection/request-handlers/`, does.
 - When the cases are kinds of one base class or interface, as each kind of value is rather than a union type (see "TypeScript"), the base handler takes the kind's type and its `isMatch` is a type predicate (`given is Kind`), so `handle` gets the case already narrowed, without an assertion. The case is then the handler's input as it is, as each event is in `app/ui/src/components/claude-input/lib/run-events/run-event-handlers/`, whose `RunEvent` is a base interface with an interface for each kind, such as `StepRunEvent`.
 - To add a case, write its handler and put it in the list. Don't add an `if` beside the loop.
 
@@ -268,8 +269,8 @@ e2e/lib/
 
 - The folder takes the class's name in kebab-case, as every folder's is (see "Naming files and folders"): `png/` for `Png`, `tab-claude/` for `TabClaude`. The files keep their names in it, and in the app, a class with a file for the page and one for the main process, such as `appUpdates.ts` and `appUpdates.main.ts`, has both there.
 - TypeScript has no package-private, so the classes in the folder stay exported, for its class alone: nothing outside the folder imports them, only the class it's named after. When something outside needs what one does, give the folder's class a method for it (see "Abstraction"), rather than reach into the folder.
-- The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `app/ui/src/components/CLAUDE.md`). So folders nest: `app/host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
-- A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
+- The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `app/ui/src/components/CLAUDE.md`). So folders nest: `app/host/src/host-server/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
+- A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `hostServer.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
 - Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"), or in `app/host/`, each kind of host, for what's that kind's alone (see "Where containers and SSH hosts differ" in `app/host/CLAUDE.md`, which says where those go, whatever uses them). What only a component uses goes in the component's `lib/` (see "Where files go" in `app/ui/CLAUDE.md`), what only an entry point uses goes in a folder beside it, such as `app/ui/scripts/lib/`, and an interface that only another interface uses stays beside that one.
 - In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `app/ui/CLAUDE.md`), such as `app/ui/src/components/claude-input/lib/tab-claude-manager/tab-claude/`.
@@ -341,12 +342,12 @@ export class HostServerCommand {
 }
 ```
 
-- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `app/host/src/server/connection/connection.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
+- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `app/host/src/host-server/connection/connection.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
 - The class follows "Classes": a file of its own, named after it, in the app in the `lib/` of what uses it. Choose its name afresh, for what it is (see "Choosing names"), rather than keep the helper's.
 - A constructor can't wait, so when making the object has to, as a connection waits until it has connected, a static method makes it and resolves with it: `await RecordingConnection.open(at)`.
 - Don't spread an instance into an object literal to add to it, as `{ ...store, request, close }` did: extend its class, or keep the instance in a field.
 - A type worked out from what a function returns, such as `Awaited<ReturnType<typeof connectTo>>`, shows that a class is missing: write it, and use its name.
-- A hook that gives its component such an object gives it an instance of the hook's class instead, made once for the component, as `FollowEnd.useFollowEnd()` does. When what the instance keeps changes what the component draws, the instance tells a `ChangeNotifier` (`app/ui/src/lib/changeNotifier.ts`), in a private field, of each change, and the hook has the component drawn again then through `ChangeNotifier.useChanges`, as `HostStatuses.useHostStatuses()` does. The component reads what it draws through the instance's methods: `check.state()`, not a `state` handed back beside `start` and `stop`.
+- A hook that gives its component such an object gives it an instance of the hook's class instead, made once for the component, as `ScrollPosition.useScrollPosition()` does. When what the instance keeps changes what the component draws, the instance tells a `ChangeNotifier` (`app/ui/src/lib/changeNotifier.ts`), in a private field, of each change, and the hook has the component drawn again then through `ChangeNotifier.useChanges`, as `HostStatuses.useHostStatuses()` does. The component reads what it draws through the instance's methods: `check.state()`, not a `state` handed back beside `start` and `stop`.
 - A promise and the functions that settle it stay together in the object `Promise.withResolvers()` makes, rather than in an object literal of your own around them: `call.resolve(result)`, then `await call.promise`.
 - Data stays a literal: an object of values alone, such as a message in JSON or what a test's setup gives it, typed by an interface where it has a name. So does a table of cases whose functions share nothing, such as `KINDS` in `imageKinds.main.ts`, where each kind of image has its own test of a file's first bytes, and so do a component's props and a context's value, callbacks and all, as React takes them.
 - So does an object that an API takes in a shape of its own, with the callbacks it asks for: a library's options, a Vite plugin, and the bridge that `preload.ts` hands `contextBridge`, which copies only an object's own properties, so a class's methods would never reach the page.
@@ -355,7 +356,7 @@ export class HostServerCommand {
 
 As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Choosing classes").
 
-`ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
+`ServeCommandHandler.handle()`, in `app/host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with its SSH server beside it, until it's told to stop. It used to work out for itself whether there's an SSH server to run, which signals mean stop, and that a second signal mustn't stop it twice:
 
 ```ts
 const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
@@ -372,24 +373,24 @@ process.on('SIGTERM', () => stop('SIGTERM'));
 process.on('SIGINT', () => stop('SIGINT'));
 ```
 
-Whether there's an SSH server to run is for `Ssh` to know (`SshServer`, once it's named for what it is, see "Choosing classes"), as it knows where its config is, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
+Whether there's an SSH server to run is for `SshServer` to know, as `Ssh` is called now, since it knows where its config is. What it takes to stop the host server is for `HostServer` to know, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So it says only what happens:
 
 ```ts
-const ssh = Ssh.start(DATA, ServerLog.write);
+const sshServer = new SshServer(DATA, ServerLog.write);
+sshServer.start();
 StopSignals.onStop(async (signal) => {
   ServerLog.write(`${signal}: ending every process`);
-  ssh?.stop();
-  server.close();
-  await processes.shutdown();
+  sshServer.stop();
+  await server.stop();
 });
 ```
 
 - To tell what from how, ask of each line whether the code that calls the method would see any difference if it were done another way. If it wouldn't, the line is how, and goes behind a name.
-- A method either says what happens, step by step, or does one step itself, with what that step takes, as `Ssh.start()` looks for the config. Not both: a `run()` that calls `Server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
-- Name a class for what it is and its public methods for what they do for the caller, such as `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.acceptsConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
+- A method either says what happens, step by step, or does one step itself, with what that step takes, as `SshServer.start()` looks for its config. Not both: a `handle()` that calls `server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
+- Name a class for what it is and its public methods for what they do for the caller, such as `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `sshServer.acceptsConnections()`, not `sshServer.isListening(PORT, 20000)`.
 - A class is for one thing too (see "One responsibility"): its public methods are what it's for, and a job of its own inside it, such as finding where each line of a file ends, goes in a class of its own. "Counters" is this rule for a counter.
 - A component is for what it draws and what each event on it does. How it keeps a list at its end, measures an element or times something goes in a class with a hook, as how the conversation scrolls goes in `ConversationScroll.useConversationScroll()`.
-- Don't wrap what already says what it does: `server.close()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
+- Don't wrap what already says what it does: `server.stop()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
 - Saying what code is for changes how it reads, not what it does: keep its behaviour, its messages and its timing as they were, and let the tests show it.
 
 ## Counters
@@ -432,14 +433,14 @@ The type checks run strict, and take no JavaScript (`allowJs` is off), so write 
   - Where a missing value has work of its own, such as a label or what to draw, it's a class of the set, as `NoPriority` is of `TaskPriority`, rather than a missing value that each caller checks.
 - A union that a library's own types already have, such as what a DOM API returns, is used as it is, and narrowed where it's read, and a type TypeScript works out by itself, such as what `find` returns, isn't written out.
 - As the user asked, never write a type that takes fields away from another type or picks some of them: no `Omit`, `Pick`, `Exclude`, `Extract` or `NonNullable`, and no `Record`. Where one type has fewer fields than another, write a hierarchy: the smaller as an interface of its own, or a class where it has code, and the larger extending it with the fields it adds. A task as Claude writes it with `create_task` is `ClaudeTaskDraft`, with a name, a description and a project, and `TaskDraft`, the one you write on the New task page, extends it with `images`, rather than `Omit<TaskDraft, 'images'>`. Where code needs only some of a type's fields, as a method that reads only a task's name and description does, write an interface with those fields, have the type extend it, and have the code ask for that interface. Where a type stands for one kind among several, as `Extract<RunEvent, { type: 'run' }>` did, that kind gets an interface of its own, named for it, and the code uses its name. A table of a value for each kind, which `Record<Kind, string>` typed, is a field of each kind's class where the kinds are a fixed set of values, and otherwise an interface with a field for each kind; a map from keys known only as the code runs, which `Record<string, string>` typed, is a `Map`, or, where it's data from JSON or for it, an interface with an index signature (`[name: string]: string`), named for what it holds. A library's own types that use them, such as React's, are used as they are, but where our code would take some of a library type's fields away, as `Omit<ComponentProps<'button'>, 'className'>` did, write an interface with the fields it takes instead.
-- As the user asked, a parameter is never typed `| undefined`, as in `cwd: string | undefined`: it makes every caller pass `undefined` by hand, and hides which parameters a caller can leave out. Mark a parameter that may be left out as optional instead (`cwd?: string`), and move it after the required ones, since TypeScript requires them first, as in `startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient)`. When a caller would then have to pass `undefined` by hand to reach a later parameter, as one that has no pairing but has an event store would, the method takes an options object instead: an interface for its parameters, in a file of its own, with an optional field for each one it can do without, as `ConnectionOptions` is in `app/host/src/server/connection/`. That goes for constructors, a callback's type (`(account?: string) => void`), and an interface's methods too. The one exception is a setter, which TypeScript doesn't allow to be optional.
+- As the user asked, a parameter is never typed `| undefined`, as in `cwd: string | undefined`: it makes every caller pass `undefined` by hand, and hides which parameters a caller can leave out. Mark a parameter that may be left out as optional instead (`cwd?: string`), and move it after the required ones, since TypeScript requires them first, as in `startForLookup(purpose: string, skillsFolder: string, cwd?: string, host?: HostClient)`. When a caller would then have to pass `undefined` by hand to reach a later parameter, as one that has no pairing but has an event store would, the method takes an options object instead: an interface for its parameters, in a file of its own, with an optional field for each one it can do without, as `ConnectionOptions` is in `app/host/src/host-server/connection/`. That goes for constructors, a callback's type (`(account?: string) => void`), and an interface's methods too. The one exception is a setter, which TypeScript doesn't allow to be optional.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Choosing names
 
 As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it. Where the thing has an established technical term, such as a host or a task's ID, the name uses it: the `user_facing_language` skill (`.claude/skills/user_facing_language/SKILL.md`) has the terms.
 
-`RecordingListener`, in `app/host/src/processes/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
+`RecordingListener`, in `app/host/src/test-helpers/recordingListener.ts`, shows what goes wrong otherwise, as it was once `Follower`. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. `Follower` said none of that. It came from the host server's own word for what a listener does with a process, "follow", and to anyone who hadn't read that code, a follower is someone who follows an account on social media.
 
 - Write a name for where it's read, by someone who hasn't opened its file: `new Follower()` in a test said nothing of what the thing was to that test. Name a thing for what it is and what it does, not for how it relates to something else, and a class with a noun for the thing it is, never for a protocol or an activity (see "Choosing classes").
 - Work a name out in three steps, which Feitelson's studies of how developers choose names found lead to better names: list what a reader needs to know about the thing, such as what kind of thing it is, what it does that others of its kind don't, and whether it's only for tests; choose the established term for each, or the plainest word where it has none; and put the words together, with the kind of thing last, as in `RecordingListener`.
@@ -455,7 +456,7 @@ Files are named as is usual in React projects, and folders, as the user asked, a
 
 - A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, a class's folder the class's, such as `event-log/` for `EventLog` (see "A class's folder"), and a folder of several things is named for them, such as `common/`.
 - A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `app/ui/src/components/ui/CLAUDE.md`).
-- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `app/ui/CLAUDE.md`), or in a class's folder inside one, not beside the component.
+- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `scrollPosition.ts` for `ScrollPosition`, whose hook is `ScrollPosition.useScrollPosition` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `app/ui/CLAUDE.md`), or in a class's folder inside one, not beside the component.
 - In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
 - To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
 
@@ -477,7 +478,7 @@ As the user asked, every test has three sections and one assertion, so each read
 
 - When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
 - Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
-- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with its reference screenshot: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with its reference screenshot: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.untilEnded()`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
 - When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
 
   ```ts

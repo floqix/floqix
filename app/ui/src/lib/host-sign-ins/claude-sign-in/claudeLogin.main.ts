@@ -8,7 +8,7 @@
 // has given it, writes claude the code (giveCode) or takes it the callback (visit), and
 // says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
 // SignInPage).
-import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
+import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 
@@ -39,7 +39,7 @@ export class ClaudeLogin {
     this.claude.on('stdout', (text) => this.readPrinted(text));
     this.claude.on('stderr', (text) => this.readError(text));
     // Where Claude Code isn't installed, there's nothing to say of the sign-in: claude, asked
-    // next whether it's signed in, turns out not to be there (see AuthStatus).
+    // next whether it's signed in, turns out not to be there (see SavedSignIn).
     this.claude.on('error', (error: NodeJS.ErrnoException) => this.result.resolve(error.code === 'ENOENT' ? {} : { problem: error.message }));
     this.claude.on('close', (code) => this.result.resolve(code === 0 ? {} : { problem: this.lastError || "Claude's sign-in there ended before it had finished." }));
   }

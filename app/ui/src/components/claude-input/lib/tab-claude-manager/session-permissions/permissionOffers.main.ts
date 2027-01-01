@@ -93,8 +93,8 @@ export class PermissionOffers {
   // this session" or "Always allow Bash(npm test:*) in this project"; undefined for one
   // this app doesn't know, or one that doesn't allow more. Never a switch to Bypass
   // Permissions, which only the permission mode picker makes, though the chat's claude can
-  // switch to it (see ClaudeStart.args, in
-  // lib/tab-claude-manager/claude-start/claudeStart.main.ts).
+  // switch to it (see ClaudeStarter.args, in
+  // lib/tab-claude-manager/claude-starter/claudeStarter.main.ts).
   private static updateLabel(update: PermissionUpdate) {
     const scope = PermissionOffers.scopeOf(update.destination);
     if (!scope) return undefined;

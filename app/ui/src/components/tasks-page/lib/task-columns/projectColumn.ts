@@ -1,5 +1,5 @@
 import type { Project, Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskFields } from '../../../../lib/task-fields/taskFields.ts';
 import { TaskColumn } from '../taskColumn.ts';
 import { TaskRows } from '../taskRows.ts';
 

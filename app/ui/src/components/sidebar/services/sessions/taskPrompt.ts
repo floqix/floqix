@@ -1,5 +1,5 @@
 import type { Task } from '../../../../lib/bridge.ts';
-import { TaskFields } from '../../../../lib/taskFields.ts';
+import { TaskFields } from '../../../../lib/task-fields/taskFields.ts';
 import type { PromptedSession } from './interfaces/PromptedSession.ts';
 
 // The message that asks Claude to pick up a task, which its session's chat sends, and

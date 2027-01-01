@@ -1,9 +1,9 @@
 // host-server run <program>: runs a program, with its arguments, in this one's place, with
 // the environment a terminal of the user's has.
 import { spawn } from 'node:child_process';
-import { ServerLog } from '../../serverLog.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
-import { LoginEnvironment } from '../../startup/ssh-host/loginEnvironment.ts';
+import { SshHost } from '../../host/ssh-host/sshHost.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { CommandOutput } from '../commandOutput.ts';
@@ -16,7 +16,7 @@ export class RunCommandHandler extends CommandHandler {
 
   async handle(given: CommandInput) {
     const input = new RunCommandInput(given);
-    if (ServerSettings.LOGIN) await LoginEnvironment.enter();
+    if (ServerSettings.LOGIN) await SshHost.enterLoginEnvironment();
     return RunCommandHandler.run(input.program, input.programArgs);
   }
 

@@ -22,7 +22,7 @@ export class ContainerHostServer extends InstalledHostServer {
   }
 
   async upgrade() {
-    await this.host.root(`docker exec --user root floqix ${InstalledHostServer.newer('/opt/host-server/src/protocol.ts')} && docker restart floqix`);
+    await this.host.root(`docker exec --user root floqix ${InstalledHostServer.newer('/opt/host-server/src/protocol/protocol.ts')} && docker restart floqix`);
   }
 
   async giveFreePorts(first: number, count: number) {

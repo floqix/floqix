@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { AppUpdates } from '@/lib/app-updates/appUpdates';
 import type { AppRelease } from '@/lib/bridge';
-import { DismissedUpdate } from '@/lib/dismissedUpdate';
 import { VersionNumbers } from '@/lib/versionNumbers';
 import { GoBackDialog } from './components/GoBackDialog';
 import { ReleaseNotesDialog } from './components/ReleaseNotesDialog';
@@ -15,7 +15,7 @@ import { VersionRow } from './components/VersionRow';
 // one older than the one running has Go back, which asks first (GoBackDialog), then
 // installs it in place of the one running where this copy can, or opens its release on
 // GitHub to download the installer there, and has the banner stay closed for the version
-// you left until a newer one is out (DismissedUpdate). Each one newer has Update, as the
+// you left until a newer one is out (AppUpdates.dismiss). Each one newer has Update, as the
 // card's Update does (UpdateButton). The row of the version on its way to being installed
 // (installing), if any, says how far that has come in Go back's place, as the card's
 // Update does. Under the list, a link to every release on GitHub.
@@ -31,7 +31,8 @@ interface RecentVersionsProps {
 }
 
 export function RecentVersions({ releases, running, installing }: RecentVersionsProps) {
-  const [skipped, setSkipped] = useState(DismissedUpdate.version);
+  const updates = AppUpdates.useAppUpdates();
+  const skipped = updates.dismissedVersion();
   const [picked, setPicked] = useState<AppRelease>();
   // The dialog open over the list, if any: what's in a release (notesOpen), or the question
   // before going back to one (goBackOpen).
@@ -62,8 +63,7 @@ export function RecentVersions({ releases, running, installing }: RecentVersions
   }
 
   function skipRunning() {
-    DismissedUpdate.remember(running);
-    setSkipped(DismissedUpdate.version());
+    updates.dismiss(running);
   }
 
   return (

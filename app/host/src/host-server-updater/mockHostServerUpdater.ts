@@ -1,0 +1,34 @@
+// A mock of what updates the host server for the tests, which downloads and installs nothing:
+// each install comes to what the test has it come to, once the test lets it.
+import { HostServerUpdater } from './hostServerUpdater.ts';
+
+export class MockHostServerUpdater extends HostServerUpdater {
+  // Why an install from now on fails, if it does.
+  failure?: Error;
+  // What an install that starts from now on waits for before it's done, for a test of what comes
+  // while it's under way.
+  finish: Promise<void> = Promise.resolve();
+  // How many installs have started, and how many times it has been told to restart the server.
+  installs = 0;
+  restarts = 0;
+
+  private readonly version: string;
+
+  // For which version is the latest.
+  constructor(version: string) {
+    super();
+    this.version = version;
+  }
+
+  protected async installLatest() {
+    const { failure, finish } = this;
+    this.installs += 1;
+    await finish;
+    if (failure) throw failure;
+    return this.version;
+  }
+
+  restart() {
+    this.restarts += 1;
+  }
+}

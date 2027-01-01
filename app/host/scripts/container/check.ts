@@ -21,18 +21,18 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pairing } from '../../src/pairing.ts';
-import { Protocol } from '../../src/protocol.ts';
-import type { ProcessEvent } from '../../src/interfaces/ProcessEvent.ts';
-import { Testing } from '../../src/testing.ts';
+import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
+import { Protocol } from '../../src/protocol/protocol.ts';
+import type { ProcessEvent } from '../../src/protocol/interfaces/ProcessEvent.ts';
+import { Wait } from '../../src/test-helpers/wait.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
-import { CheckArchive } from '../checkArchive.ts';
-import { CheckResources } from '../checkResources.ts';
-import { CheckStep } from '../checkStep.ts';
-import { DockerCli } from '../dockerCli.ts';
+import { CheckArchive } from '../lib/checkArchive.ts';
+import { CheckResources } from '../lib/checkResources.ts';
+import { CheckStep } from '../lib/checkStep.ts';
+import { DockerCli } from '../lib/dockerCli.ts';
 import { ProcessOutput } from './process-output/processOutput.ts';
-import { SetupCommand } from './setupCommand.ts';
-import { SshClient } from '../sshClient.ts';
+import { SetupCommand } from './setup-command/setupCommand.ts';
+import { SshClient } from '../lib/sshClient.ts';
 
 // The folder the image builds from, app/host/, which scripts/ is in, and its Dockerfile there.
 const HOST_FOLDER = fileURLToPath(new URL('../..', import.meta.url));
@@ -103,7 +103,7 @@ async function main() {
     assert.equal(DockerCli.run(['exec', NAME, 'sh', '-c', 'command -v claude || echo none']).trim(), 'none');
     const app = await container.connect();
     await app.request('start', { process: 'missing', args: ['--version'] });
-    await app.until(Testing.ended, 10000);
+    await app.untilEnded(10000);
     const [error] = app.events;
     assert.ok(error !== undefined && Protocol.isError(error) && error.code === 'ENOENT', JSON.stringify(app.events));
     await app.request('forget', { process: 'missing' });
@@ -113,8 +113,8 @@ async function main() {
   await CheckStep.run('installs Claude Code with Anthropic’s installer when the app asks', async () => {
     const app = await container.connect();
     await app.request('install', { process: 'installing' });
-    await app.until(Testing.ended, 300000);
-    const exit = Testing.exitOf(app.events);
+    await app.untilEnded(300000);
+    const exit = app.exitEvent();
     assert.ok(exit?.type === 'exit' && exit.code === 0, `${ProcessOutput.stdoutOf(app.events)}${ProcessOutput.stderrOf(app.events)}`);
     await app.request('forget', { process: 'installing' });
     await app.close();
@@ -151,9 +151,9 @@ async function main() {
     const app = await container.connect();
     assert.deepEqual(await app.request('start', { process: 'once', args: ['-p', 'hi'], cwd: '/workspace' }), { seq: 0, input: 0, running: true });
     await app.request('end', { process: 'once', input: 1 });
-    await app.until(Testing.ended, 60000);
+    await app.untilEnded(60000);
     assert.match(ProcessOutput.stdoutOf(app.events), /Not logged in/);
-    const exit = Testing.exitOf(app.events);
+    const exit = app.exitEvent();
     assert.ok(exit?.type === 'exit' && exit.code === 1, JSON.stringify(exit));
     first = [...app.events];
     await app.close();
@@ -181,7 +181,7 @@ async function main() {
     await app.request('attach', { process: 'chat', after: 0 });
     await app.until((events) => ProcessOutput.messages(events).some((message) => message.type === 'result'), 60000);
     await app.request('end', { process: 'chat', input: 2 });
-    await app.until(Testing.ended, 60000);
+    await app.untilEnded(60000);
     const said = ProcessOutput.messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);
@@ -192,7 +192,7 @@ async function main() {
     const app = await container.connect();
     // The one of the step before, which answered one message and has ended.
     await app.request('attach', { process: 'chat', after: 0 });
-    await app.until(Testing.ended, 10000);
+    await app.untilEnded(10000);
     assert.deepEqual(ProcessOutput.states(app.events), ['running', 'idle']);
     await app.close();
   });
@@ -213,7 +213,7 @@ async function main() {
     await app.until((events) => ProcessOutput.commands(events).length > 0, 60000);
     assert.ok(ProcessOutput.commands(app.events).includes('check:hello'), ProcessOutput.commands(app.events).join(', '));
     await app.request('end', { process: 'plugin', input: 2 });
-    await app.until(Testing.ended, 60000);
+    await app.untilEnded(60000);
     await app.request('forget', { process: 'plugin' });
     assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^plugin\./m);
     await app.close();
@@ -234,7 +234,7 @@ async function main() {
     await app.request('removeFromFloqixFolder', { ...project, ids });
     assert.deepEqual(await app.request('floqixFolder', project), { skills: [], plugins: ['review@acme'], mcpServers: [] });
     await app.request('end', { process: 'copies', input: 3 });
-    await app.until(Testing.ended, 60000);
+    await app.untilEnded(60000);
     await app.request('forget', { process: 'copies' });
     assert.doesNotMatch(DockerCli.run(['exec', NAME, 'ls', '/var/lib/host-server']), /^copies\./m);
     await app.request('removeFromFloqixFolder', { ...project, ids });
@@ -257,7 +257,7 @@ async function main() {
     const response = await app.request('visit', { process: 'signing-in', url: callback.href });
     assert.equal(response.status, 400, JSON.stringify(response));
     await app.request('kill', { process: 'signing-in' });
-    await app.until(Testing.ended, 60000);
+    await app.untilEnded(60000);
     await app.request('forget', { process: 'signing-in' });
     await app.close();
   });
@@ -320,7 +320,7 @@ async function main() {
     assert.doesNotMatch(ran.printed, /claude@/);
     const paired = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
-    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey), user: 'claude' } });
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: PairingCode.proofOf(code, paired.nonce, hostKey), user: 'claude' } });
     const again = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });
@@ -372,7 +372,7 @@ async function main() {
   });
 
   await CheckStep.run('updates Claude Code as the container starts', async () => {
-    await Testing.waitFor(() => DockerCli.run(['logs', NAME]).includes('claude update:'), 120000);
+    await Wait.until(() => DockerCli.run(['logs', NAME]).includes('claude update:'), 120000);
     assert.match(DockerCli.run(['logs', NAME]), /Claude Code is up to date|Successfully updated/);
   });
 

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { PointerEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
-import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
+import { RollbackPoints } from '@/components/claude-input/lib/rollback-points/rollbackPoints';
 import type { ChatMessage, Host, PermissionRequest, RequestAnswer, SendResult, Step, WrittenStep } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { StepLabels } from './lib/step-labels/stepLabels';
@@ -52,7 +52,7 @@ const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-
 // missing while it isn't working on one, and steps the steps it has taken on it so far. cwd
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
-// Rollback.points) has a Roll back button, which asks for the rollback through
+// RollbackPoints.of) has a Roll back button, which asks for the rollback through
 // onRollback(index), with the turn's index in messages; it's disabled while Claude works.
 // One that says where the conversation can be forked at it (forkPoint) has a Fork
 // button, which asks for the fork through onFork(index) and shows what that resolves
@@ -128,7 +128,7 @@ export function MessageList({
   // the files as that answer left them.
   const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
   // The answers the conversation can be rolled back to before.
-  const rollbackable = useMemo(() => Rollback.points(messages), [messages]);
+  const rollbackable = useMemo(() => RollbackPoints.of(messages), [messages]);
   // The same functions from one render to the next, so a message's Turn isn't drawn
   // again only because the list was: renderText while the folder stays the same, and
   // what a turn's buttons call (see TurnHandlers).

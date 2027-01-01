@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Environment } from '../interfaces/Environment.ts';
+import type { Environment } from '../protocol/interfaces/Environment.ts';
 import { GitError } from './gitError.ts';
 
 export class Git {

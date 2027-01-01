@@ -4,7 +4,7 @@
 // release, with the releases before it from the last two weeks, or the two before it,
 // whichever are more. It needs nothing from Electron, so its test runs in Node.
 import type { AppRelease } from '../bridge.ts';
-import { ReleaseCheck } from './release-check/releaseCheck.main.ts';
+import { AppReleases } from './app-releases/appReleases.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
 
 export class RecentReleases {
@@ -28,7 +28,7 @@ export class RecentReleases {
   static pick(releases: unknown, latest: string, now: number): AppRelease[] {
     if (!Array.isArray(releases)) return [];
     const listed = releases
-      .map(ReleaseCheck.release)
+      .map(AppReleases.of)
       .filter((release) => release !== undefined)
       .filter((release) => !VersionNumbers.isNewer(release.version, latest) && !VersionNumbers.isNewer(RecentReleases.OLDEST, release.version))
       .toSorted((release, other) => VersionNumbers.newestFirst(release.version, other.version));

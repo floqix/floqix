@@ -8,14 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { finished } from 'node:stream';
-import { BusEventStore } from '../../busEventStore.ts';
-import { EventBus } from '../../event-bus/eventBus.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
-import { HostHealth } from '../../hostHealth.ts';
-import { MessageDispatcher } from '../../messageDispatcher.ts';
-import { Processes } from '../../processes/processes.ts';
-import { Connection } from '../../server/connection/connection.ts';
-import { ServerLog } from '../../serverLog.ts';
+import { HostServer } from '../../host-server/hostServer.ts';
+import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
@@ -29,18 +24,20 @@ export class StdioCommandHandler extends CommandHandler {
 
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
-    const busEvents = new BusEventStore(() => ServerSettings.DATA, ServerLog.write);
-    const eventBus = new EventBus(ServerLog.write, busEvents);
-    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, eventBus, log: ServerLog.write });
-    new MessageDispatcher(processes, eventBus);
-    // It leaves out the memory, which only Linux says enough of (see MemoryCheck).
-    const health = new HostHealth(new RealHealthChecks({ memory: false }), eventBus, ServerLog.write);
     // The app's own host server, so it has no version of its own to tell the app, and is updated
     // with the app rather than by itself.
-    new Connection(process.stdin, process.stdout, processes, ServerLog.write, { kind: ServerSettings.KIND, version: '', health, busEvents });
+    const server = new HostServer({
+      dataDir,
+      eventsDir: ServerSettings.DATA,
+      kind: ServerSettings.KIND,
+      browser: ServerSettings.BROWSER,
+      // They leave out the memory, which only Linux says enough of (see MemoryCheck).
+      healthChecks: new RealHealthChecks({ memory: false }),
+      log: ServerLog.write,
+    });
+    server.serve(process.stdin, process.stdout);
     StopSignals.onStop(async () => {
-      await processes.shutdown();
-      busEvents.close();
+      await server.stop();
       fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10 });
     });
     for (const stream of [process.stdin, process.stdout]) finished(stream, () => StopSignals.stop());

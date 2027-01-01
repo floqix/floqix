@@ -2,7 +2,7 @@
 // project's copy of a skill, a plugin or an MCP server is the same as yours (see
 // FloqixFolder.copies): two that hold the same have the same hash, whatever machine they're on.
 import crypto from 'node:crypto';
-import type { CopiedFile } from '../interfaces/CopiedFile.ts';
+import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 
 export class CopyHash {
   // The hash of a skill's or a plugin's files: of each one's path and what it holds, in whatever

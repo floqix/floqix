@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Folder } from './folder.ts';
-import { Testing } from '../testing.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 
 // A folder to delete (place), with a file in it and one in a folder in it, and a folder beside it
 // that has a file too (elsewhere), for a link in place to lead to.
 function twoFolders() {
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const place = path.join(root, 'place');
   const elsewhere = path.join(root, 'elsewhere');
   fs.mkdirSync(path.join(place, 'inner'), { recursive: true });

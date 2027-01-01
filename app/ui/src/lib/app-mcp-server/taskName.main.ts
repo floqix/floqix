@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the name that Claude gives a task, as it creates one or changes one (see
 // CreateTaskTool and UpdateTaskTool).
-import { TaskFields } from '../taskFields.ts';
+import { TaskFields } from '../task-fields/taskFields.ts';
 
 export class TaskName {
   // The argument that gives it, name, as each tool's inputSchema has it.

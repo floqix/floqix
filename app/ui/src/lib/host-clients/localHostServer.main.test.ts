@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../../../host/src/testing.ts';
+import { TempFolder } from '../../../../host/src/test-helpers/tempFolder.ts';
+import { Wait } from '../../../../host/src/test-helpers/wait.ts';
 import { HostClaudeCli } from './host-client/host-claude-cli/hostClaudeCli.main.ts';
 import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from './host-client/hostProcessNames.main.ts';
+import { HostProcessNames } from './hostProcessNames.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 
@@ -24,7 +25,7 @@ const CLAUDE = { program: process.execPath, env: { ...ENV, FLOWER: 'poppy' } };
 // A claude that a chat works with through a host server of its own, once it has started, and
 // what it prints. Both end when the test does.
 async function chatClaude(t: TestContext) {
-  const folder = Testing.tempFolder();
+  const folder = TempFolder.make();
   const servers: LocalHostServer[] = [];
   const open = async () => {
     const server = await LocalHostServer.start(path.join(HOST, 'main.ts'), path.join(folder, 'host-server'));
@@ -41,7 +42,7 @@ async function chatClaude(t: TestContext) {
   const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), [MOCK_CLAUDE], folder, { claude: CLAUDE });
   const printed: string[] = [];
   claude.on('stdout', (text) => printed.push(text));
-  await Testing.waitFor(() => printed.length > 0 && claude.pid() !== undefined);
+  await Wait.until(() => printed.length > 0 && claude.pid() !== undefined);
   return { claude, printed, servers };
 }
 
@@ -51,7 +52,7 @@ test('a claude on the local machine runs in the environment the app gives', asyn
 
   // When
   claude.write('env FLOWER\n');
-  await Testing.waitFor(() => printed.join('').includes('"env"'));
+  await Wait.until(() => printed.join('').includes('"env"'));
 
   // Then
   assert.match(printed.join(''), /\{"env":"poppy"\}/);

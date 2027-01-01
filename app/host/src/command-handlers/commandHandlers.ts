@@ -1,6 +1,6 @@
 // The commands host-server has, each carried out by a handler of its own, in a folder with its
 // input and output.
-import { ServerLog } from '../serverLog.ts';
+import { ServerLog } from '../server-log/serverLog.ts';
 import { AuthorizeCommandHandler } from './authorize/authorizeCommandHandler.ts';
 import type { CommandHandler } from './commandHandler.ts';
 import type { CommandInput } from './commandInput.ts';

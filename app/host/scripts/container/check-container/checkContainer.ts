@@ -1,10 +1,10 @@
 // The container that the image's check (check.ts, in the folder above) starts from the image it
 // built, with its volumes, each named after the run.
 import assert from 'node:assert/strict';
-import { Protocol } from '../../../src/protocol.ts';
-import { Testing } from '../../../src/testing.ts';
-import { CheckResources } from '../../checkResources.ts';
-import { DockerCli } from '../../dockerCli.ts';
+import { Protocol } from '../../../src/protocol/protocol.ts';
+import { Wait } from '../../../src/test-helpers/wait.ts';
+import { CheckResources } from '../../lib/checkResources.ts';
+import { DockerCli } from '../../lib/dockerCli.ts';
 import { ContainerConnection } from './containerConnection.ts';
 
 export class CheckContainer {
@@ -43,7 +43,7 @@ export class CheckContainer {
 
   // Waits until its host server has started times times since the container was created.
   async serverStarted(times: number) {
-    await Testing.waitFor(() => DockerCli.run(['logs', this.name]).split('listening at /tmp/host-server.sock').length > times, 30000);
+    await Wait.until(() => DockerCli.run(['logs', this.name]).split('listening at /tmp/host-server.sock').length > times, 30000);
   }
 
   // Its ID, which it keeps for as long as it isn't recreated.

@@ -1,8 +1,8 @@
 import { Refresh, Spinner } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import { CopyStates } from '@/components/skills-page/lib/copy-state/copyStates';
-import type { ProjectCopy } from '@/components/skills-page/lib/ProjectCopy';
-import { SyncWords } from '@/components/skills-page/lib/syncWords';
+import { CopyStates } from '@/lib/copy-state/copyStates';
+import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
+import { SyncWords } from '@/lib/syncWords';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
 // The button that copies yours again to every project that needs it (due, onResync), such as "Resync

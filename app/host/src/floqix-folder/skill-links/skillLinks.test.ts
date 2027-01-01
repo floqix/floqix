@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../testing.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { SkillLinks } from './skillLinks.ts';
 
 test('a project has its links at the same path each time, as Claude goes on using it in a conversation', () => {
   // Given
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const before = new SkillLinks(root, 'this-app').of(1);
 
   // When
@@ -19,7 +19,7 @@ test('a project has its links at the same path each time, as Claude goes on usin
 
 test("each project in a folder has links of its own, and so has another app's by the same ID", () => {
   // Given
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const [thisApp, anotherApp] = ['this-app', 'another-app'].map((app) => new SkillLinks(root, app));
 
   // When
@@ -31,7 +31,7 @@ test("each project in a folder has links of its own, and so has another app's by
 
 test('the links are in the folder, whatever the app gives as its ID', () => {
   // Given
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const links = new SkillLinks(root, '../../elsewhere');
 
   // When
@@ -43,7 +43,7 @@ test('the links are in the folder, whatever the app gives as its ID', () => {
 
 test('a copy that is removed loses its link in every project', () => {
   // Given
-  const root = Testing.tempFolder();
+  const root = TempFolder.make();
   const copy = path.join(root, 'skills', 'deploy');
   fs.mkdirSync(copy, { recursive: true });
   const links = new SkillLinks(root, 'this-app');

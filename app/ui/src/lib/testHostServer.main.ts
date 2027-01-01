@@ -6,20 +6,16 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
-import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BusEventStore } from '../../../host/src/busEventStore.ts';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
-import { EventBus } from '../../../host/src/event-bus/eventBus.ts';
-import type { HostServerUpdate } from '../../../host/src/host-server-update/hostServerUpdate.ts';
-import { MessageDispatcher } from '../../../host/src/messageDispatcher.ts';
-import { Pairing } from '../../../host/src/pairing.ts';
-import { Processes } from '../../../host/src/processes/processes.ts';
-import { Server } from '../../../host/src/server/server.ts';
-import { SshKeys } from '../../../host/src/sshKeys.ts';
-import { Testing } from '../../../host/src/testing.ts';
+import { HostServer } from '../../../host/src/host-server/hostServer.ts';
+import type { HostServerUpdater } from '../../../host/src/host-server-updater/hostServerUpdater.ts';
+import { PairingCodes } from '../../../host/src/pairing-codes/pairingCodes.ts';
+import { TestHostKey } from '../../../host/src/ssh-server/testHostKey.ts';
+import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
+import { TempFolder } from '../../../host/src/test-helpers/tempFolder.ts';
 
 export class TestHostServer {
   // The host-server command, whose connect joins a connection to the server.
@@ -27,45 +23,44 @@ export class TestHostServer {
 
   // The host key of the server's SSH server, which its proof of a pairing code is tied to. It
   // runs none here.
-  static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
+  static readonly HOST_KEY = TestHostKey.TEXT;
 
-  // The server's processes, which a test can start and list as the server does, and its event
-  // bus, which a test can subscribe to and publish on, with the store of what it has received.
-  readonly processes: Processes;
-  readonly eventBus: EventBus;
-  private readonly busEvents: BusEventStore;
   // A folder of the test's own, which claude can start in.
   readonly folder: string;
   // The pairing codes kept for apps, as the command that sets a host up leaves them.
-  readonly pairing: Pairing;
+  readonly pairing: PairingCodes;
   private readonly socketPath: string;
-  private readonly server: net.Server;
+  private readonly server: HostServer;
   // The connect commands started, for the test to drop their connections.
   private readonly commands: ChildProcessWithoutNullStreams[] = [];
 
-  private constructor(folder: string, processes: Processes, eventBus: EventBus, busEvents: BusEventStore, pairing: Pairing, socketPath: string, server: net.Server) {
+  private constructor(folder: string, pairing: PairingCodes, socketPath: string, server: HostServer) {
     this.folder = folder;
-    this.processes = processes;
-    this.eventBus = eventBus;
-    this.busEvents = busEvents;
     this.pairing = pairing;
     this.socketPath = socketPath;
     this.server = server;
   }
 
   // A host server, listening, which installs Claude Code with claudeInstaller, and updates
-  // itself with update, if it does.
-  static async start(claudeInstaller = new MockClaudeInstaller(), update?: HostServerUpdate) {
-    const folder = Testing.tempFolder();
+  // itself with updater, if it does.
+  static async start(claudeInstaller = new MockClaudeInstaller(), updater?: HostServerUpdater) {
+    const folder = TempFolder.make();
     const dataDir = path.join(folder, 'data');
-    const busEvents = new BusEventStore(() => dataDir);
-    const eventBus = new EventBus(undefined, busEvents);
-    const processes = new Processes({ dataDir, claude: new MockClaudeCli(), claudeInstaller, eventBus });
-    new MessageDispatcher(processes, eventBus);
     const pairing = TestHostServer.pairingIn(dataDir);
-    const socketPath = Testing.socketPath();
-    const server = await Server.listen(socketPath, processes, undefined, pairing, undefined, undefined, undefined, update, busEvents);
-    return new TestHostServer(folder, processes, eventBus, busEvents, pairing, socketPath, server);
+    const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, pairingCodes: pairing, updater });
+    const socketPath = TestSocket.newPath();
+    await server.listen(socketPath);
+    return new TestHostServer(folder, pairing, socketPath, server);
+  }
+
+  // The server's processes, which a test can start and list as the server does.
+  get processes() {
+    return this.server.processes;
+  }
+
+  // The server's event bus, which a test can subscribe to and publish on.
+  get eventBus() {
+    return this.server.eventBus;
   }
 
   // host-server connect, started, joined to the server: what docker exec or ssh runs on a
@@ -90,18 +85,14 @@ export class TestHostServer {
   // The pairing codes kept in the server's data (dataDir), beside HOST_KEY, as setup leaves
   // both there.
   private static pairingIn(dataDir: string) {
-    const hostKeyFile = SshKeys.hostKeyFile(dataDir);
-    fs.mkdirSync(path.dirname(hostKeyFile), { recursive: true });
-    fs.writeFileSync(`${hostKeyFile}.pub`, `${TestHostServer.HOST_KEY} floqix-host\n`);
-    return new Pairing(dataDir);
+    TestHostKey.writeTo(dataDir);
+    return new PairingCodes(dataDir);
   }
 
   // Stops the server, its processes and its connect commands, and deletes its folder.
   async stop() {
     await this.dropConnections();
-    this.server.close();
-    await this.processes.shutdown(1000);
-    this.busEvents.close();
+    await this.server.stop(1000);
     fs.rmSync(this.folder, { recursive: true, force: true, maxRetries: 10 });
   }
 }
