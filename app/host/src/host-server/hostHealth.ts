@@ -8,7 +8,7 @@
 // has just gone wrong or been put right, counts by itself. A round that passes always counts.
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
-import type { HealthChecks } from '../health-checks/healthChecks.ts';
+import type { HealthChecks } from './health-checks/healthChecks.ts';
 import type { ClaudeProgram } from '../protocol/interfaces/ClaudeProgram.ts';
 import type { HealthCheckResult } from '../protocol/interfaces/HealthCheckResult.ts';
 

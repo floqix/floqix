@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TempFolder } from '../../test-helpers/tempFolder.ts';
+import { TempFolder } from '../../../test-helpers/tempFolder.ts';
 import { DiskCheck } from './diskCheck.ts';
 
 const GB = 2 ** 30;

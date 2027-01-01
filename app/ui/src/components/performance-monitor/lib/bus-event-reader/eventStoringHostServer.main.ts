@@ -6,7 +6,7 @@ import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
 import { MockClaudeCli } from '../../../../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
-import { MockHealthChecks } from '../../../../../../host/src/health-checks/mockHealthChecks.ts';
+import { MockHealthChecks } from '../../../../../../host/src/host-server/health-checks/mockHealthChecks.ts';
 import { HostServer } from '../../../../../../host/src/host-server/hostServer.ts';
 
 export class EventStoringHostServer {

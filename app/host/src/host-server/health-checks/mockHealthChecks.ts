@@ -1,7 +1,7 @@
 // A mock of the health checks for the tests, which tries nothing: each time it's run, it finds
 // what the test has it find, once the test lets it.
-import type { ClaudeProgram } from '../protocol/interfaces/ClaudeProgram.ts';
-import type { HealthCheckResult } from '../protocol/interfaces/HealthCheckResult.ts';
+import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
+import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
 import { HealthChecks } from './healthChecks.ts';
 
 export class MockHealthChecks extends HealthChecks {

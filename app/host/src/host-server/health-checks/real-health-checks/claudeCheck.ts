@@ -2,9 +2,9 @@
 // message: it's installed, it says it's signed in, and this host can connect to the server it
 // uses. It can't tell whether that server accepts the sign-in: a chat finds that out, and so
 // does the app, as it asks a claude here (see "Signing Claude in" in app/host/CLAUDE.md).
-import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
-import type { ApiCheckResult } from '../../protocol/interfaces/ApiCheckResult.ts';
-import type { HealthCheckResult } from '../../protocol/interfaces/HealthCheckResult.ts';
+import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
+import type { ApiCheckResult } from '../../../protocol/interfaces/ApiCheckResult.ts';
+import type { HealthCheckResult } from '../../../protocol/interfaces/HealthCheckResult.ts';
 import { ApiEndpoint } from './apiEndpoint.ts';
 import type { AuthStatus } from './authStatus.ts';
 import { HealthCheck } from './healthCheck.ts';

@@ -12,7 +12,7 @@ import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
-import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
+import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { MockHostServerUpdater } from '../host-server-updater/mockHostServerUpdater.ts';
 import type { Response } from '../protocol/interfaces/Response.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';

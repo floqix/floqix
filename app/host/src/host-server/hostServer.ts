@@ -7,7 +7,7 @@ import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import { ClaudeCliProvider } from '../claude-cli/claudeCliProvider.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
-import { HealthChecksProvider } from '../health-checks/healthChecksProvider.ts';
+import { HealthChecksProvider } from './health-checks/healthChecksProvider.ts';
 import { HostServerUpdaterProvider } from '../host-server-updater/hostServerUpdaterProvider.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import { Connection } from './connection/connection.ts';

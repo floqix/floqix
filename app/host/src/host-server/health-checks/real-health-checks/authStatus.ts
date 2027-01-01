@@ -4,10 +4,10 @@
 // renews a sign-in can lose it, and it never runs twice at once: whoever asks while it runs
 // gets what that one says.
 import os from 'node:os';
-import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
-import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
-import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
-import { ServerEnvironment } from '../../server-environment/serverEnvironment.ts';
+import type { ClaudeCli } from '../../../claude-cli/claudeCli.ts';
+import { ClaudeCliProvider } from '../../../claude-cli/claudeCliProvider.ts';
+import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
+import { ServerEnvironment } from '../../../server-environment/serverEnvironment.ts';
 import { ProgramOutput } from './programOutput.ts';
 
 export class AuthStatus {
