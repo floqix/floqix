@@ -176,6 +176,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - [`app/ui/`](app/ui/): the desktop app, in Electron, React and TypeScript.
 - [`app/host/`](app/host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine. Where a container and an SSH host differ, as in [`packaging/`](app/host/packaging/), each has a folder of its own, `container/` or `ssh-host/`.
+- [`app/doc/`](app/doc/): where the documentation will go. It isn't written yet.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), and its [release notes](https://floqix.com/releases/), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.

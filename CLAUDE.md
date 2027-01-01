@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Folders
 
-- `app/` holds Floqix itself, in two folders that have to stay side by side, as the app runs the host server's code from the folder beside its own:
+- `app/` holds Floqix itself, in `app/ui/` and `app/host/`, which have to stay side by side, as the app runs the host server's code from the folder beside its own, and its documentation, in `app/doc/`:
   - `app/ui/` holds the app, Floqix's desktop app, with its notes in `app/ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
   - `app/host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `app/host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
+  - `app/doc/` is where the documentation will go. It isn't written yet.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
