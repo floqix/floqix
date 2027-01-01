@@ -10,8 +10,8 @@ export interface ConnectionOptions {
   kind: string;
   // The server's version, or '' for one with none of its own, such as the app's own.
   version: string;
-  // The pairing codes the app's commands left, when there are any to prove.
-  pairingCodes?: PairingCodes;
+  // The pairing codes that the app's commands left.
+  pairingCodes: PairingCodes;
   // How the host is, which the server checks.
   health: HostHealth;
   // What updates the server, if it updates itself.

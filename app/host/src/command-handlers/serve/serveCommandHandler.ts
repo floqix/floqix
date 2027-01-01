@@ -6,7 +6,6 @@
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
 import { HostServer } from '../../host-server/hostServer.ts';
-import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
@@ -29,7 +28,6 @@ export class ServeCommandHandler extends CommandHandler {
       kind: KIND,
       version: VERSION,
       browser: BROWSER,
-      pairingCodes: new PairingCodes(DATA),
       restart: StopSignals.stop,
       log: ServerLog.write,
     });

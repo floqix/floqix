@@ -1119,11 +1119,10 @@ const NONCE = '00112233445566778899aabbccddeeff';
 // A connection to a server of the test t's own that keeps CODE for APP_KEY, as host-server
 // authorize leaves it, which has said hello, as the app does first.
 function greetedWithCode(t: TestContext) {
-  const data = TempFolder.make();
-  TestHostKey.writeTo(data);
-  const pairingCodes = new PairingCodes(data);
-  pairingCodes.offer(APP_KEY, CODE);
-  return greeted(t, { pairingCodes });
+  const dataDir = TempFolder.make();
+  TestHostKey.writeTo(dataDir);
+  new PairingCodes(dataDir).offer(APP_KEY, CODE);
+  return greeted(t, { dataDir });
 }
 
 test('proves the pairing code an app’s command left for its key', async (t) => {
@@ -1147,17 +1146,6 @@ test('proves a pairing code once', async (t) => {
 
   // Then
   assert.ok(rejected(again, /No pairing code is kept for this key/), JSON.stringify(again));
-});
-
-test('rejects pair on a server that keeps no pairing codes', async (t) => {
-  // Given
-  const app = await greeted(t);
-
-  // When
-  const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
-
-  // Then
-  assert.ok(rejected(response, /keeps no pairing codes/), JSON.stringify(response));
 });
 
 test('answers previewPage with the page in the file, as it holds it now', async (t) => {

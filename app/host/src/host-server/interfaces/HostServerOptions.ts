@@ -2,12 +2,12 @@ import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
 import type { HealthChecks } from '../../health-checks/healthChecks.ts';
 import type { HostServerUpdater } from '../../host-server-updater/hostServerUpdater.ts';
-import type { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 
 // What a host server runs on, and what it runs and keeps its records with (see HostServer).
 export interface HostServerOptions {
   // The folder that its records are kept in, made if it isn't there: each process's files, and
-  // the events that its event bus has received.
+  // the events that its event bus has received. The pairing codes that the app's commands left
+  // are there too.
   dataDir: string;
   // The folder for those events, when they're to outlast the rest of its records.
   eventsDir?: string;
@@ -20,8 +20,6 @@ export interface HostServerOptions {
   claude?: ClaudeCli;
   claudeInstaller?: ClaudeInstaller;
   browser?: string;
-  // The pairing codes that the app's commands left, when there are any to prove.
-  pairingCodes?: PairingCodes;
   // The checks of its host's health: what HealthChecksProvider gives, unless a test gives a mock.
   healthChecks?: HealthChecks;
   // Ends the program it runs in, which Docker or systemd then starts again. With this, it updates

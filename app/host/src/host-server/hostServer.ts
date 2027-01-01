@@ -9,6 +9,7 @@ import { ClaudeCliProvider } from '../claude-cli/claudeCliProvider.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { HealthChecksProvider } from '../health-checks/healthChecksProvider.ts';
 import { HostServerUpdaterProvider } from '../host-server-updater/hostServerUpdaterProvider.ts';
+import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import { Connection } from './connection/connection.ts';
 import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
 import { HostHealth } from './hostHealth.ts';
@@ -39,7 +40,6 @@ export class HostServer {
     claude = ClaudeCliProvider.get(),
     claudeInstaller,
     browser,
-    pairingCodes,
     healthChecks = HealthChecksProvider.get(kind, dataDir),
     log = () => {},
     restart,
@@ -52,7 +52,7 @@ export class HostServer {
     this.processes = new Processes({ dataDir, claude, claudeInstaller, browser, eventBus: this.eventBus, log });
     new MessageDispatcher(this.processes, this.eventBus);
     const health = new HostHealth(healthChecks, this.eventBus, log);
-    this.connectionOptions = { kind, version, pairingCodes, health, updater, busEvents: this.busEvents };
+    this.connectionOptions = { kind, version, pairingCodes: new PairingCodes(dataDir), health, updater, busEvents: this.busEvents };
   }
 
   // Listens at socketPath, a Unix socket's path (a named pipe's in the tests on Windows), and

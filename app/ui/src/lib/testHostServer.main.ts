@@ -49,7 +49,7 @@ export class TestHostServer {
     const folder = TempFolder.make();
     const dataDir = path.join(folder, 'data');
     const pairing = TestHostServer.pairingIn(dataDir);
-    const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, healthChecks: new MockHealthChecks(), pairingCodes: pairing, updater });
+    const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, healthChecks: new MockHealthChecks(), updater });
     const socketPath = TestSocket.newPath();
     await server.listen(socketPath);
     return new TestHostServer(folder, pairing, socketPath, server);
