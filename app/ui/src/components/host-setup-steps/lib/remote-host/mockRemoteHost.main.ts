@@ -1,17 +1,17 @@
 // Runs in the main process (see the top of main.ts): a mock of a remote host, in an app
 // started with --mock-hosts, which reaches none and runs no ssh (see MockHosts). The host is
 // reachable, whatever its address, and the command runs on it after a moment, or once
-// command-ran has happened, when a test holds that back (see MockEvents): the host server then
-// pairs. One set up since the app started still knows the app where it was, so there it takes
-// no command. An address that never answers, and a hostname that never resolves, do here what they
-// do outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what ends in
-// .invalid, which RFC 2606 keeps for this. Where setting a host up fails (see
+// command-ran has happened, when a test holds that back (see MockHostsFeeder): the host server
+// then pairs. One set up since the app started still knows the app where it was, so there it
+// takes no command. An address that never answers, and a hostname that never resolves, do here
+// what they do outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what
+// ends in .invalid, which RFC 2606 keeps for this. Where setting a host up fails (see
 // MockHosts.fails), its host server is from a newer version of the app. One whose hostname has
 // the name of one of the UNPAIRED in it, such as lab-port-in-use, never pairs, for that reason.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
-import { MockEvents } from '../../../../lib/mock-hosts/mockEvents.main.ts';
+import { MockHostsFeeder } from '../../../../lib/mock-hosts/mockHostsFeeder.main.ts';
 import { MockHosts } from '../../../../lib/mock-hosts/mockHosts.main.ts';
 import { OutsideEvents } from '../../../../lib/mock-hosts/outside-event/outsideEvents.main.ts';
 import { SetupProblems } from '../../../../lib/setupProblems.main.ts';
@@ -56,7 +56,7 @@ export class MockRemoteHost extends RemoteHost {
     if (this.request.address.endsWith('.invalid')) return new UnresolvedHostname();
     if (this.request.address.startsWith('192.0.2.')) return new NoAnswer();
     if (this.knownLine() !== undefined) return new OpenPort();
-    return MockEvents.hasHappened(OutsideEvents.COMMAND_RAN, this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
+    return MockHostsFeeder.hasHappened(OutsideEvents.COMMAND_RAN, this.began, MockRemoteHost.COMMAND_MS) ? new OpenPort() : new ClosedPort();
   }
 
   protected async reconnect(signal: AbortSignal): Promise<ConnectOutcome> {
