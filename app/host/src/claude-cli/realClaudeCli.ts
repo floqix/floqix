@@ -5,7 +5,7 @@ export class RealClaudeCli extends ClaudeCli {
   protected readonly program: string;
   protected readonly programArgs: string[] = [];
 
-  // The claude at program: the one on the PATH, unless another is given.
+  // The claude at program, or without it, the one on the PATH.
   constructor(program = 'claude') {
     super();
     this.program = program;

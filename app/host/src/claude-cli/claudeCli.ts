@@ -1,6 +1,7 @@
 // Claude Code's CLI, claude, as the host server starts it (see Processes): RealClaudeCli
 // starts the claude that's installed, and MockClaudeCli a mock of it, for the tests. Each
 // says only which program it is, so the server starts the mock just as it does claude.
+// ClaudeCliProvider says which of the two it gets.
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 
 export abstract class ClaudeCli {

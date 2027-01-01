@@ -1,6 +1,6 @@
 // The health checks, each tried on this host: the machine's (see MachineChecks) and claude's
 // (see ClaudeCheck), at the same time.
-import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
 import { HealthChecks } from '../healthChecks.ts';
 import { AuthStatus } from './authStatus.ts';
@@ -12,7 +12,7 @@ export class RealHealthChecks extends HealthChecks {
   private readonly machine: MachineChecks;
   private readonly authStatus: AuthStatus;
 
-  constructor({ dataDir, memory, claude = new RealClaudeCli() }: RealHealthChecksOptions) {
+  constructor({ dataDir, memory, claude = ClaudeCliProvider.get() }: RealHealthChecksOptions) {
     super();
     this.machine = new MachineChecks(memory, dataDir);
     this.authStatus = new AuthStatus(claude);

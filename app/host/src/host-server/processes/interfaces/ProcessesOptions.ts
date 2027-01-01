@@ -6,8 +6,8 @@ import type { EventBus } from '../../../event-bus/eventBus.ts';
 export interface ProcessesOptions {
   // The folder the processes' files are kept in, made if it isn't there.
   dataDir: string;
-  // The claude each process runs: the one that's installed, unless a test gives another,
-  // such as the mock.
+  // The claude each process runs: what ClaudeCliProvider gives, unless a test gives a mock of its
+  // own.
   claude?: ClaudeCli;
   // What installs Claude Code: Anthropic's own installer, unless a test gives another, such
   // as the mock.

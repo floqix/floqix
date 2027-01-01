@@ -7,7 +7,7 @@ export interface RealHealthChecksOptions {
   dataDir?: string;
   // Whether they check the memory too (see MemoryCheck).
   memory: boolean;
-  // The claude they check, unless the app gives one: the one that's installed, unless a test
-  // gives another, such as the mock.
+  // The claude they check, unless the app gives one: what ClaudeCliProvider gives, unless a test
+  // gives a mock of its own.
   claude?: ClaudeCli;
 }

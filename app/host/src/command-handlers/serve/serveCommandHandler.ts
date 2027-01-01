@@ -5,7 +5,7 @@
 // checks its host's health for the apps that ask, stores the events that its event bus receives,
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
-import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
 import { RealHostServerUpdater } from '../../host-server-updater/real-host-server-updater/realHostServerUpdater.ts';
@@ -41,7 +41,7 @@ export class ServeCommandHandler extends CommandHandler {
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const sshServer = new SshServer(DATA, ServerLog.write);
     sshServer.start();
-    if (UPDATE_CLAUDE) new RealClaudeCli().update(ServerLog.write);
+    if (UPDATE_CLAUDE) ClaudeCliProvider.get().update(ServerLog.write);
     StopSignals.onStop(async (signal) => {
       ServerLog.write(`${signal}: ending every process`);
       sshServer.stop();

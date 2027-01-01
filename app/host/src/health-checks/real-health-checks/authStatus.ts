@@ -5,7 +5,7 @@
 // gets what that one says.
 import os from 'node:os';
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
-import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeProgram } from '../../protocol/interfaces/ClaudeProgram.ts';
 import { ServerEnvironment } from '../../server-environment/serverEnvironment.ts';
 import { ProgramOutput } from './programOutput.ts';
@@ -40,7 +40,7 @@ export class AuthStatus {
   }
 
   private async ask(given?: ClaudeProgram) {
-    const claude = given ? new RealClaudeCli(given.program) : this.claude;
+    const claude = given ? ClaudeCliProvider.get(given.program) : this.claude;
     // It would send telemetry each time, and keep a file of what it couldn't send.
     const env = { ...(given?.env ?? ServerEnvironment.forPrograms()), DISABLE_TELEMETRY: '1' };
     const output = await ProgramOutput.of(claude.start(['auth', 'status', '--text'], os.homedir(), env));
