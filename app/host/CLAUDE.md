@@ -64,6 +64,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `serve/`: `host-server`, which serves.
   - `stdio/`: `host-server stdio`, which serves the one app that started it, over its input and output (see "On the local machine").
   - `stopSignals.ts`: the signals that tell either to stop, such as `docker stop`'s, on which it stops once.
+  - `appKey.ts`: what's taken as an app's public key, as `setup` and `authorize` are each given one.
   - `connect/`: `host-server connect`, which joins its input and output to the server.
   - `setup/`: `host-server setup`, which sets a host up (see `host/`) with what the app's command gives it, checked (`setupCommandInput.ts`), with the classes only it uses:
     - `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code.
@@ -85,10 +86,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `loginEnvironment.ts`: the environment that a terminal of the user's has, which the host server takes on as it starts (see "On an SSH host"), as `host-server run` does too.
 - `server-settings/`: where the server listens and what it runs with, from its environment (`serverSettings.ts`), with quoting a word for a shell (`shellWord.ts`), which only it uses.
 - `server-log/`: the server's log, on stderr (`serverLog.ts`).
-- `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
-- `host-server-updater/`: what updates the server (see "Updating itself"): the real one (`real-host-server-updater/realHostServerUpdater.ts`), and the mock of it that the tests run (`mockHostServerUpdater.ts`), with the base class they share. With the first:
-  - `downloadedServer.ts`: a version that has been downloaded, which it tries out, then has install itself.
-  - `updateProgram.ts`: the programs that takes, such as curl, with why one failed.
 - `event-bus/`: the event bus (`eventBus.ts`, see "The event bus"), with the classes only it uses: the queue of events that a subscriber has still to handle (`subscriberQueue.ts`), and the events that stay until they're acknowledged (`unacknowledgedEvents.ts`).
 - `bus-events/`: the events that are published on it, each a class that extends `BusEvent` (`busEvent.ts`), with how long one stays on the bus (`retention/`, see "The event bus").
 - `bus-event-store/`: the events that a bus has received, on disk (`busEventStore.ts`, see "The events it has received").
@@ -108,6 +105,16 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `interfaces/`: the interfaces only these use, such as `Process`.
   - `messageDispatcher.ts`: dispatching each message to Claude that comes in, from the event bus to the claude it's for (see "How a message gets to Claude").
   - `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
+  - `claude-cli/`: claude, as the server starts it: the one that's installed (`realClaudeCli.ts`), and the mock of it that the tests run (`mock-claude-cli/`), with the base class they share.
+  - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
+  - `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
+    - `machineChecks.ts`: checking the disks (`diskCheck.ts`, with `disk.ts`, how much of one is free) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
+    - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
+    - `programOutput.ts`: what a program that a check runs printed, and how it ended.
+  - `host-server-updater/`: what updates the server (see "Updating itself"): the real one (`real-host-server-updater/realHostServerUpdater.ts`), and the mock of it that the tests run (`mockHostServerUpdater.ts`), with the base class they share. With the first:
+    - `downloadedServer.ts`: a version that has been downloaded, which it tries out, then has install itself.
+    - `updateProgram.ts`: the programs that takes, such as curl, with why one failed.
+  - `serverEnvironment.ts`: the environment that the programs the server runs get.
   - `recordingConnection.ts`: a connection to the server for `hostServer.test.ts`, which keeps each request with its answer.
   - `interfaces/`: the interfaces only these use, such as `HostServerOptions`.
 - `incoming-lines/`: the lines that come in on a stream, put together from the chunks they come in (`incomingLines.ts`): the app's requests on a connection, and what claude prints.
@@ -115,11 +122,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `project-scope/`: the skills and MCP servers that a project has of its own, which Claude Code finds by itself (`projectScope.ts`, see "What claude loads from it").
 - `mcp-config/`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json` (`mcpConfig.ts`).
 - `text-files/`: what a file that Claude asks to write holds (`textFiles.ts`), as `readTextFile` answers.
-- `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
-  - `machineChecks.ts`: checking the disks (`diskCheck.ts`, with `disk.ts`, how much of one is free) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
-  - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
-  - `programOutput.ts`: what a program that a check runs printed, and how it ended.
-- `server-environment/`: the environment that the programs the server runs get (`serverEnvironment.ts`).
 - `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`:
   - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
   - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
@@ -146,7 +148,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `sshPidFile.ts`: its PID file, which is there while it listens on its port.
   - `tcpPort.ts`: whether a port of the host is free for it.
   - `testHostKey.ts`: the host key that the tests of pairing give it.
-- `app-key/`: what's taken as an app's public key (`appKey.ts`).
 - `pairing-codes/`: the one-time pairing codes that apps' commands leave, and proving one, as `pair` asks (`pairingCodes.ts`), with what's a code, and its proof, which the app works out too (`pairing-code/pairingCode.ts`).
 
 ## The event bus
@@ -404,7 +405,8 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 - It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
-- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and mocks of its installer, `MockClaudeInstaller`, in `src/claude-installer/`, of the health checks, `MockHealthChecks`, in `src/health-checks/`, and of what updates the server, `MockHostServerUpdater`, in `src/host-server-updater/`, in the same way, and share their helpers in `src/test-helpers/`: `wait.ts`, a wait for something to come about, `tempFolder.ts` and `testSocket.ts`, a folder and a socket of a test's own, `thrownError.ts`, what a call throws, `eventRecorder.ts`, which records a process's events as they come, with what the process printed and how it ended, `recordingListener.ts`, the listener that a test hands a process, which records them, `idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/container/check.ts`, and `hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/host-server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
+- The tests run mocks of claude, `MockClaudeCli`, of its installer, `MockClaudeInstaller`, of the health checks, `MockHealthChecks`, and of what updates the server, `MockHostServerUpdater`, each in a folder in `src/host-server/`, beside the real one and the base class they share, with the provider that the server gets one from, as that base class (see "Mocks" in the `coding-style` skill). A test that makes a `HostServer` hands it the mocks. One that runs the whole program sets `HOST_SERVER_MOCK_CLAUDE` for the mock claude (see `ServerSettings`), as `main.test.ts` does.
+- The tests share their helpers in `src/test-helpers/`: `wait.ts`, a wait for something to come about, `tempFolder.ts` and `testSocket.ts`, a folder and a socket of a test's own, `thrownError.ts`, what a call throws, `eventRecorder.ts`, which records a process's events as they come, with what the process printed and how it ended, `recordingListener.ts`, the listener that a test hands a process, which records them, `idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/container/check.ts`, and `hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/host-server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
 - `scripts/` checks both kinds of host for real, with Docker (see "Checking a change"), each with a `check.ts` in a folder of its own, which says what to check, and hands how to the classes beside it. In `container/`, `check-container/` starts its container and connects to the server in it, `setup-command/` runs `host-server setup`, and `process-output/` reads what a process printed. In `ssh-host/`, `check-ssh-host/` makes its host. What both use is in `lib/`: `sshClient.ts` logs in to a host over SSH, `checkArchive.ts` packs the host server's files from this checkout, `dockerCli.ts` runs docker, `checkStep.ts` runs each step and says how it went, and `checkResources.ts` names what a check makes, and removes it.
 - On a host, the server runs on Linux only, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `TestSocket.newPath` in `src/test-helpers/testSocket.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `app/host/toolbox/CLAUDE.md`): `docker compose -f app/host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 - One end of a named pipe can't be closed alone, as one of a Unix socket can: once a program has closed its own, Node closes the other too, 50 ms after the last of what came in. So have what connects to the server, a test or `host-server open-link`, close its end only once it has its answers, as a server on a busy machine can take longer than that over them.
@@ -472,12 +474,12 @@ A release of the container reaches every host set up from then on before any ver
 
 As the user asked, the image doesn't have Claude Code in it: the app installs it in the container before it signs Claude in (see "ClaudeSignInPanel" in the app's `src/components/CLAUDE.md`). Anthropic's terms say that "preinstalling or running Claude Code in your products or services" requires agreeing to its Commercial Terms of Service, and that Claude Code "must be installed and run as published by Anthropic" (see "Can customers offer Claude Code in their products?" at https://code.claude.com/docs/en/legal-and-compliance). The app no longer preinstalls it, but still runs it, so the first of those still applies.
 
-- The host server runs Anthropic's own installer (`src/claude-installer/realClaudeInstaller.ts`) for the app's `install`, as a process like any claude, so an install goes on through a dropped connection, and the app hears how it ended.
+- The host server runs Anthropic's own installer (`src/host-server/claude-installer/realClaudeInstaller.ts`) for the app's `install`, as a process like any claude, so an install goes on through a dropped connection, and the app hears how it ended.
 - The installer runs as `claude`, not root, and puts Claude Code in `~/.local`, about 300 MB, in the `floqix-home` volume, so it's still there once the container is recreated. It needs about 512 MB of free memory.
 - When it can't install Claude Code, it says why on stdout, under a line that starts with ✘, and when a download fails, curl says why on stderr. So the app reads both.
 - The installer prints nothing while it downloads Claude Code, so once the host server has downloaded the installer, it prints a line that says so (`RealClaudeInstaller.DOWNLOADED`), and the app shows that, and the installer's own "Setting up Claude Code", as steps of their own (see "ClaudeSignInPanel" in the app's `src/components/CLAUDE.md`). The app looks for that line, so it can't change without the app.
 - The managed settings name Claude Code's stable release channel (`autoUpdatesChannel`), about a week behind the latest release, which the installer and each update then install from.
-- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`ClaudeCli.update`, in `src/claude-cli/`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
+- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`ClaudeCli.update`, in `src/host-server/claude-cli/`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
 - On an SSH host, Add a host installs it in the same way, through `install`, unless the user has it there, and so does a chat that finds none. The host server never updates it there, as it's the user's own. It updates itself while they use it in a terminal, but not for the app, so `claude update` there gets a newer one.
 
 ## Signing Claude in
