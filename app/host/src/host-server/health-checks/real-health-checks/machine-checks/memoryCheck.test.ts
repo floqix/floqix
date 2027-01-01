@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TempFolder } from '../../../test-helpers/tempFolder.ts';
+import { TempFolder } from '../../../../test-helpers/tempFolder.ts';
 import { MemoryCheck } from './memoryCheck.ts';
 
 const MB = 2 ** 20;

@@ -3,9 +3,9 @@
 // the server writes files anyway.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { HealthCheckResult } from '../../../protocol/interfaces/HealthCheckResult.ts';
+import type { HealthCheckResult } from '../../../../../protocol/interfaces/HealthCheckResult.ts';
 import { Disk } from './disk.ts';
-import { HealthCheck } from './healthCheck.ts';
+import { HealthCheck } from '../../healthCheck.ts';
 
 export class DiskCheck extends HealthCheck {
   // The least that has to be free on a disk, in bytes: 1 GB, as claude and the commands it runs

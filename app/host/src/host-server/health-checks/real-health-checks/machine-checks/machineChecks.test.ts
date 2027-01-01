@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import type { HealthCheckResult } from '../../../protocol/interfaces/HealthCheckResult.ts';
-import { TempFolder } from '../../../test-helpers/tempFolder.ts';
+import type { HealthCheckResult } from '../../../../protocol/interfaces/HealthCheckResult.ts';
+import { TempFolder } from '../../../../test-helpers/tempFolder.ts';
 import { MachineChecks } from './machineChecks.ts';
 
 // Which checks results are of, with the problem that each found, if any.

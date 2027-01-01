@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { TempFolder } from '../../../test-helpers/tempFolder.ts';
+import { TempFolder } from '../../../../../test-helpers/tempFolder.ts';
 import { Disk } from './disk.ts';
 
 test('is as big as its file system says', async () => {

@@ -4,8 +4,8 @@ import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
 import { HealthChecks } from '../healthChecks.ts';
 import { AuthStatus } from './authStatus.ts';
-import { ClaudeCheck } from './claudeCheck.ts';
-import { MachineChecks } from './machineChecks.ts';
+import { ClaudeCheck } from './claude-check/claudeCheck.ts';
+import { MachineChecks } from './machine-checks/machineChecks.ts';
 import type { RealHealthChecksOptions } from './RealHealthChecksOptions.ts';
 
 export class RealHealthChecks extends HealthChecks {

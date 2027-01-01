@@ -2,7 +2,7 @@
 // options it's given as JSON say, prints what it found as JSON, and ends. It's an entry point:
 // Node runs this file, and nothing imports it, so its class isn't exported. It loads next to
 // nothing, so that it's quick on a busy machine too.
-import { DiskCheck } from './diskCheck.ts';
+import { DiskCheck } from './disk-check/diskCheck.ts';
 import type { HealthProgramOptions } from './HealthProgramOptions.ts';
 import { MemoryCheck } from './memoryCheck.ts';
 

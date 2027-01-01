@@ -4,11 +4,11 @@
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import type { HealthCheckResult } from '../../../protocol/interfaces/HealthCheckResult.ts';
-import { ServerEnvironment } from '../../serverEnvironment.ts';
-import { HealthCheck } from './healthCheck.ts';
+import type { HealthCheckResult } from '../../../../protocol/interfaces/HealthCheckResult.ts';
+import { ServerEnvironment } from '../../../serverEnvironment.ts';
+import { HealthCheck } from '../healthCheck.ts';
 import type { HealthProgramOptions } from './HealthProgramOptions.ts';
-import { ProgramOutput } from './programOutput.ts';
+import { ProgramOutput } from '../programOutput.ts';
 
 // The program doesn't exit.
 class NotExitingError extends Error {}

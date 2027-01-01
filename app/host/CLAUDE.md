@@ -108,8 +108,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `claude-cli/`: claude, as the server starts it: the one that's installed (`realClaudeCli.ts`), and the mock of it that the tests run (`mock-claude-cli/`), with the base class they share.
   - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
   - `health-checks/`: the health checks: trying each thing (`real-health-checks/realHealthChecks.ts`), and the mock of them that the tests run (`mockHealthChecks.ts`), with the base class they share. With the first:
-    - `machineChecks.ts`: checking the disks (`diskCheck.ts`, with `disk.ts`, how much of one is free) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
-    - `claudeCheck.ts`: checking claude, by what it says of its sign-in (`authStatus.ts`), and by connecting to the server it uses (`apiEndpoint.ts`).
+    - `machine-checks/`: checking the disks (`disk-check/`, with `disk.ts`, how much of one is free) and the memory (`memoryCheck.ts`), in a program of their own (`healthProgram.ts`).
+    - `claude-check/`: checking claude, by what it says of its sign-in (`authStatus.ts`, beside the folder), and by connecting to the server it uses (`apiEndpoint.ts`).
     - `programOutput.ts`: what a program that a check runs printed, and how it ended.
   - `host-server-updater/`: what updates the server (see "Updating itself"): the real one (`real-host-server-updater/realHostServerUpdater.ts`), and the mock of it that the tests run (`mockHostServerUpdater.ts`), with the base class they share. With the first:
     - `downloadedServer.ts`: a version that has been downloaded, which it tries out, then has install itself.

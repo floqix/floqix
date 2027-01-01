@@ -4,8 +4,8 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { HealthCheckResult } from '../../../protocol/interfaces/HealthCheckResult.ts';
-import { HealthCheck } from './healthCheck.ts';
+import type { HealthCheckResult } from '../../../../protocol/interfaces/HealthCheckResult.ts';
+import { HealthCheck } from '../healthCheck.ts';
 
 export class MemoryCheck extends HealthCheck {
   // The least that has to be left, in bytes: 256 MB, about what one more claude takes.
