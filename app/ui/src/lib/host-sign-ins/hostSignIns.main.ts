@@ -14,23 +14,19 @@
 // Each works through the app's client of its host (HostClients), made the first time it's
 // asked for, and stopped once the host goes.
 //
-// claude's page opens in the browser on the local machine, or in an app started with
-// --mock-hosts, whose hosts are mocks, in a mock of it (MockBrowser).
+// claude's page opens in the browser on the local machine (see Browser).
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import type { HostClient } from '../host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../host-clients/hostClients.main.ts';
 import { HostHealths } from '../host-healths/hostHealths.main.ts';
-import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
-import type { Browser } from './browser/browser.main.ts';
-import { MockBrowser } from './browser/mockBrowser.main.ts';
-import { RealBrowser } from './browser/realBrowser.main.ts';
+import { BrowserProvider } from './browser/browserProvider.main.ts';
 import { ClaudeSignIn } from './claude-sign-in/claudeSignIn.main.ts';
 
 export class HostSignIns {
   // Where claude's page opens (see above).
-  private static readonly browser: Browser = MockHosts.ON ? new MockBrowser() : new RealBrowser();
+  private static readonly browser = BrowserProvider.get();
 
   // Where a sign-in stays once it has got there, until it's asked about or signed in again.
   private static readonly SETTLED: string[] = ['signed-in', 'signed-out', 'not-installed'];
