@@ -1,6 +1,6 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; how to choose the classes, each a thing that people can point at, such as an SSH host, never a protocol such as SSH or an activity such as setting a host up, and how the files in each folder show whether they're right; classes rather than loose functions, one responsibility for each file and class, a class of its own for keeping many of one kind apart from the class that does the work for one, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers abstraction, with the code for each unit of work in one folder behind one public class, and what any project could have, such as talking to another process, kept apart from the app's business logic; how to choose the classes, each a thing that people can point at, such as an SSH host, never a protocol such as SSH or an activity such as setting a host up, and how the files in each folder show whether they're right; classes rather than loose functions, one responsibility for each file and class, a class of its own for keeping many of one kind apart from the class that does the work for one, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, a mock and the real thing behind one base class, with a provider that says which of them everything else gets, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
@@ -122,7 +122,7 @@ What this section rests on, from Meyer's advice on finding the classes to Riel's
 ### When it's too much for one class
 
 - What's done to a thing can be so complex that its class would be about little else. Only then does it go in a service class, which is a thing too, named for what does the work: `SshHostInitiator`, not `SshHostSetup`. It goes in the folder of the thing's class, and only that class uses it, so everyone else still calls `host.setUp()`. When most of the work is in service classes, the things are left as data, and what there is to know of each is spread out again.
-- Some things are only code's own, such as a handler with its input and output, a mock, or the class that keeps many of one kind. The sections below say when to write one.
+- Some things are only code's own, such as a handler with its input and output, a mock with its provider and its feeder, or the class that keeps many of one kind. The sections below say when to write one.
 
 ### Checking the folders
 
@@ -280,22 +280,34 @@ e2e/lib/
 
 ## Mocks
 
-As the user asked, a mock of something always comes as three classes, in a folder of their own, so it's clear what the mock mocks: an abstract base class, the real one and the mock, which both extend the base class. The host server's claude, in `app/host/src/claude-cli/`, has them:
+As the user asked, where a test can't use the real thing, such as claude, which costs tokens, or Docker, which the machine may not have, no code uses that thing directly. An abstract base class says what it does, the real one and its mock both extend that, and a provider says which of the two it is. Everything else asks the provider for one, gets it as the base class, and can't tell which it was given. A mock is anything that isn't the real thing: a stub, a recording, or one that a test scripts.
+
+The end-to-end tests, for one, check what the app shows of claude's work, not whether claude works. So there the provider gives the mock, which calls no model and does the same each time, and in the app that people use, it gives the real one. All of it is in one folder:
 
 ```
-app/host/src/claude-cli/
-  claudeCli.ts              the base class, ClaudeCli
-  realClaudeCli.ts          RealClaudeCli, the claude that's installed
+claude-cli/
+  claudeCli.ts                the base class, ClaudeCli, which everything else uses
+  claudeCliProvider.ts        ClaudeCliProvider, which gives the real one or the mock
+  realClaudeCli.ts            RealClaudeCli, the claude that's installed
   mock-claude-cli/
-    mockClaudeCli.ts        MockClaudeCli, the mock
-    mockClaudeProgram.ts    the program that only the mock runs
+    mockClaudeCli.ts          MockClaudeCli, the mock
+    mockClaudeCliFeeder.ts    MockClaudeCliFeeder, which has what a test wants the mock to answer
 ```
 
-- The base class is named for the thing, `ClaudeCli`, the other two after it, `RealClaudeCli` and `MockClaudeCli`, and the folder after the base class, `claude-cli/`. It's a class even when it has only abstract methods, not an interface. What the two do alike is written once, in the base class, so the tests run it too.
-- What uses the thing takes the base class, such as `ProcessesOptions`' `claude`, and is handed one or the other. It never asks which it has, and nothing in it is there only for the mock, such as an option for the arguments that a mock's script needs.
+- The base class is named for the thing, `ClaudeCli`, the rest after it, `RealClaudeCli`, `MockClaudeCli`, `ClaudeCliProvider` and `MockClaudeCliFeeder`, and the folder after the base class, `claude-cli/`. Where there are several real ones or several mocks, each is named for what tells it from the others, such as `HostClaudeCli`, a claude that runs on a host, or `RecordingClaudeCli`, a mock that records what it's told. The base class is a class even when it has only abstract methods, not an interface, and what all of them do alike is written once, in it, so the tests run it too.
+- Once there's a mock, only the provider names the real one or the mock, and only it makes one. Everything else takes, keeps and hands on the base class, as `ProcessesOptions`' `claude` does. It never asks which it has, by a flag, by `instanceof` or by a field, and nothing in it is there only for the mock, such as an option for the arguments that a mock's script needs. Where it seems to have to know, the base class lacks a method.
+- A provider is told when to give the mock, and gives the real one otherwise. What tells it is what the program was started with: a flag for the app, such as `--mock-claude`, and an environment variable for the host server, which each program reads in one class for all of its providers. It never works out for itself that a test is running, as the end-to-end tests run the same app that people install.
+- What the real one needs to work, such as the folder its data is in, is for the provider to know, so whoever asks for one says only what it alone knows, such as the folder that a claude works in.
+- Where only unit tests use the mock, the provider has nothing to choose between, and gives the real one. It's there all the same, so that nothing else names it.
+- As the user asked, a unit test makes the mock itself, and hands it to the class it tests, which takes the base class as an optional parameter and asks the provider when it's left out: `constructor(claude: ClaudeCli = ClaudeCliProvider.get())`.
+- As the user asked, what a test wants the mock to answer, such as an error from claude or a certain reply, goes through a class of its own beside the mock, its feeder, so that none of the code in between carries it. An end-to-end test, which has the app in a process of its own, writes it to a file or a folder that the app's flag names, as `--mock-claude=<file>` does, and the feeder reads it there. So the way in is there only in an app that was started with the mock, never in the one that people use. A unit test can hand it to the feeder, or to the mock itself.
 - When what you mock isn't a class, such as a CLI, a library or an operating system's service, write a wrapper for it: the real class, with a method for each thing our code has it do. `RealClaudeCli` is one for `claude`.
 - A mock that has to run in a process of its own, as claude does, is still a class that extends the base class, and starts a program of its own. The program is an entry point, in a file beside the mock, but it's written as a class too, with one line under it that runs it, such as `new MockClaudeProgram().run();`.
-- The three stay in the folder whoever uses them, tests elsewhere too, which "A class's folder" would otherwise move out. A class that only one of them uses goes in a folder with it, inside theirs, as `mock-claude-cli/` does.
+- The folder goes where "A class's folder" says, by what uses the base class and the provider, tests aside. What only one of its classes uses goes in a folder with that one, inside theirs, as `mock-claude-cli/` does.
+- These may name the real one or the mock too: the test of each, beside it; a test that runs the real program on purpose, and skips where it isn't installed; and where a real one is a part of another class, as `HostClaudeCli` is of `HostClient`, that class, which the provider then asks for one.
+- Two things look like this and aren't, as nothing in the program picks between them and a real one: a class that a test hands over to hear what it's told, such as `RecordingListener`, and what a test changes around the whole program, such as the clock and the internet in the end-to-end tests (`e2e/lib/mocks.cts`).
+
+What this section rests on, from Rice's service stubs to the plugins that say which to use, is in [sources.md](sources.md).
 
 ## Object literals
 

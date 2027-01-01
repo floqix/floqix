@@ -1,6 +1,6 @@
 # Sources
 
-What "Abstraction" and "Choosing classes" in [SKILL.md](SKILL.md) rest on. The pages and papers were read in December 2026, and the words in quotes are theirs. When something here settles how to divide code or what to make a class, or you find a source that says it better, add it.
+What "Abstraction", "Choosing classes" and "Mocks" in [SKILL.md](SKILL.md) rest on. The pages and papers were read in December 2026 and January 2027, and the words in quotes are theirs. When something here settles how to divide code or what to make a class, or you find a source that says it better, add it.
 
 ## Objects
 
@@ -32,6 +32,12 @@ What "Abstraction" and "Choosing classes" in [SKILL.md](SKILL.md) rest on. The p
 
 - **Remote procedure calls.** With Birrell and Nelson's stubs, in 1984, "the programmer does not need to build detailed communication-related code", and "After designing the interface, he need only write the user and server code." The call happens as if it were local "Apart from the effects of multimachine binding and of machine or communication failures", which the caller still has to know of ([Implementing Remote Procedure Calls](https://web.eecs.umich.edu/~mosharaf/Readings/RPC.pdf)). gRPC's client is still "a local object known as stub" that "implements the same methods as the service" ([Core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/)).
 - **A gateway over a connection.** Fowler's gateway to another system is "designed to work in the terms that our system uses", and one to a remote system "should contain a separate element to handle that, which I call the connection" ([Gateway](https://martinfowler.com/articles/gateway-pattern.html)). `HostClient` is such a gateway, and `HostConnection` its connection.
+
+## Mocks
+
+- **What takes the real thing's place.** Rice's Service Stub "Removes dependence upon problematic services during testing", with one "that runs locally, fast, and in memory" ([Service Stub](https://martinfowler.com/eaaCatalog/serviceStub.html)). Meszaros calls all of them test doubles, "any case where you replace a production object for testing purposes": among them are stubs, which "provide canned answers to calls made during the test", and spies, which "also record some information based on how they were called" ([Test Double](https://martinfowler.com/bliki/TestDouble.html)). Here each is a mock, as the user asked.
+- **One that can't tell.** With Fowler's Separated Interface, "a client that needs the dependency to the interface can be completely unaware of the implementation" ([Separated Interface](https://martinfowler.com/eaaCatalog/separatedInterface.html)).
+- **Who says which it is.** Rice and Foemmel's Plugin "Links classes during configuration rather than compilation". A factory that looks at a setting to give "a simple in-memory counter for unit testing" or the real one in production works, but "Once you have a few factories you have a mess on your hands", as "Configuration shouldn't be scattered throughout your application" ([Plugin](https://martinfowler.com/eaaCatalog/plugin.html)). So each program reads which mocks are on in one class, which its providers ask.
 
 ## When not to
 
