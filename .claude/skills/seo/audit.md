@@ -2,6 +2,16 @@
 
 Where Floqix stands in search, and what's left to do. Newest check first. Update it whenever you change something in [SKILL.md](SKILL.md)'s lists, or run the assistant panel.
 
+## 1 January 2027
+
+As the user asked, every page that says what Floqix is was written again from nothing, around where Claude Code can run (see "The message" in `PRODUCT.md`).
+
+- **The website,** once it's published, which is with the next release unless the user says sooner: a new title, description, headline, headings, questions, alt texts, structured data and card. "GUI", "Docker" and "SSH" are now in the title or the description, and the questions ask how to run Claude Code in a Docker container and whether it runs on a remote server. Before, the title was "Floqix · Claude Code, side by side", and only one answer said that it runs in containers and on SSH hosts.
+- **The README,** from the merge on: where it runs comes first, and its first sentence is the website's. What was the manual is now `docs/guide.md`, a page of its own for searches such as how to set up Claude Code on an SSH host.
+- **The repository's description and topics,** set the same day: "Desktop app (GUI) that runs Claude Code on your local machine, in a Docker container, or over SSH. In early development." Before, it was "A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command. In early development."
+- **Still the old words:** the five lists that Floqix was submitted to on 27 December 2026. Two have merged it since, and three pull requests are open (see submissions.md). The user decides whether to change those.
+- Stars: 1. The social preview still isn't set.
+
 ## 27 December 2026, IndexNow
 
 - Added IndexNow, once merged and published: the key file at floqix.com's root, and after each deploy, a submission of the pages it changed (see "IndexNow" in `site/CLAUDE.md`). The pages as they were before weren't submitted, as IndexNow asks.
@@ -47,8 +57,8 @@ Where Floqix stands in search, and what's left to do. Newest check first. Update
 ### To do, in order
 
 1. ~~Add `robots.txt`, `sitemap.xml`, the canonical tag and JSON-LD to `site/`~~: done with the release notes, but for `Organization`. Once they're published, check them with the Rich Results Test and URL Inspection.
-2. With the user's OK: the repository's description, more topics and the social preview.
+2. ~~The repository's description and more topics~~: done on 1 January 2027. The user uploads the social preview, `docs/logo/floqix-social.png`.
 3. The user verifies floqix.com in Google Search Console and Bing Webmaster Tools, and submits the sitemap.
-4. Make the `<title>` and the questions match what people ask (see "The website" in SKILL.md).
+4. ~~Make the `<title>` and the questions match what people ask~~: done on 1 January 2027. Look at which queries find the page once it's indexed, and adjust them to those.
 5. Work through "Open now" in submissions.md: the pull requests the user approves, and drafts of the forms and posts for the user to send, starting with a Show HN post.
 6. Run the assistant panel and record the answers here.

@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Draws the README's banner and pictures, and the card a shared link shows, each from a real
+     screenshot of the app and the website's own styles and field of light. ?picture= picks one, and
+     -narrow after its name the one for phones. docs/CLAUDE.md says how to turn each into its file. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The README's pictures</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@300;400&family=Sofia+Sans:wght@400;500;600&display=block">
+  <link rel="stylesheet" href="../../../site/styles.css">
+  <style>
+    /* Corners as round as GitHub's own, with nothing behind them, to sit on its light and dark themes */
+    html { background: none; }
+    html, body { height: 100%; overflow: hidden; }
+    body { clip-path: inset(0 round 12px); }
+    body.card { clip-path: none; }
+    [hidden] { display: none !important; }
+
+    /* The grain goes over the field of light and under everything else, as it would blur small text.
+       The card has none, as it has to be a PNG, and a small one (see docs/logo/CLAUDE.md). */
+    body::after { z-index: 1; }
+    body.card::after { display: none; }
+
+    /* The banner and the card: the website's hero, without what only works on a page */
+    .hero { height: 100%; isolation: auto; }
+    .hero::before { display: none; }
+    .hero::after, .field { z-index: 0; }
+    .hero-in { position: absolute; inset: 0; display: block; max-width: none; padding: 0; }
+    .hero-copy { position: absolute; padding: 0; }
+    .app-wrap { position: absolute; z-index: 2; margin: 0; }
+    .app img { display: block; }
+    .hero .mark { color: var(--paper); }
+    .systems { font: 500 1em/1 var(--text); letter-spacing: .2em; text-transform: uppercase; color: var(--soft); }
+
+    .banner .hero-copy { left: 60px; top: 64px; }
+    .banner .hero .mark { font-size: 25px; }
+    .banner h1 { margin-top: 74px; font-size: 116px; }
+    .banner .systems { margin-top: 46px; font-size: 15px; }
+    .banner .app-wrap { left: 560px; top: 58px; width: 742px; }
+    .banner .label { font-size: 16px; right: 57%; top: 111%; }
+    .banner .label > span { font-size: 19px; line-height: 24px; }
+
+    .banner-narrow .hero-copy { left: 24px; top: 26px; }
+    .banner-narrow .hero .mark { font-size: 17px; }
+    .banner-narrow h1 { margin-top: 30px; font-size: 76px; }
+    .banner-narrow .systems { margin-top: 22px; font-size: 11px; letter-spacing: .14em; }
+    .banner-narrow .app-wrap { left: 24px; top: 366px; width: 342px; }
+
+    .card .hero-copy { left: 64px; top: 58px; }
+    .card .hero .mark { font-size: 32px; }
+    .card h1 { margin-top: 62px; font-size: 128px; }
+    .card .systems { margin-top: 44px; font-size: 17px; }
+    .card .app-wrap { left: 606px; top: 46px; width: 744px; }
+    .card .label { font-size: 17px; right: 57%; top: 109.5%; }
+    .card .label > span { margin-top: 5px; font-size: 21px; line-height: 26px; }
+
+    /* A feature: the website's, without its words. The spine runs off both ends, so that it goes on
+       from one picture to the next down the README. */
+    .feature { --x: 41px; }
+    .feature.narrow { --x: 22px; }
+    .feature .line { position: absolute; inset: 0; margin: 0; background: radial-gradient(70% 90% at 62% 46%, rgb(46 58 124 / .62), transparent 74%), var(--void); }
+    .feature .spine { left: calc(var(--x) - 40px); top: -24px; height: calc(100% + 72px); }
+    .feature .moments { position: absolute; inset: -36px 0 0; }
+    .feature .moment { display: block; height: 100%; padding: 0; }
+    .feature .moment::before { display: none; }
+    .feature .moment::after { left: calc(var(--x) - 4px); top: 84px; }
+    .feature .moment + .moment::after { display: none; }
+    .feature .shot { position: absolute; z-index: 2; }
+    .feature .shot.modal { border-radius: 11px; }
+    .feature .shot img { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <section class="hero" hidden>
+    <canvas class="field"></canvas>
+    <div class="hero-in">
+      <div class="hero-copy">
+        <span class="mark"><img src="../../logo/floqix-mark.svg" alt="" style="height:1.5em;width:auto">FLOQIX</span>
+        <h1>Claude Code,<br> in Docker<br> or over SSH.</h1>
+        <p class="systems">For Windows, macOS, and Linux</p>
+      </div>
+      <div class="app-wrap">
+        <figure class="app"><img src="../session-waiting.png" alt=""></figure>
+        <p class="label"><i class="dot"></i>A session in Docker<span>Waiting for you</span></p>
+        <span class="crest"><i></i><b></b></span>
+        <span class="lead-line"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="line" hidden>
+    <canvas class="spine"></canvas>
+    <ol class="moments"><li class="moment"></li><li class="moment"></li></ol>
+    <figure class="shot"><img alt=""></figure>
+  </div>
+
+  <script>
+    // Each feature's screenshots, both the website's own cuts (see site/images/SOURCES.md). Its
+    // picture is as wide as GitHub shows a README, on a computer or a phone, and as tall as the
+    // screenshot needs, which is drawn at the app's own size where there's room for it.
+    const FEATURES = {
+      place: { wide: 'new-project', narrow: 'new-project-narrow', dialog: true },
+      hosts: { wide: 'hosts', narrow: 'hosts-narrow' },
+      tasks: { wide: 'tasks', narrow: 'tasks-narrow' },
+      diff: { wide: 'changes', narrow: 'question-narrow', asks: true },
+      fork: { wide: 'fork', narrow: 'fork-narrow' },
+      agents: { wide: 'agent-map', narrow: 'agent-map-narrow', dialog: true },
+    };
+    const FRAMES = { wide: { width: 838, left: 82, margin: 40 }, narrow: { width: 360, left: 44, margin: 16 } };
+
+    const name = new URLSearchParams(location.search).get('picture') || 'banner';
+    const feature = FEATURES[name.replace('-narrow', '')];
+    if (feature) {
+      const width = name.endsWith('-narrow') ? 'narrow' : 'wide', frame = FRAMES[width];
+      document.body.className = `feature ${width}`;
+      const shot = document.querySelector('.shot'), image = shot.firstElementChild;
+      shot.classList.toggle('gold', !!feature.asks);
+      shot.classList.toggle('modal', !!feature.dialog && width === 'wide');
+      document.querySelector('.moment').classList.toggle('ask', !!feature.asks);
+      image.onload = () => {
+        const room = frame.width - frame.left - frame.margin;
+        const drawn = Math.min(image.naturalWidth / 2, room);
+        Object.assign(shot.style, { left: `${frame.left + (room - drawn) / 2}px`, top: `${frame.margin}px`, width: `${drawn}px` });
+        document.documentElement.dataset.height = Math.round(drawn * image.naturalHeight / image.naturalWidth) + 2 * frame.margin;
+      };
+      image.src = `../../../site/images/${feature[width]}.webp`;
+      document.querySelector('.line').hidden = false;
+      document.querySelector('.hero').remove();
+    } else {
+      document.body.className = name;
+      document.querySelector('.hero').hidden = false;
+      document.querySelector('.line').remove();
+    }
+    const field = document.createElement('script');
+    field.src = '../../../site/field.js';
+    document.body.append(field);
+  </script>
+</body>
+</html>

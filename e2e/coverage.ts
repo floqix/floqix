@@ -1,6 +1,6 @@
 // npm run coverage: runs the tests as npm test does, with V8's coverage on, and has what
 // they ran of the app's own code reported (see "Coverage" in CLAUDE.md, and CoverageReport),
-// with this system's badge for the README (see CoverageBadge).
+// with this system's badge for docs/development.md (see CoverageBadge).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

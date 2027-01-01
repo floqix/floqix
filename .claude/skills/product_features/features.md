@@ -2,7 +2,7 @@
 
 How much each of Floqix's features counts with someone choosing an app for Claude Code, from the top down, in the places that [SKILL.md](SKILL.md) gives them.
 
-What a feature does in full is in the README. Where the two disagree, the README is right, and the code before it.
+What a feature does in full, with each of its limits, is in `docs/guide.md`. Where the two disagree, the code is right.
 
 ## Lead
 
@@ -20,9 +20,10 @@ What a feature does in full is in the README. Where the two disagree, the README
   - The app sets up one container on a machine, which all its projects there share. So never "each session in its own container".
   - The project has to be there: the app shares no local folder with the container or the host, and you type the folder's path, as it can't list the folders there.
   - There, rolling back leaves the files as they are, a message takes images but no other files, and there's no CPU and memory for each session.
-  - An SSH host is Linux with systemd, and a container needs Docker.
+  - An SSH host is Linux with systemd, and a container needs Docker. A remote machine needs a user with `sudo` and a port that the laptop can reach, too.
+  - In a container, Claude has none of the laptop's folders, but never say that it can't see anything of the laptop's. Floqix copies your plugins, your MCP servers with their tokens, and the skills you've added into each project there, as it does on an SSH host.
   - Never call the container a sandbox, or safe: it has the network, and whatever you sign in to there. And Claude Code has a sandbox of its own, so don't say that keeping Claude in a container takes Floqix.
-- **Showing it:** the Hosts page, with the local machine, a container and an SSH host, all Healthy; the tiles of Add a container or host, which say what each is for ("Keeps going while you're offline", "Claude sees only the container"); or, in motion, the setup steps ticking off. A project's row in the sidebar has the container's or host's name in a badge, so the main window can show it too. The crops in the `screenshots/` of `hosts-page`, `host-setup-steps` and `new-project-dialog`, in `app/ui/src/components/`, show each state. None is in `docs/images/` yet.
+- **Showing it:** the Hosts page, with the local machine, a container and an SSH host, all Healthy; the tiles of Add a container or host, which say what each is for ("Keeps going while you're offline", "Claude sees only the container"); or, in motion, the setup steps ticking off. A project's row in the sidebar has the container's or host's name in a badge, so the main window can show it too. The crops in the `screenshots/` of `hosts-page`, `host-setup-steps` and `new-project-dialog`, in `app/ui/src/components/`, show each state. `docs/images/` has New project's places (`new-project.png`) and the Hosts page (`hosts.png`).
 
 ## Show
 
@@ -36,33 +37,33 @@ Two features that make one story: write down ten tasks, start them all, and thre
 - **What it's worth:** the list says what's waiting for you, so you don't have to remember which session was doing what, and an idea becomes work with one click.
 - **What to say of it:** it's built in and takes no account, Claude keeps the status by itself, and a task runs wherever its project does, in a container or on an SSH host too.
 - **Limits to keep to:** it's a table, not a board, which a reader may think of. Nothing comes in from an issue tracker, and tasks aren't shared with a team.
-- **Showing it:** the Tasks page with tasks at several statuses, one of them at User input. `centre-panel-tasks.png`, in `app/ui/src/components/screenshots/`, shows the page.
+- **Showing it:** the Tasks page with tasks at several statuses, one of them at User input, as in `docs/images/tasks.png`.
 
 **A limit on how many sessions run at once**
 
 - **What it does:** a project can have a limit on its concurrent sessions. Past it, the next session waits its turn, with an hourglass in the sidebar and its place in line in its chat, and starts by itself once another finishes or needs you. Start now runs it without waiting.
 - **What it's worth:** all your sessions share one plan and one machine, and ten at once use the plan up about ten times as fast as one. With a limit, you can hand out ten pieces of work and leave. It's also the thing to say about many sessions, as running them is what's expected.
 - **Limits to keep to:** it's for each project, not for the whole app, and there's none until you set one.
-- **Showing it:** a session at work and the next with its hourglass, as in `sessions-waiting-their-turn.png` in the sidebar's `screenshots/`, beside the chat that says "2nd in line · max 3 concurrent sessions".
+- **Showing it:** a session at work and the next with its hourglass, as in `sessions-waiting-their-turn.png` in the sidebar's `screenshots/`, beside the chat that says "2nd in line · max 3 concurrent sessions". `docs/images/session-waiting.png` has the two in its sidebar.
 
 ### 2. Claude asks first, with the change in front of you
 
-- **What it does:** in Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the command or the diff, and Open diff shows all of the change beside the chat. You deny it, or allow it once, for the session or, where Claude Code offers that, from now on. The first session starts in Manual mode, as Claude Code does.
+- **What it does:** in Manual mode, Claude asks before it edits a file or runs a command that does more than read. The question takes the text box's place, with the command or the diff, and Open diff shows all of the change beside the chat. You deny it, or allow it once, for the session or, where Claude Code offers that, from now on. The first session starts in Manual mode, as Claude Code does.
 - **What it's worth:** control is what people fear to lose with several agents at work. Claude asks in the terminal too, so the asking is no reason to switch. Seeing all of the change, and which of your sessions is asking, is.
 - **Limits to keep to:** say "in Manual mode", as a new session starts in the mode you last picked. The picker has no plan mode, so never "every permission mode".
-- **Showing it:** `docs/images/permission-prompt.png`. It's the website's hero too, as the user asked.
+- **Showing it:** `docs/images/diff.png`, the question beside the whole diff. The question alone, in `session-waiting.png`, is the website's hero, as the user asked.
 
 ### 3. Fork any reply, and roll back any turn
 
 - **What it does:** Fork turns any reply into a new session that carries on from there. In a Git repository, the fork gets its own worktree, on your local machine, in a container and on an SSH host. Roll back takes the conversation, and the files Claude edited, back to before a turn.
 - **What it's worth:** you try a second way without losing the first, and undo a turn that went wrong.
 - **What to say of it:** the fork gets its own worktree by itself, wherever the session runs. So start with the fork, and let rolling back follow.
-- **Limits to keep to:** changes made by commands aren't undone, and in a container or on an SSH host, rolling back leaves the files as they are. Only a fork gets a worktree: a new session works in the project's folder. So never "each session in its own worktree".
-- **Showing it:** a session and its fork in the sidebar, each with its own change, says more than `docs/images/roll-back.png`, which is a dialog.
+- **Limits to keep to:** changes made by commands aren't undone, a file goes back whole, so the user's own changes to it since are lost, and in a container or on an SSH host, rolling back leaves the files as they are. Only a fork gets a worktree: a new session works in the project's folder. So never "each session in its own worktree".
+- **Showing it:** `docs/images/fork.png`, a session with its fork under it in the sidebar. It says more than Roll back's dialog would.
 
 ### 4. Agent map
 
-- **What it does:** it shows every subagent that Claude started, and those that they started in turn, with each one's state, time and tokens. Click one for its prompt, tool calls and transcript, or to stop it.
+- **What it does:** it shows every subagent that Claude started, and those that they started in turn, with each one's state, time and tokens. Click one for its prompt, tool calls and report, or to stop it while the turn that started it is under way.
 - **What it's worth:** with several subagents at work, it's where you see what's going on, and stop one without stopping the rest.
 - **Limits to keep to:** say what it shows, never that it's new.
 - **Showing it:** `docs/images/agent-map.png`.
@@ -76,7 +77,7 @@ A line each, after what's above.
 | Each session's CPU and memory | Counts the commands that Claude runs too. Local machine only. It goes well beside the limit on concurrent sessions |
 | Background commands | A list of what Claude left running, with each one's output as it prints and a button to stop it |
 | What a session made | The pages, commits and pull requests, each kept with the session that made it. A page opens in the side panel, with its scripts running. Not a preview of a dev server |
-| Your skills, MCP servers and plugins in a container or on an SSH host | Claude has those you've turned on in the project there too, as Floqix copies them, where you'd otherwise copy each to the host yourself. A change gets there only once you resync it, and an MCP server that runs a program needs that program there |
+| Your skills, MCP servers and plugins in a container or on an SSH host | Claude has them there too, as Floqix copies them, where you'd otherwise copy each to the host yourself. They're all on, and copied as soon as the project exists, until you turn one off on the project's page. A change gets there only once you resync it, and an MCP server that runs a program needs that program there |
 | Claude knowing your other sessions | Ask it which ones wait for you. It reads another project's only once you allow it |
 | Dictation | It's transcribed on your machine. English only |
 | Going back to an earlier version | A comfort in an app that's in early development, and no reason to pick one |
@@ -97,11 +98,11 @@ Facts that make a developer willing to try it. None is a reason to want it.
 
 ## Expected
 
-What the reader takes for granted. Each belongs in the text once, and a picture of any of these alone shows them what they have already. Where one has a picture, as the Skills page has in the README, it goes small and far down.
+What the reader takes for granted. Each belongs in the text once, and none gets a picture of its own, as that would show them what they have already.
 
 | Feature | What can still be said of it |
 | --- | --- |
-| Sessions side by side, with each one's state | In the subheadline, in passing: "as many Claude Code sessions as you like" |
+| Sessions side by side, with each one's state | In passing, beside where they run: "follow all your sessions from one sidebar" |
 | Notifications | When one needs you, not only when it's done |
 | Claude's questions, answered in the chat | |
 | Queue a message, or steer the turn | |

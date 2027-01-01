@@ -1,12 +1,68 @@
 # docs
 
-`images/` holds the screenshots in the repository's `README.md`. Take them again when the parts of the app they show change. `logo/` holds the logo, with its notes in `logo/CLAUDE.md`.
+What people read on GitHub beyond the README, and the pictures that the README and the website show.
 
-## Taking the screenshots
+- `guide.md`: how to set Floqix up, what each part of it does and where it stops, for someone who uses it.
+- `development.md`: how to run, test and build Floqix from source, and what's in each folder, for someone who changes it.
+- `images/`: screenshots of the app, which the website's images are cut from. `images/readme/` has the README's pictures, and `pictures.html`, which draws them.
+- `logo/`: the logo, with its notes in `logo/CLAUDE.md`.
 
-- Take them from the app run hidden, as "Checking the app" in the `run-floqix` skill says, with a `--user-data-dir` of its own, never from the user's sessions. Have Claude work in a small project you make in your scratchpad, a git repository of its own, rather than in this one, whose `CLAUDE.md` would have it make worktrees and merge into `main`.
-- Hold the page at 1200 by 760 with a device scale factor of 2 (`Emulation.setDeviceMetricsOverride`), so each window is 2400 by 1520 pixels and sharp on high-density screens. The override lasts only while the DevTools connection that set it stays open, so keep one connection open for the whole session.
-- To take one again because the app around the conversation changed, replay the conversation rather than have Claude do the work again: claude's own transcript of it, in `~/.claude/projects/`, holds each message as the mock claude prints it (`--mock-claude=<file>`, see `app/ui/src/components/claude-input/CLAUDE.md`). It costs nothing, and what didn't change comes out the same, so the site's crops of it (see `site/images/SOURCES.md`) stay as they are. `main-window.png`, `agent-map.png`, `roll-back.png` and `permission-prompt.png` were last taken that way. Claude's transcript leaves out its request for your permission, so add one to the replay after the call it's about (see `Turn.ask` in `e2e/lib/turn.ts`). The permission prompt compares the edit it asks about with the file itself, so the replay's project needs that file as it was then, which the transcript has where claude read it. Hold what moves, such as a spinner or the row that thinks, at the moment the last screenshot caught it: pause its animations (`document.getAnimations()`) at the time that gives the same pixels. What the mock can't replay is set in the data folder's `sessions/` before the app opens on it, such as the sidebar's times and how long each subagent worked, and the files a rollback changes come from claude itself, given copies of the transcript and of the session's folder in `~/.claude/file-history/` in a settings folder of its own (`CLAUDE_CONFIG_DIR`).
-- Before you keep a screenshot, check that no path from this machine, and so the user's name, shows in it. A subagent's prompt and its tool calls, a skill's Folder, the dialog that adds skills, and a command's output can all show one: frame the shot so they don't, as the agent map's is opened over the end of its conversation, where none shows. The Skills page's shows a skill's page on its Projects tab, which has no path, where its Instructions tab has the skill's Folder.
-- The projects in the Skills page's are on the local machine, in a mock container and on a mock SSH host (`--mock-hosts`). The app's main process says when each was last synced, by its own clock, so set that back as you add or resync each, with a file loaded into it, as the end-to-end tests load their mocks (`--require` in `NODE_OPTIONS`, see `e2e/lib/app/app-process/appEnvironment.ts`). In between, change the skill, and last of all the copy in one project, so that both ways to be out of sync show.
-- Hide only what's passing and covers the content, such as the Jump to latest button, and leave everything else as the app draws it.
+## The guide
+
+It's the manual, so that the README can be short, until the documentation in `app/doc/` takes its place (see the `CLAUDE.md` there). It follows the code on `main`, which its first lines say can be ahead of the latest release.
+
+- **A change to what the app does changes the guide with it** (see "README and guide" in the repository's `CLAUDE.md`). Read every sentence on the part you changed, and "What differs on a host" and "Not built yet" too.
+- **Each limit goes beside what it limits,** above all what can be lost, what's sent somewhere, and what Claude can reach.
+- **How a thing works inside stays out,** unless someone who uses it has to know. It goes in the `CLAUDE.md` beside the code.
+- **Other pages link to it,** the README to some of its headings. Before you change a heading, search for its anchor, such as `guide.md#what-the-command-changes`.
+
+## The pictures
+
+Every picture of the app is a screenshot of it, in `images/`, and everything else is made from those. So when what the app shows changes, go through all of this, in order:
+
+1. Take the screenshots again, as below.
+2. Cut the website's images from them, as `site/images/SOURCES.md` says.
+3. Capture the README's pictures and the card from `pictures.html`, which draws them from the website's cuts, with the website's styles and its field of light.
+4. Copy the card to `site/social.png`.
+
+Then look at each one where it's shown, beside its words: the README, the home page at a computer's width and a phone's, and the card. The alt texts, the hero's label and its status line say what the pictures show, so they may have to change too.
+
+### Taking the screenshots
+
+The app in them is the real one, and the work in it is staged: a mock claude prints what Claude says and does, on mock hosts. That costs nothing, comes out the same each time, and shows nothing of the user's. Never take one from the user's own sessions.
+
+- **Start the app as the end-to-end tests do,** hidden and in folders of its own, from a script in your scratchpad that uses `AppFolders`, `App` and `Turn` from `e2e/lib/`. `AppFolders.sessions` writes the projects, hosts, sessions, tasks and chats that the app opens with, and each `Turn` is what the mock claude answers a message with.
+- **Let the app do what it can do itself,** rather than write it into those files. Each host became Healthy through its Reconnect, each task under way was started with Start, and the fork was made with Fork.
+- **Three projects of a made-up shop are in all of them:** `shop` on the local machine, `orders` in the container `docker-1`, and `search` on the SSH host `gpu-box`, with a limit of one concurrent session. Keep them, so that the pictures belong together, and keep their names out of the words beside the pictures (see "Who it's for, and what it says" in `site/CLAUDE.md`).
+- **A mock host gives the same placeholder for every file** (see `ReadTextFileMockRequestHandler`), and the app compares an edit with the file it's for. So for the diff to show the lines around the change, have the mock give the file that the session edits, through a module loaded into the app's main process, as `e2e/lib/app/app-process/appEnvironment.ts` loads its own with `--require` in `NODE_OPTIONS`.
+- **Set the window's size** with `Emulation.setDeviceMetricsOverride`, at a device scale factor of 2, so that text is sharp on high-density screens. It lasts only while the DevTools connection that set it is open, so keep one open throughout.
+
+| File | Window | What it shows |
+| --- | --- | --- |
+| `session-waiting.png` | 1200 by 760 | The session in the container asks whether to edit a file. On the SSH host, one works and the next waits its turn. The local one has answered |
+| `session-waiting-narrow.png` | 640 by 760 | The same moment, for the question on phones |
+| `new-project.png` | 1200 by 760 | New project, with each place a project can run |
+| `hosts.png`, `hosts-narrow.png` | 1200 by 760, 640 by 640 | The Hosts page, with all three Healthy |
+| `tasks.png`, `tasks-narrow.png` | 1440 by 760, 760 by 760 | The Tasks page, with tasks at several statuses and one whose session waits its turn |
+| `diff.png` | 1440 by 600 | The same question, with the whole diff beside the chat |
+| `fork.png` | 835 by 640 | A session with its fork under it in the sidebar, and the pointer on Fork |
+| `agent-map.png` | 1440 by 860 | The agent map of a session with four subagents |
+
+- **Before you keep one, check that no path from this machine, and so the user's name, shows in it.** A subagent's prompt and tool calls, a skill's Folder, and a command's output can all show one. Frame the shot so they don't.
+- **Hide only what's passing and covers the content,** such as the Jump to latest button, and keep the pointer off everything that isn't meant to show its hover. Leave the rest as the app draws it.
+
+### Drawing the README's pictures
+
+`pictures.html?picture=<name>` draws one. Serve the repository's root, as it takes its images, styles and field from other folders, and open it in headless Edge with reduced motion, which holds the field still, and a transparent background (`Emulation.setDefaultBackgroundColorOverride`), which leaves the corners clear. The field is drawn within 600 ms of the page loading. Then take a screenshot of the whole page:
+
+| Name | Viewport | Scale | Saved as |
+| --- | --- | --- | --- |
+| `banner` | 1257 by 690 | 4/3 | `images/readme/banner.webp` |
+| `banner-narrow` | 390 by 640 | 2.5 | `images/readme/banner-narrow.webp` |
+| `place`, `hosts`, `tasks`, `diff`, `fork`, `agents` | 838 wide | 2 | `images/readme/<name>.webp` |
+| The same, with `-narrow` after the name | 360 wide | 3 | `images/readme/<name>-narrow.webp` |
+| `card` | 1280 by 640 | 1 | `logo/floqix-social.png` |
+
+- A feature's picture is as tall as its screenshot needs, which the page writes in `data-height` on its root element once the image has loaded.
+- The WebP files have a quality of 86. The card has to be a PNG, and is reduced to 256 colours with dithering, which takes it from 840 KB to 250.
+- GitHub shows the README 838 pixels wide on a computer, in a light or a dark theme, so look at the pictures on both backgrounds. In `README.md`, each is a `<picture>` in a `<p>` of its own, with the narrow one for screens up to 640 pixels wide.

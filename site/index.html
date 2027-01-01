@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Floqix · Claude Code, side by side</title>
-  <meta name="description" content="Floqix is a desktop app that runs as many Claude Code sessions as you like, side by side. Every step stays in view, and a session asks before it edits a file or runs a command. Free and open source.">
+  <title>Floqix: desktop app to run Claude Code in Docker or over SSH</title>
+  <meta name="description" content="Floqix is an open-source desktop app (GUI) that runs Claude Code on your local machine, in a Docker container, or over SSH. For Windows, macOS, and Linux.">
   <link rel="canonical" href="https://floqix.com/">
   <link rel="alternate" type="application/atom+xml" title="Floqix release notes" href="releases/feed.xml">
   <meta name="theme-color" content="#060918">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Floqix · Claude Code, side by side">
-  <meta property="og:description" content="A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command.">
+  <meta property="og:title" content="Floqix: Claude Code, in Docker or over SSH">
+  <meta property="og:description" content="An open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host that keeps going while your laptop sleeps.">
+  <meta property="og:url" content="https://floqix.com/">
   <meta property="og:image" content="https://floqix.com/social.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="The Floqix logo, three birds flying up and to the right, the one in front gold, beside the name FLOQIX, over the words Claude Code, side by side.">
+  <meta property="og:image:alt" content="The Floqix logo, three birds flying up and to the right, the one in front gold, beside the name FLOQIX, over the words Claude Code, in Docker or over SSH. Next to them, the app's window, with a session in Docker that's waiting for you.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -24,7 +25,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@300;400&family=Sofia+Sans:wght@400;500;600&family=Martian+Mono:wght@400&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Floqix", "url": "https://floqix.com/"}</script>
-  <script type="application/ld+json" id="software">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Floqix", "description": "A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "url": "https://floqix.com/", "downloadUrl": "https://github.com/floqix/floqix/releases/latest", "image": "https://floqix.com/social.png", "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/floqix/floqix"]}</script>
+  <script type="application/ld+json" id="software">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Floqix", "description": "An open-source desktop app (GUI) that runs Claude Code on your local machine, in a Docker container, or over SSH.", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "url": "https://floqix.com/", "downloadUrl": "https://github.com/floqix/floqix/releases/latest", "image": "https://floqix.com/social.png", "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "sameAs": ["https://github.com/floqix/floqix"]}</script>
   <script src="page.js" defer></script>
   <script src="field.js" defer></script>
 </head>
@@ -36,7 +37,7 @@
     <span class="for">For Claude Code</span>
     <span class="rule" aria-hidden="true"></span>
     <nav aria-label="Site">
-      <a href="#how">How it works</a>
+      <a href="#features">What it does</a>
       <a href="#download">Download</a>
       <a href="#questions">Questions</a>
       <a href="releases/">Release notes</a>
@@ -52,8 +53,8 @@
       <canvas class="field" aria-hidden="true"></canvas>
       <div class="hero-in">
         <div class="hero-copy">
-          <h1 id="hero-title">Claude Code,<br> side by side.</h1>
-          <p class="sub">Floqix runs as many Claude Code sessions as you like, side by side. Every step each one takes stays in view, and a session stops and asks before it edits a file or runs a command.</p>
+          <h1 id="hero-title">Claude Code,<br> in Docker<br> or over SSH.</h1>
+          <p class="sub">Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host that keeps going while your laptop sleeps.</p>
           <div class="actions">
             <a class="btn primary" id="get" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">
               <svg class="logo-win" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
@@ -65,56 +66,56 @@
               <span>Source on GitHub</span>
             </a>
           </div>
-          <p class="fine"><a href="releases/" data-release-notes><span data-version>Latest release</span></a>, also for <a href="#download">macOS</a> and <a href="#download">Linux</a>. In early development. Free and open source, Apache-2.0.</p>
+          <p class="fine"><a href="releases/" data-release-notes><span data-version>Latest release</span></a> for Windows, <a href="#download">macOS</a>, and <a href="#download">Linux</a>. Free, under <span class="whole">Apache-2.0</span>. In&nbsp;early&nbsp;development.</p>
         </div>
 
         <div class="app-wrap">
           <figure class="app">
-            <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the text box it asks whether to make an edit to a file, with the diff, Open diff, Deny and Allow once." fetchpriority="high">
+            <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window. The sidebar has sessions on the local machine, in a container, and on an SSH host. The one in the container is open, and where the text box was, Claude asks whether to edit a file, with the diff, Open diff, Deny, and Allow once." fetchpriority="high">
           </figure>
-          <p class="label" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
+          <p class="label" aria-hidden="true"><i class="dot"></i>A session in Docker<span>Waiting for you</span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
           <span class="lead-line" aria-hidden="true"></span>
         </div>
       </div>
       <p class="status" aria-hidden="true">
         <span class="total">4 sessions</span>
-        <span><i class="dot"></i>1 working</span>
-        <span class="waiting"><i class="dot gold"></i>1 waiting for you</span>
-        <span class="answered"><i class="dot done"></i>2 answered</span>
+        <span><i class="dot done"></i>1 local</span>
+        <span class="waiting"><i class="dot gold"></i>1 in Docker</span>
+        <span><i class="dot"></i>2 over SSH</span>
       </p>
     </section>
 
-    <section class="how" id="how" aria-labelledby="how-title">
+    <section class="features" id="features" aria-labelledby="features-title">
       <div class="wrap">
-        <h2 id="how-title">How it works</h2>
-        <p class="intro">What Floqix does for each session, in the order you meet it.</p>
+        <h2 id="features-title">What Floqix does</h2>
+        <p class="intro">Choose where each project runs, give Claude the work, and decide what it may change.</p>
         <div class="line">
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
-            <div class="text"><h3>Run sessions side by side</h3><p>Start as many sessions as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
-            <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: one session on its own, and three under a project, one of them still working."></figure>
+            <div class="text"><h3>Choose where Claude works</h3><p>Each project runs on your local machine, in a container that has none of your laptop's folders, or on an SSH host. On a remote host, Claude keeps working while your laptop sleeps or Floqix is closed.</p></div>
+            <figure class="shot modal" style="--w:515px;--wn:278px"><picture><source media="(max-width: 900px)" srcset="images/new-project-narrow.webp" width="604" height="534"><img src="images/new-project.webp" width="1120" height="802" loading="lazy" alt="The New project dialog, with the places a project can run: the local machine, a container, an SSH host, or one you add."></picture></figure>
           </li>
           <li class="moment">
-            <div class="text"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works are queued, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
-            <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps as Claude works: a command with its exit code, Claude's thinking, and the file it's editing."></picture></figure>
+            <div class="text"><h3>Set up a host with one command</h3><p>Run one command on the remote machine, then sign in from your browser. Floqix installs Claude Code there, checks the connection, disk, and memory every few minutes, and says how to fix what fails.</p></div>
+            <figure class="shot" style="--w:729px;--wn:364px"><picture><source media="(max-width: 900px)" srcset="images/hosts-narrow.webp" width="792" height="562"><img src="images/hosts.webp" width="1584" height="558" loading="lazy" alt="The Hosts page: the local machine, a container, and an SSH host, each of them healthy."></picture></figure>
+          </li>
+          <li class="moment">
+            <div class="text"><h3>Hand over a list of tasks</h3><p>Write down tasks and press Start. Claude works on each one in its own session and keeps its status up to date. Limit a project's concurrent sessions, and the rest wait their turn.</p></div>
+            <figure class="shot" style="--w:729px;--wn:291px"><picture><source media="(max-width: 900px)" srcset="images/tasks-narrow.webp" width="632" height="648"><img src="images/tasks.webp" width="1584" height="940" loading="lazy" alt="The Tasks page: a list of tasks, some in progress, one ready for review, one that needs your input, and two to start."></picture></figure>
           </li>
           <li class="moment ask">
-            <div class="text"><h3>Decide what runs</h3><p>In Manual mode, a session stops before it edits a file or runs a command and shows you the diff or the command where the text box was. Open diff shows all of a change beside the chat. Deny it, allow it once, allow it for the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches to Accept Edits, Auto, Bypass Permissions or Don't Ask.</p></div>
-            <figure class="shot gold" style="--w:707px;--wn:339px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="736" height="326"><img src="images/question.webp" width="1538" height="450" loading="lazy" alt="A session asking whether to make an edit to a file, with how many lines it adds and deletes, the diff, Open diff, Deny and Allow once."></picture><img class="narrow-actions" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
+            <div class="text"><h3>Read the diff, then allow it</h3><p>In Manual mode, Claude asks before it edits a file or runs a command that does more than read. Open diff shows the edit beside the chat, with the words that change marked.</p></div>
+            <figure class="shot gold" style="--w:691px;--wn:353px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="768" height="544"><img src="images/changes.webp" width="1502" height="664" loading="lazy" alt="An edit that's waiting for your answer, as a diff: the lines it adds, the lines it deletes, and how many of each."></picture></figure>
           </li>
           <li class="moment">
-            <div class="text"><h3>Keep each change in view</h3><p>Every file Claude changes stays in the session with its diff, so you can read what it did after the fact, not only while it happens.</p></div>
-            <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="An edit Claude made to a file, with the lines it added and removed."></picture></figure>
+            <div class="text"><h3>Fork a reply into its own worktree</h3><p>A fork is a new session that carries on from a reply. In a Git repository, it gets a worktree and a branch, with your uncommitted changes, so the two sessions edit separate copies.</p></div>
+            <figure class="shot" style="--w:768px;--wn:221px"><picture><source media="(max-width: 900px)" srcset="images/fork-narrow.webp" width="480" height="292"><img src="images/fork.webp" width="1670" height="1280" loading="lazy" alt="A session in the sidebar with its fork under it, already at work."></picture></figure>
           </li>
           <li class="moment">
-            <div class="text"><h3>Fork or roll back</h3><p>Fork any reply into a new session. In a Git repository, it gets a worktree of its own, so the two never change each other's files. Or roll back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
-            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="The Roll back to this point? dialog, listing the files that will go back to how they were."></figure>
-          </li>
-          <li class="moment">
-            <div class="text"><h3>See every subagent</h3><p>When Claude starts subagents, the agent map shows them all, and the ones they start in turn: what state each is in, how long it has worked and how many tokens it has used. Open one for its prompt, its tool calls and its transcript, or stop it while it works.</p></div>
-            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="270"><img src="images/agent-map.webp" width="1120" height="446" loading="lazy" alt="The agent map: a session and the two subagents it started, each with how long it worked and how many tokens it used."></picture></figure>
+            <div class="text"><h3>Follow Claude's subagents</h3><p>The agent map shows which subagents Claude started, and which ones they started in turn, with each one's state, time, and tokens. Open one for its prompt, tool calls, and report.</p></div>
+            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="506"><img src="images/agent-map.webp" width="1120" height="686" loading="lazy" alt="The agent map: four subagents, each with how long it has worked and how many tokens it has used."></picture></figure>
           </li>
           </ol>
         </div>
@@ -123,21 +124,27 @@
 
     <section class="more" aria-labelledby="more-title">
       <div class="wrap">
-        <h2 id="more-title">And more</h2>
+        <div>
+          <h2 id="more-title">Also in Floqix</h2>
+          <p class="intro">The chat has what you'd expect: each step as it happens, slash commands, images, the model and effort, and how full the context window is. While you're in another app, a notification tells you when a session needs you.</p>
+        </div>
         <dl>
-          <div><dt>Files in messages</dt><dd>Paste or drop files into a message. Claude sees images inside it, and gets other files to read.</dd></div>
-          <div><dt>Context, model and effort</dt><dd>Under the text box: how full the context window is, the model and its effort level, and a warning as your account nears its usage limit.</dd></div>
-          <div><dt>Skills</dt><dd>A page of the skills you've added from your local machine, each a folder with a SKILL.md: its description, instructions, and supporting files.</dd></div>
-          <div><dt>Readable replies</dt><dd>Replies render as Markdown with syntax highlighting, and the files and folders they name open in your system's apps.</dd></div>
-          <div><dt>Performance</dt><dd>A page that measures what makes the app slow: how long keys take to show, long animation frames, renders, the main process and CPU.</dd></div>
+          <div><dt>Roll back a turn</dt><dd>Go back to before a turn. On your local machine, each file that Claude edited goes back too, and loses any changes you've made to it since. Changes made by commands aren't undone.</dd></div>
+          <div><dt>Queue or steer</dt><dd>Send a message while Claude works, and it waits for the next turn, or steer it into the one Claude is on.</dd></div>
+          <div><dt>CPU and memory</dt><dd>See how much CPU and memory a session and its commands use. That's for sessions on your local machine.</dd></div>
+          <div><dt>Background commands</dt><dd>See what Claude left running and what each command last printed, and stop the ones you no longer need.</dd></div>
+          <div><dt>What Claude made</dt><dd>The side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.</dd></div>
+          <div><dt>Your other sessions</dt><dd>Ask Claude which of your sessions need you. It reads one from another project only once you allow it.</dd></div>
+          <div><dt>Skills, MCP servers, and plugins</dt><dd>Read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.</dd></div>
+          <div><dt>Dictation</dt><dd>Speak a message, and a speech recognition model on your machine transcribes it. It knows only English.</dd></div>
         </dl>
       </div>
     </section>
 
-    <section class="facts" aria-label="How Floqix runs">
-      <div><h2>Your Claude Code</h2><p>Floqix runs the <code>claude</code> you already have, with your own sign-in and settings.</p></div>
-      <div><h2>One process per session</h2><p>Each session keeps its Claude Code running between messages, so what you allowed, the tools it loaded and the commands it left running are all still there.</p></div>
-      <div><h2>Open source</h2><p>Apache-2.0, on GitHub. No account and no telemetry.</p></div>
+    <section class="facts" aria-label="Three facts about Floqix">
+      <div><h2>Your own Claude Code</h2><p>On your local machine, Floqix runs the <code>claude</code> you've installed, with your sign-in, settings, hooks, and MCP servers.</p></div>
+      <div><h2>No Floqix account</h2><p>Floqix has no account and no telemetry of its own. Claude Code still sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.</p></div>
+      <div><h2>Open source</h2><p>Both the app and its own server, which it installs on your hosts, are on GitHub, under <span class="whole">Apache-2.0</span>.</p></div>
     </section>
 
     <section class="download" id="download" aria-labelledby="download-title">
@@ -147,12 +154,13 @@
             <h2 id="download-title">Download Floqix</h2>
             <p class="release-metadata"><span data-version>Latest release</span><span data-release-date></span><a href="releases/" data-release-notes>Release notes</a><span>Early development</span></p>
           </div>
-          <p>Install Claude Code and sign in to it first. Forking a session into its own worktree also needs Git. Floqix is in early development. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</p>
+          <p>To work on your local machine, install Claude Code and sign in to it first. In a container or on an SSH host, the app installs it for you. Floqix is in early development. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</p>
         </div>
         <div class="oses">
           <div class="os" id="os-win">
             <h3>Windows</h3>
             <div class="files"><a class="file main" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">Installer<small>.exe</small></a></div>
+            <p class="os-note">For Windows 10 or later, on x64.</p>
           </div>
           <div class="os" id="os-mac">
             <h3>macOS</h3>
@@ -160,7 +168,7 @@
               <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="macArm">Apple silicon<small>.dmg</small></a>
               <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="macIntel">Intel<small>.dmg</small></a>
             </div>
-            <p class="os-note">Less tested than on Windows: so far, only its automated tests use it on macOS.</p>
+            <p class="os-note">For macOS 13 or later. Drag Floqix to Applications before you open it, or it can't update itself. It's less tested here than on Windows: so far, only its automated tests use it.</p>
           </div>
           <div class="os" id="os-linux">
             <h3>Linux</h3>
@@ -168,7 +176,7 @@
               <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="deb">Debian and Ubuntu<small>.deb</small></a>
               <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="appimage">Any distribution<small>AppImage</small></a>
             </div>
-            <p class="os-note">Less tested than on Windows: so far, only its automated tests use it on Linux.</p>
+            <p class="os-note">For x86-64. The AppImage needs <code>libfuse2</code>, and has to be made executable. Floqix is less tested here than on Windows: so far, only its automated tests use it.</p>
           </div>
         </div>
         <div class="src">
@@ -186,15 +194,21 @@
         <h2 id="questions-title">Questions</h2>
         <dl>
           <dt>How far along is Floqix?</dt>
-          <dd>It's in early development. It's built and tested on Windows; on macOS and Linux, only its automated tests use it so far. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</dd>
+          <dd>It's in early development. It's built and tried by hand on Windows, and so far only its automated tests use it on macOS and Linux. It updates only when you click, and Settings can take you back to an earlier version. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</dd>
+          <dt>Is there a GUI for Claude Code?</dt>
+          <dd>Yes, and Floqix is one: an open-source desktop app for Windows, macOS, and Linux that runs Claude Code on your local machine, in a container, or on an SSH host.</dd>
+          <dt>Does Claude keep working when I close my laptop?</dt>
+          <dd>On a remote host, yes, in a container there or directly over SSH, and the chat catches up when you're back. If Claude needs your permission, it waits for you. Queued messages, and tasks waiting their turn, start only while Floqix is open and connected. A session on the laptop itself, in a container or not, pauses while the laptop sleeps.</dd>
+          <dt>How do I run Claude Code in a Docker container?</dt>
+          <dd>Start Docker, add a container as you create a project, and enter <code>localhost</code>. Floqix downloads the image, starts the container, and installs Claude Code in it, and you sign in from your browser. For a container on another machine, you run one command there. All your projects on a machine share its container.</dd>
+          <dt>Can Claude Code run on a remote server?</dt>
+          <dd>Yes. Add the server to Floqix as an SSH host, or add a container on it, and run one command on the server. An SSH host needs Linux with systemd, OpenSSH's server, a user with <code>sudo</code>, and a port that your laptop can reach. The <a href="https://github.com/floqix/floqix/blob/main/docs/guide.md">guide</a> has every step.</dd>
+          <dt>Which account do I need, and what does Floqix send?</dt>
+          <dd>The one you use with Claude Code: a Claude plan, or an API key on your local machine or an SSH host. Claude Code sends your chats to Anthropic, or to the provider you've set up. Floqix has no account and no telemetry of its own. It asks GitHub and floqix.com for updates, and gets the dictation model from Hugging Face once you ask for it. In each project, on a host too, it keeps copies of your plugins, your MCP servers with their tokens, and the skills you've added.</dd>
+          <dt>What doesn't Floqix do?</dt>
+          <dd>It has no terminal, file editor, phone app, or schedules, and you can't pick plan mode. On a host, rolling back a turn leaves the files as they are, and a message takes images but no other files.</dd>
           <dt>Is Floqix made by Anthropic?</dt>
-          <dd>No. It's an independent open-source project. Claude Code, which it runs, is made by Anthropic.</dd>
-          <dt>Which Claude Code does it run?</dt>
-          <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>.</dd>
-          <dt>Can it run sessions on a remote host?</dt>
-          <dd>Yes, in a container on that host, or directly on it when it's a Linux host you reach over SSH. Either way, they go on while your local machine sleeps or goes offline. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet.</dd>
-          <dt>Which operating systems does it run on?</dt>
-          <dd>Windows, macOS and Linux. It's built on Windows, and its end-to-end tests run on all three.</dd>
+          <dd>No. It's an independent open-source project, not made or endorsed by Anthropic, which makes Claude Code.</dd>
         </dl>
       </div>
     </section>
@@ -204,10 +218,11 @@
     <a class="mark" href="./"><svg viewBox="0 0 256 198.78" aria-hidden="true" focusable="false"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#8E9CE6" stroke="#8E9CE6" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#D2D7EE" stroke="#D2D7EE" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#FFC24B" stroke="#FFC24B" stroke-width="7.05" stroke-linejoin="round"/></svg>FLOQIX</a>
     <nav aria-label="Project">
       <a href="https://github.com/floqix/floqix">GitHub</a>
+      <a href="https://github.com/floqix/floqix/blob/main/docs/guide.md">Guide</a>
       <a href="releases/">Release notes</a>
       <a href="https://github.com/floqix/floqix/blob/main/LICENSE">Apache-2.0</a>
     </nav>
-    <p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+    <p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
   </footer>
 </body>
 </html>

@@ -86,6 +86,7 @@ h1 { font: 300 clamp(60px, 8.6vw, 124px)/.86 var(--display); letter-spacing: -.0
 .btn.ghost { border: 1px solid rgb(255 194 75 / .75); color: var(--gold); }
 .btn.ghost:hover { background: rgb(255 194 75 / .08); }
 .fine { margin-top: 18px; font-size: 13.5px; color: var(--dim); }
+.whole { white-space: nowrap; }
 .fine a, .download-head > p a, .faq dd a { color: var(--mist); text-decoration: underline; text-decoration-color: rgb(142 156 230 / .5); text-underline-offset: 3px; transition: text-decoration-color .3s; }
 .fine a:hover, .download-head > p a:hover, .faq dd a:hover { text-decoration-color: var(--gold); }
 
@@ -108,7 +109,8 @@ h1 { font: 300 clamp(60px, 8.6vw, 124px)/.86 var(--display); letter-spacing: -.0
 .dot.done { background: none; outline: 0; border: 1.5px solid var(--soft); }
 .dot.gold, .label .dot { background: var(--gold); outline-color: rgb(255 194 75 / .25); }
 
-.status { position: absolute; left: max(var(--pad), calc((100% - 1440px) / 2 + var(--pad))); bottom: 52px; z-index: 2; display: flex; gap: 26px; font: 500 11px/1 var(--text); letter-spacing: .22em; text-transform: uppercase; color: var(--soft); }
+.status { position: absolute; left: max(var(--pad), calc((100% - 1440px) / 2 + var(--pad))); bottom: 52px; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px 26px; font: 500 11px/1 var(--text); letter-spacing: .22em; text-transform: uppercase; color: var(--soft); }
+.status span { white-space: nowrap; }
 .status .dot { margin-right: 9px; }
 .status .waiting { color: var(--gold); }
 
@@ -116,12 +118,12 @@ h1 { font: 300 clamp(60px, 8.6vw, 124px)/.86 var(--display); letter-spacing: -.0
 .wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--pad); }
 h2 { font: 300 clamp(52px, 6.1vw, 88px)/.88 var(--display); text-transform: uppercase; letter-spacing: -.005em; color: var(--mist); }
 h3 { font: 400 clamp(30px, 2.8vw, 40px)/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--mist); }
+.intro { margin-top: 26px; max-width: 34em; font-size: 17px; line-height: 1.6; color: var(--body); }
 .shot { border-radius: 10px; overflow: hidden; background: #F5F5F5; box-shadow: 0 0 0 1px rgb(142 156 230 / .3), 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(3 5 16 / .95); }
 .shot.gold { outline: 1px solid rgb(255 194 75 / .7); box-shadow: 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(0 0 0 / .8); }
 
-/* How it works */
-.how { padding: 120px 0 48px; }
-.how .intro { margin-top: 26px; max-width: 34em; font-size: 17px; line-height: 1.6; color: var(--body); }
+/* What Floqix does */
+.features { padding: 120px 0 48px; }
 .line { position: relative; margin-top: 88px; --spine-x: 10px; }
 .moments { position: relative; list-style: none; }
 .spine { position: absolute; top: 0; bottom: 0; left: calc(var(--spine-x) - 40px); width: 80px; height: 100%; pointer-events: none; }
@@ -136,9 +138,8 @@ h3 { font: 400 clamp(30px, 2.8vw, 40px)/.95 var(--display); text-transform: uppe
 .moment .shot { width: min(var(--w, 100%), 100%); }
 .moment .shot.modal { border-radius: 11px; }
 picture { display: block; }
-.narrow-actions { display: none; }
 
-/* And more */
+/* Also in Floqix */
 .more { padding: 8px 0 24px; }
 .more .wrap { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 80px; }
 .more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-content: start; border-top: 1px solid var(--line); }
@@ -189,7 +190,8 @@ picture { display: block; }
 /* Footer */
 .foot { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px; padding: 56px var(--pad) 64px; border-top: 1px solid var(--line); background: #04060F; }
 .foot .mark { font-size: 17px; }
-.foot nav { display: flex; gap: 28px; font: 500 11.5px/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: var(--mist); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 14px 28px; font: 500 11.5px/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: var(--mist); }
+.foot nav a { white-space: nowrap; }
 .foot nav a:hover { color: var(--gold); }
 .foot p { margin-left: auto; max-width: 34em; text-align: right; font-size: 13.5px; line-height: 1.55; color: #8C96C8; }
 
@@ -244,8 +246,8 @@ picture { display: block; }
   .top { justify-content: space-between; }
   .hero-in { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); padding-top: 150px; }
   .moment { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); column-gap: 44px; }
-  /* Beside the heading, And more's two columns would be under 160px each, and the clone command
-     wouldn't fit its well: put the heading above. And more's list then runs full width, like the
+  /* Beside the heading, the two columns of Also in Floqix would be under 160px each, and the clone
+     command wouldn't fit its well: put the heading above. That list then runs full width, like the
      facts' hairline below it, so its last item drops its own. */
   .more .wrap, .src { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .more dl > div:last-child { border-bottom: 0; }
@@ -259,11 +261,10 @@ picture { display: block; }
   .hero-copy { padding-right: 0; }
   .app-wrap { margin-top: 56px; }
   .label { right: auto; left: 0; top: 130%; text-align: left; }
-  .status { left: var(--pad); bottom: 36px; }
-  .status .total, .status .answered { display: none; }
+  .status { left: var(--pad); right: var(--pad); bottom: 36px; }
+  .status .total { display: none; }
   .moment { grid-template-columns: minmax(0, 1fr); row-gap: 18px; padding: 0 0 72px 44px; }
   .moment .shot { width: min(var(--wn, var(--w, 100%)), 100%); }
-  .narrow-actions { display: block; width: 59.8%; margin-left: auto; border-top: 1px dashed #D5D7DE; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .facts > div, .facts > div + div { padding: 36px 0; border-left: 0; border-bottom: 0; }
   .facts > div:last-child { border-bottom: 1px solid var(--line); }
@@ -281,6 +282,8 @@ picture { display: block; }
   .release-jump select { padding: 10px 12px; border: 1px solid rgb(142 156 230 / .4); border-radius: 4px; background: var(--void); font: 500 14px/1 var(--text); color: var(--paper); }
 }
 @media (max-width: 560px) {
+  /* Its three places fit one line down to 360px, and the last goes under them below that. */
+  .status { column-gap: 18px; }
   .release h2 { font-size: 32px; }
   .copy-link { margin-left: 0; }
   .release li { flex-direction: column; gap: 2px; }

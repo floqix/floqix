@@ -1,8 +1,8 @@
 # Starts the app on Windows, macOS and Linux, uses it as a user would, and checks that
 # each screen it reaches looks as it does in the reference screenshots in e2e/screenshots/
 # (see e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran,
-# and each run on main updates the README's coverage badge for each system it ran on (see
-# "Coverage" in e2e/CLAUDE.md).
+# and each run on main updates the coverage badge in docs/development.md for each system it
+# ran on (see "Coverage" in e2e/CLAUDE.md).
 #
 # On Linux, it also has the app set containers and SSH hosts up for real, and use them, with
 # what can go wrong at each step going wrong (see e2e/remote-hosts/CLAUDE.md).
@@ -328,8 +328,8 @@ jobs:
             gh issue create --title "$TITLE" --body-file report.md
           fi
 
-  # The README's badges, after each run on main whose tests pass on every system it ran on:
-  # the share of the app's lines that the tests ran on each. They go in the badges branch,
+  # docs/development.md's badges, after each run on main whose tests pass on every system it
+  # ran on: the share of the app's lines that the tests ran on each. They go in the badges branch,
   # which holds nothing else, as e2e-coverage-windows.json, e2e-coverage-macos.json and
   # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:

@@ -1,6 +1,6 @@
 // The field of light: ribbons of particles drawn with WebGL, one ribbon per session.
 // The hero's field is one still frame laid out around the app window, with the ribbon of
-// the session that asks for you in gold. The spine down "How it works" is one thin ribbon
+// the session that asks for you in gold. The spine down "What Floqix does" is one thin ribbon
 // that moves, gold beside the feature where a session asks. Without WebGL the page keeps
 // its CSS; with reduced motion the spine holds still too.
 (() => {
@@ -337,7 +337,7 @@
     { // the working session, sweeping under the window
       pts: [[-0.984, 1.705], [-0.379, 1.507], [0.147, 1.33], [0.68, 1.235], [0.95, 1.26], [1.2, 1.181]],
       w: [4, 104], twists: 1.75, phi0: 1.25, threads: 70, step: 3.0, ripples: 13, ripple: 5, alpha: 0.8, fadeIn: 0.34, fadeOut: 0.05 },
-    { // another session that has answered, arcing over the window
+    { // the session that waits its turn, arcing over the window
       pts: [[-0.38, 0.02], [-0.06, -0.12], [0.3, -0.34], [0.66, -0.3], [0.98, -0.2], [1.25, -0.3]],
       w: [4, 92], twists: 1.3, phi0: 0.55, threads: 62, step: 3.0, ripples: 12, ripple: 5, alpha: 0.7, fadeIn: 0.3, fadeOut: 0.05 },
     { // the session that asks: through its label, folding through the ring under the window
@@ -410,7 +410,7 @@
     }
   }
 
-  // ---- The spine down "How it works" ----
+  // ---- The spine down "What Floqix does" ----
   const line = document.querySelector('.line');
   const spineCanvas = line && line.querySelector('.spine');
   if (spineCanvas) {

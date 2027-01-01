@@ -1,22 +1,25 @@
 # Where the site's images come from
 
-Every image here is cut from the app's own screenshots in `docs/images/` (2400 by 1520 pixels each). Each image's origin is also recorded in the `.json` file beside it, which `impeccable embed-prompt --read <file>` prints.
+Every image here is cut from one of the app's own screenshots in `docs/images/`, and shows a moment the app was really in: nothing is pasted together or drawn over. `docs/CLAUDE.md` says how those are taken. Each image's origin is also in the `.json` file beside it, which `impeccable embed-prompt --read <file>` prints.
 
-| File | Cut from | Box (x, y, width, height) | Scale |
-| --- | --- | --- | --- |
-| `app-asking.webp` | `permission-prompt.png`, with two pieces placed on it (below) | 0, 0, 2400, 1520 | 2/3 |
-| `sidebar.webp` | `main-window.png` | 0, 84, 476, 500 | 1 |
-| `steps.webp` | `permission-prompt.png` | 650, 552, 1560, 448 | 1 |
-| `steps-narrow.webp` | `permission-prompt.png` | 650, 552, 720, 448 | 1 |
-| `question.webp` | `permission-prompt.png` | 664, 1032, 1538, 450 | 1 |
-| `question-narrow.webp` | `permission-prompt.png` | 664, 1032, 736, 326 | 1 |
-| `question-narrow-actions.webp` | `permission-prompt.png` | 1744, 1386, 440, 72 | 1 |
-| `edit.webp` | `main-window.png` | 652, 262, 1550, 572 | 1 |
-| `edit-narrow.webp` | `main-window.png` | 652, 262, 720, 572 | 1 |
-| `rollback.webp` | `roll-back.png` | 781, 482, 838, 555 | 1 |
-| `agent-map.webp` | `agent-map.png` | 640, 537, 1120, 446 | 1 |
-| `agent-map-narrow.webp` | `agent-map.png` | 1180, 700, 520, 270 | 1 |
+| File | Cut from | Box (x, y, width, height) | Scale | On the page |
+| --- | --- | --- | --- | --- |
+| `app-asking.webp` | `session-waiting.png` | 0, 0, 2400, 1520 | 2/3 | The hero |
+| `new-project.webp` | `new-project.png` | 640, 359, 1120, 802 | 1 | Choose where Claude works |
+| `new-project-narrow.webp` | `new-project.png` | 656, 514, 604, 534 | 1 | |
+| `hosts.webp` | `hosts.png` | 640, 112, 1584, 558 | 1 | Set up a host with one command |
+| `hosts-narrow.webp` | `hosts-narrow.png` | 408, 112, 792, 562 | 1 | |
+| `tasks.webp` | `tasks.png` | 880, 112, 1584, 940 | 1 | Hand over a list of tasks |
+| `tasks-narrow.webp` | `tasks-narrow.png` | 560, 414, 632, 648 | 1 | |
+| `changes.webp` | `diff.png` | 1362, 88, 1502, 664 | 1 | Read the diff, then allow it |
+| `question-narrow.webp` | `session-waiting-narrow.png` | 420, 948, 768, 544 | 1 | |
+| `fork.webp` | `fork.png` | 0, 0, 1670, 1280 | 1 | Fork a reply into its own worktree |
+| `fork-narrow.webp` | `fork.png` | 0, 164, 480, 292 | 1 | |
+| `agent-map.webp` | `agent-map.png` | 880, 517, 1120, 686 | 1 | Follow Claude's subagents |
+| `agent-map-narrow.webp` | `agent-map.png` | 1414, 676, 520, 506 | 1 | |
 
-`app-asking.webp` is the one composite: the whole `permission-prompt.png` window, with the session list from `main-window.png` (box 0, 84, 476, 500) placed where it sits in its own screenshot, and the waiting icon from `permission-prompt.png` (box 56, 322, 40, 44) placed on that session's row at 56, 386. It shows a moment the app does reach, a session waiting on its question beside three others, made from two screenshots taken at different times. A screenshot taken at one such moment would replace it.
+The `-narrow` files are what `index.html` serves to screens 900 pixels wide or less, so that the app's text stays readable there: tighter cuts, or cuts from a screenshot of a narrower window, where the app has room for less. `question-narrow.webp` shows another part of the app than `changes.webp` does, the question itself with its buttons, as the whole diff doesn't fit a phone.
 
-The `-narrow` files are tighter cuts that `index.html` serves to screens 900 pixels wide or less, so the app's text stays readable there. On those screens the question is shown as two cuts, one above the other: the question with the six lines of its diff that the prompt has room for, then Deny and Allow once, with a dashed line between them where the diff's scrollbar and Open diff are left out. When the screenshots in `docs/images/` are taken again, cut these again from the same boxes, and check the boxes still frame the same parts.
+On the page, each is drawn at 0.46 of its own pixels, which `--w` and, for a narrow one, `--wn` set on its figure in `index.html`: the image's width times 0.46. So a cut that changes width changes its `--w` too.
+
+When the screenshots in `docs/images/` are taken again, cut these again from the same boxes, and look at each one: a box that still fits by its numbers can cut a row in two once the app's layout has changed.
