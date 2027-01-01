@@ -2,7 +2,7 @@
 
 ## UI direction
 
-The app's planned layout: a left sidebar of sessions, projects and tasks, a tab strip per session (chat, terminals, files), a right sidebar (Summary, Files, Browser, Reviews), and a Kanban board of sessions by status.
+The app's layout is a sidebar with the sessions and projects, and under them the pages, such as Tasks, Hosts and Skills; beside it, a session's chat, or the page you've opened; and at the chat's right, a side panel with Artifacts, Performance and Changes. Planned, and not built yet: a tab strip per session (chat, terminals, files), more in the side panel (Summary, Files, Browser, Reviews), and a Kanban board of sessions by status.
 
 - Whenever you add a UI component or change how one looks, make it look and move like the rest of the app, even when the request doesn't mention it. Its text comes from the text styles and its colours and shadows from the palette (see Typography and Colours below). Take its sizes, spacing and corners, its icons, its animations and transitions, and how it responds to hover, press, focus and the keyboard from the closest component the app already has, not from our shadcn/ui theme's defaults or values of your own.
 - As the user asked, the app is consistent: what does the same job anywhere in it looks, reads and behaves the same, so nothing has to be learnt twice (see "Consistency" below).
