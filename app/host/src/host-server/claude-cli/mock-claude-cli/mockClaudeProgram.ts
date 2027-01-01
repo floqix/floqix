@@ -5,8 +5,9 @@
 // says it in, and any other line comes back as {"echo": line}. When its input ends, it
 // prints {"bye": true} and ends. Asked for its sign-in as text, `auth status --text`, it says
 // what MockClaudeCli was given and ends with code 0, or with code 1 when that was nothing, as
-// claude does when it isn't signed in. It's an entry point: Node runs this file, and nothing
-// imports it, so its class isn't exported.
+// claude does when it isn't signed in. Asked to update itself, `update`, it says that it's up to
+// date and ends. It's an entry point: Node runs this file, and nothing imports it, so its class
+// isn't exported.
 import readline from 'node:readline';
 
 class MockClaudeProgram {
@@ -20,9 +21,15 @@ class MockClaudeProgram {
 
   run() {
     const authStatus = this.takeAuthStatus();
-    if (this.args.join(' ') === 'auth status --text') {
+    const command = this.args.join(' ');
+    if (command === 'auth status --text') {
       process.stdout.write(`${authStatus ?? 'Not logged in. Run claude auth login to authenticate.'}\n`);
       this.exitWith(authStatus === undefined ? 1 : 0);
+      return;
+    }
+    if (command === 'update') {
+      process.stdout.write('The mock claude is up to date\n');
+      this.exitWith(0);
       return;
     }
     MockClaudeProgram.print({ args: this.args, cwd: process.cwd(), nodeOptions: process.env.NODE_OPTIONS ?? null });
