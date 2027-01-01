@@ -222,6 +222,8 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 | Say | Not | What it is |
 | --- | --- | --- |
 | mock | stand-in, pretend, fake | What a test, or a hidden copy of the app, uses in place of the real thing, as `--mock-claude` does. |
+| provider | factory, locator | What gives the rest of the code the real thing or its mock, as the same base class: `ClaudeCliProvider`. |
+| feeder | | What has the answers that a test wants a mock to give: `MockClaudeCliFeeder`. |
 | reference screenshot | kept screenshot | What an end-to-end test compares its screenshot with. |
 | ID, `tabId`: "the project whose ID is `projectId`" | number, "the project numbered `projectId`" | What tells one of a kind from another, even when it's made of digits. |
 | index | number, place | Where an item is in an array, from 0. |
@@ -280,6 +282,7 @@ These hold even where another word is more usual:
 - **Dispatch**, for handing each message that has been on the event bus to the claude it's for.
 - **Active**, for a session whose reader may read what's on the event bus for it, and **concurrency manager**, for what sets which are.
 - **Metadata**, for the details that only an event's type has, rather than data or payload.
+- **Provider**, for what gives the code the real thing or its mock, and **feeder**, for what has the answers that a test wants a mock to give.
 - **Agents**, in the agents pill and the agent map, for what are subagents everywhere else.
 
 ### What keeps its name
