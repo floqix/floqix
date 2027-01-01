@@ -1,4 +1,4 @@
-import type { ClaudeCli } from '../../../claude-cli/claudeCli.ts';
+import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../../../claude-installer/claudeInstaller.ts';
 import type { EventBus } from '../../../event-bus/eventBus.ts';
 

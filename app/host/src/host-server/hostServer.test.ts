@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
-import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';

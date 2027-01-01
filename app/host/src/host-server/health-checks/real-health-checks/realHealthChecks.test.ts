@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { MockClaudeCli } from '../../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { TempFolder } from '../../../test-helpers/tempFolder.ts';
 import { RealHealthChecks } from './realHealthChecks.ts';
 

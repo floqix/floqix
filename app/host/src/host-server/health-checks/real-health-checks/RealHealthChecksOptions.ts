@@ -1,4 +1,4 @@
-import type { ClaudeCli } from '../../../claude-cli/claudeCli.ts';
+import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 
 // What the health checks try on this host (see RealHealthChecks).
 export interface RealHealthChecksOptions {

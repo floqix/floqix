@@ -1,4 +1,4 @@
-import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
 import type { HealthChecks } from '../health-checks/healthChecks.ts';
 import type { HostServerUpdater } from '../../host-server-updater/hostServerUpdater.ts';

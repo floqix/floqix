@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from '../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { MockHealthChecks } from '../../../host/src/host-server/health-checks/mockHealthChecks.ts';
 import { HostServer } from '../../../host/src/host-server/hostServer.ts';

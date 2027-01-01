@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { MessageDispatcher } from './messageDispatcher.ts';
 import { Processes } from './processes/processes.ts';

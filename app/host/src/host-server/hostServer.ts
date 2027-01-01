@@ -4,8 +4,8 @@
 // each other what has happened through its event bus.
 import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
-import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
-import { ClaudeCliProvider } from '../claude-cli/claudeCliProvider.ts';
+import type { ClaudeCli } from './claude-cli/claudeCli.ts';
+import { ClaudeCliProvider } from './claude-cli/claudeCliProvider.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { HealthChecksProvider } from './health-checks/healthChecksProvider.ts';
 import { HostServerUpdaterProvider } from '../host-server-updater/hostServerUpdaterProvider.ts';

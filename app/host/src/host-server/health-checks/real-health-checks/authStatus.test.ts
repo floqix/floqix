@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MockClaudeCli } from '../../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
-import { RealClaudeCli } from '../../../claude-cli/realClaudeCli.ts';
+import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
 import { AuthStatus } from './authStatus.ts';
 
 test('gives what claude says of its sign-in', async () => {

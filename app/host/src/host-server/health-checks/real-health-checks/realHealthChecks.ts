@@ -1,6 +1,6 @@
 // The health checks, each tried on this host: the machine's (see MachineChecks) and claude's
 // (see ClaudeCheck), at the same time.
-import { ClaudeCliProvider } from '../../../claude-cli/claudeCliProvider.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeProgram } from '../../../protocol/interfaces/ClaudeProgram.ts';
 import { HealthChecks } from '../healthChecks.ts';
 import { AuthStatus } from './authStatus.ts';
