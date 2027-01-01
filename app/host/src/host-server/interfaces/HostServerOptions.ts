@@ -24,7 +24,11 @@ export interface HostServerOptions {
   pairingCodes?: PairingCodes;
   // The checks of its host's health: what HealthChecksProvider gives, unless a test gives a mock.
   healthChecks?: HealthChecks;
-  // What updates it, if it updates itself.
+  // Ends the program it runs in, which Docker or systemd then starts again. With this, it updates
+  // itself when an app asks, and restarts as the latest version. Without it, something else updates
+  // it, as the app does the one on the local machine.
+  restart?: () => void;
+  // What it updates itself with: what HostServerUpdaterProvider gives, unless a test gives a mock.
   updater?: HostServerUpdater;
   // Told what happens, for its log.
   log?: (message: string) => void;

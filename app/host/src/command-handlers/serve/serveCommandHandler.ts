@@ -7,7 +7,6 @@
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
 import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
-import { RealHostServerUpdater } from '../../host-server-updater/real-host-server-updater/realHostServerUpdater.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
@@ -24,7 +23,7 @@ export class ServeCommandHandler extends CommandHandler {
   }
 
   async handle() {
-    const { SOCKET, DATA, BROWSER, KIND, VERSION, ARCHIVE, LOGIN, UPDATE_CLAUDE } = ServerSettings;
+    const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await SshHost.enterLoginEnvironment();
     const server = new HostServer({
       dataDir: DATA,
@@ -32,7 +31,7 @@ export class ServeCommandHandler extends CommandHandler {
       version: VERSION,
       browser: BROWSER,
       pairingCodes: new PairingCodes(DATA),
-      updater: new RealHostServerUpdater({ archive: ARCHIVE, kind: KIND, version: VERSION, stop: StopSignals.stop, log: ServerLog.write }),
+      restart: StopSignals.stop,
       log: ServerLog.write,
     });
     await server.listen(SOCKET);

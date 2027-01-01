@@ -75,8 +75,8 @@ function corruptedArchive() {
 }
 
 // What updates a server of version 1.6.7, on kind, to the version in archive.
-function updaterTo(archive: string, kind = 'container', stop = () => {}) {
-  return new RealHostServerUpdater({ archive, kind, version: '1.6.7', stop, log: () => {} });
+function updaterTo(archive: string, kind = 'container', restart = () => {}) {
+  return new RealHostServerUpdater({ archive, kind, version: '1.6.7', restart, log: () => {} });
 }
 
 // Has the folder that this program's environment variable names, its temporary folder or its data
@@ -282,16 +282,16 @@ test('deletes what it downloaded when it couldn’t be installed', NEEDS_HOST, a
   assert.deepEqual(fs.readdirSync(temporary), []);
 });
 
-test('stops the server when it’s told to restart it, for Docker or systemd to start it again', async (t) => {
+test('ends the program when it’s told to restart the server, for Docker or systemd to start it again', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  let stops = 0;
-  const updater = updaterTo('file:///no/such/host-server.tar.gz', 'container', () => (stops += 1));
+  let ends = 0;
+  const updater = updaterTo('file:///no/such/host-server.tar.gz', 'container', () => (ends += 1));
 
   // When
   updater.restart();
   t.mock.timers.runAll();
 
   // Then
-  assert.equal(stops, 1);
+  assert.equal(ends, 1);
 });

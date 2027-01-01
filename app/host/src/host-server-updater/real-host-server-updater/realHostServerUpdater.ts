@@ -49,6 +49,6 @@ export class RealHostServerUpdater extends HostServerUpdater {
   }
 
   restart() {
-    setTimeout(this.options.stop, RealHostServerUpdater.ANSWER_MS);
+    setTimeout(this.options.restart, RealHostServerUpdater.ANSWER_MS);
   }
 }

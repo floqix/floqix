@@ -6,6 +6,7 @@ import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { HealthChecksProvider } from '../health-checks/healthChecksProvider.ts';
+import { HostServerUpdaterProvider } from '../host-server-updater/hostServerUpdaterProvider.ts';
 import { Connection } from './connection/connection.ts';
 import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
 import { HostHealth } from './hostHealth.ts';
@@ -37,8 +38,9 @@ export class HostServer {
     browser,
     pairingCodes,
     healthChecks = HealthChecksProvider.get(kind, dataDir),
-    updater,
     log = () => {},
+    restart,
+    updater = restart && HostServerUpdaterProvider.get({ kind, version, restart, log }),
   }: HostServerOptions) {
     this.log = log;
     this.busEvents = new BusEventStore(() => eventsDir, log);
