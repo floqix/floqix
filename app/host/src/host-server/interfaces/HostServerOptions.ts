@@ -22,7 +22,7 @@ export interface HostServerOptions {
   browser?: string;
   // The pairing codes that the app's commands left, when there are any to prove.
   pairingCodes?: PairingCodes;
-  // The checks of its host's health, if it makes any.
+  // The checks of its host's health: what HealthChecksProvider gives, unless a test gives a mock.
   healthChecks?: HealthChecks;
   // What updates it, if it updates itself.
   updater?: HostServerUpdater;

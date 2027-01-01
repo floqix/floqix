@@ -5,6 +5,7 @@
 import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { HealthChecksProvider } from '../health-checks/healthChecksProvider.ts';
 import { Connection } from './connection/connection.ts';
 import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
 import { HostHealth } from './hostHealth.ts';
@@ -35,7 +36,7 @@ export class HostServer {
     claudeInstaller,
     browser,
     pairingCodes,
-    healthChecks,
+    healthChecks = HealthChecksProvider.get(kind, dataDir),
     updater,
     log = () => {},
   }: HostServerOptions) {
@@ -44,7 +45,7 @@ export class HostServer {
     this.eventBus = new EventBus(log, this.busEvents);
     this.processes = new Processes({ dataDir, claude, claudeInstaller, browser, eventBus: this.eventBus, log });
     new MessageDispatcher(this.processes, this.eventBus);
-    const health = healthChecks && new HostHealth(healthChecks, this.eventBus, log);
+    const health = new HostHealth(healthChecks, this.eventBus, log);
     this.connectionOptions = { kind, version, pairingCodes, health, updater, busEvents: this.busEvents };
   }
 

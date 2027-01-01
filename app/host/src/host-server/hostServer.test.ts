@@ -33,10 +33,11 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // The ID of the app whose .floqix folders the tests are about.
 const APP = 'this-app';
 
-// A host server for the test t, which runs the mock claude, and the mock of its installer, with
-// what options has. It's stopped, and its processes with it, when the test ends.
+// A host server for the test t, which runs the mocks of claude, of its installer and of the health
+// checks, with what options has. It's stopped, and its processes with it, when the test ends.
 function hostServer(t: TestContext, options: Partial<HostServerOptions> = {}) {
-  const server = new HostServer({ dataDir: TempFolder.make(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), ...options });
+  const mocks = { claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller(), healthChecks: new MockHealthChecks() };
+  const server = new HostServer({ dataDir: TempFolder.make(), ...mocks, ...options });
   t.after(() => server.stop(2000));
   return server;
 }
@@ -909,7 +910,7 @@ test('says why it couldn’t make a project’s .floqix folder', async (t) => {
 
 test('says how its host is, as the health checks found', async (t) => {
   // Given
-  const app = await greeted(t, { healthChecks: new MockHealthChecks() });
+  const app = await greeted(t);
   // The first time has the checks start, which the mock's do at once.
   await app.request('health', {});
 
@@ -922,7 +923,7 @@ test('says how its host is, as the health checks found', async (t) => {
 
 test('answers without a report while the health checks have found nothing yet', async (t) => {
   // Given
-  const app = await greeted(t, { healthChecks: new MockHealthChecks() });
+  const app = await greeted(t);
 
   // When
   const response = await app.request('health', {});
@@ -963,7 +964,7 @@ test('goes on answering while the health checks run', async (t) => {
 test('stops the health checks for an app that has gone', async (t) => {
   // Given
   const leave = t.mock.method(HostHealth.prototype, 'leave');
-  const app = await greeted(t, { healthChecks: new MockHealthChecks() });
+  const app = await greeted(t);
   await app.request('health', {});
 
   // When
@@ -989,24 +990,13 @@ test('on the local machine, checks the claude that the app gives', async (t) => 
 
 test('rejects a claude to check that the app gives, except on the local machine', async (t) => {
   // Given
-  const app = await greeted(t, { healthChecks: new MockHealthChecks() });
+  const app = await greeted(t);
 
   // When
   const response = await app.request('health', { claude: { program: 'claude', env: {} } });
 
   // Then
   assert.ok(rejected(response, /Only the host server on the local machine runs a claude that the app gives/));
-});
-
-test('rejects health on a server that doesn’t check its host’s', async (t) => {
-  // Given
-  const app = await greeted(t);
-
-  // When
-  const response = await app.request('health', {});
-
-  // Then
-  assert.ok(rejected(response, /doesn't check its host's health/), JSON.stringify(response));
 });
 
 test('updates itself when the app asks, and answers with the version it has installed', async (t) => {

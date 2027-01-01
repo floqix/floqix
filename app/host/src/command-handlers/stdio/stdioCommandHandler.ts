@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { finished } from 'node:stream';
-import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
@@ -31,8 +30,6 @@ export class StdioCommandHandler extends CommandHandler {
       eventsDir: ServerSettings.DATA,
       kind: ServerSettings.KIND,
       browser: ServerSettings.BROWSER,
-      // They leave out the memory, which only Linux says enough of (see MemoryCheck).
-      healthChecks: new RealHealthChecks({ memory: false }),
       log: ServerLog.write,
     });
     server.serve(process.stdin, process.stdout);

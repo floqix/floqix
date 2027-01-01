@@ -6,7 +6,6 @@
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
 import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
-import { RealHealthChecks } from '../../health-checks/real-health-checks/realHealthChecks.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
 import { RealHostServerUpdater } from '../../host-server-updater/real-host-server-updater/realHostServerUpdater.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
@@ -33,7 +32,6 @@ export class ServeCommandHandler extends CommandHandler {
       version: VERSION,
       browser: BROWSER,
       pairingCodes: new PairingCodes(DATA),
-      healthChecks: new RealHealthChecks({ dataDir: DATA, memory: true }),
       updater: new RealHostServerUpdater({ archive: ARCHIVE, kind: KIND, version: VERSION, stop: StopSignals.stop, log: ServerLog.write }),
       log: ServerLog.write,
     });

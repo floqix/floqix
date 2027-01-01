@@ -1,8 +1,9 @@
 // For the tests of the app's connections to hosts (see HostConnection): a host server (see
 // app/host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
-// its own, whose processes run the mocks of claude and of its installer that the host
-// server's own tests run (see MockClaudeCli and MockClaudeInstaller), and the command that
-// joins the app to it, host-server connect, as docker exec or ssh runs it on a host.
+// its own, which runs the mocks that the host server's own tests run, of claude, of its
+// installer and of the health checks (see MockClaudeCli, MockClaudeInstaller and
+// MockHealthChecks), and the command that joins the app to it, host-server connect, as docker
+// exec or ssh runs it on a host.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -10,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { MockHealthChecks } from '../../../host/src/health-checks/mockHealthChecks.ts';
 import { HostServer } from '../../../host/src/host-server/hostServer.ts';
 import type { HostServerUpdater } from '../../../host/src/host-server-updater/hostServerUpdater.ts';
 import { PairingCodes } from '../../../host/src/pairing-codes/pairingCodes.ts';
@@ -47,7 +49,7 @@ export class TestHostServer {
     const folder = TempFolder.make();
     const dataDir = path.join(folder, 'data');
     const pairing = TestHostServer.pairingIn(dataDir);
-    const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, pairingCodes: pairing, updater });
+    const server = new HostServer({ dataDir, claude: new MockClaudeCli(), claudeInstaller, healthChecks: new MockHealthChecks(), pairingCodes: pairing, updater });
     const socketPath = TestSocket.newPath();
     await server.listen(socketPath);
     return new TestHostServer(folder, pairing, socketPath, server);

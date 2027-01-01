@@ -12,8 +12,8 @@ export interface ConnectionOptions {
   version: string;
   // The pairing codes the app's commands left, when there are any to prove.
   pairingCodes?: PairingCodes;
-  // What checks the host's health, if the server does.
-  health?: HostHealth;
+  // How the host is, which the server checks.
+  health: HostHealth;
   // What updates the server, if it updates itself.
   updater?: HostServerUpdater;
   // What stores the events that the server's event bus receives.
