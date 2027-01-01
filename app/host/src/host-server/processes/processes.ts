@@ -55,7 +55,7 @@ export class Processes {
   // from their files, and those started since.
   constructor({
     dataDir,
-    claude = ClaudeCliProvider.get(),
+    claude,
     claudeInstaller = ClaudeInstallerProvider.get(),
     browser = '/usr/local/bin/host-server-browser',
     eventBus = new EventBus(),

@@ -4,6 +4,8 @@
 // each other what has happened through its event bus.
 import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
+import { ClaudeCliProvider } from '../claude-cli/claudeCliProvider.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { HealthChecksProvider } from '../health-checks/healthChecksProvider.ts';
 import { HostServerUpdaterProvider } from '../host-server-updater/hostServerUpdaterProvider.ts';
@@ -21,6 +23,7 @@ export class HostServer {
   readonly processes: Processes;
   readonly eventBus: EventBus;
   readonly busEvents: BusEventStore;
+  private readonly claude: ClaudeCli;
   private readonly log: (message: string) => void;
   private readonly connectionOptions: ConnectionOptions;
   // Where it listens, if it does.
@@ -33,7 +36,7 @@ export class HostServer {
     eventsDir = dataDir,
     kind = 'container',
     version = '',
-    claude,
+    claude = ClaudeCliProvider.get(),
     claudeInstaller,
     browser,
     pairingCodes,
@@ -42,6 +45,7 @@ export class HostServer {
     restart,
     updater = restart && HostServerUpdaterProvider.get({ kind, version, restart, log }),
   }: HostServerOptions) {
+    this.claude = claude;
     this.log = log;
     this.busEvents = new BusEventStore(() => eventsDir, log);
     this.eventBus = new EventBus(log, this.busEvents);
@@ -62,6 +66,11 @@ export class HostServer {
   // output: the same stream for a socket, or a program's stdin and stdout.
   serve(input: Readable, output: Writable) {
     new Connection(input, output, this.processes, this.log, this.connectionOptions);
+  }
+
+  // Updates Claude Code, if it's installed, while the server gets on with its work.
+  updateClaude() {
+    this.claude.update(this.log);
   }
 
   // Stops listening, and ends every process, killing those that go on after graceMs, which

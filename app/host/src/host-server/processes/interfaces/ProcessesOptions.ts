@@ -6,9 +6,8 @@ import type { EventBus } from '../../../event-bus/eventBus.ts';
 export interface ProcessesOptions {
   // The folder the processes' files are kept in, made if it isn't there.
   dataDir: string;
-  // The claude each process runs: what ClaudeCliProvider gives, unless a test gives a mock of its
-  // own.
-  claude?: ClaudeCli;
+  // The claude each process runs, but for those that the app gives one (see Processes.start).
+  claude: ClaudeCli;
   // What installs Claude Code: what ClaudeInstallerProvider gives, unless a test gives a mock.
   claudeInstaller?: ClaudeInstaller;
   // The program a process whose links the app opens is given as its browser, which hands
