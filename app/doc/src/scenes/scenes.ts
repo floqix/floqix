@@ -1,0 +1,32 @@
+import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
+import { ContainerScene } from './containerScene.ts';
+import { FirstSessionScene } from './firstSessionScene.ts';
+import { HostsScene } from './hostsScene.ts';
+import { QueueScene } from './queueScene.ts';
+import type { Scene } from './scene.ts';
+import { SettingsScene } from './settingsScene.ts';
+import { SshHostScene } from './sshHostScene.ts';
+import { TasksScene } from './tasksScene.ts';
+import { WindowScene } from './windowScene.ts';
+
+// Every scene that the documentation's pictures are taken in.
+export class Scenes {
+  private static readonly ALL: readonly Scene[] = [
+    new WindowScene(),
+    new FirstSessionScene(),
+    new ContainerScene(),
+    new SshHostScene(),
+    new HostsScene(),
+    new TasksScene(),
+    new ConcurrencyLimitScene(),
+    new QueueScene(),
+    new SettingsScene(),
+  ];
+
+  // The scenes with the names given, or all of them without any.
+  static of(names: string[]) {
+    const unknown = names.find((name) => !Scenes.ALL.some((scene) => scene.name === name));
+    if (unknown) throw new Error(`There's no scene called ${unknown}. They are ${Scenes.ALL.map(({ name }) => name).join(', ')}.`);
+    return names.length === 0 ? Scenes.ALL : Scenes.ALL.filter(({ name }) => names.includes(name));
+  }
+}

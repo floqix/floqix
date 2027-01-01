@@ -1,5 +1,6 @@
 import type { DevTools } from './dev-tools/devTools.ts';
 import type { Target } from './interfaces/Target.ts';
+import type { Box } from '../interfaces/Crop.ts';
 import type { PageElements } from './pageElements.ts';
 import { Png } from '../png/png.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -16,6 +17,10 @@ export class PageScreenshots {
   // The colour of what's painted over: a magenta the app never draws, so it can't be
   // taken for the app.
   private static readonly MASK = [255, 0, 255, 255];
+  // A picture for the documentation: a WebP of this quality, out of 100, at this many pixels to
+  // each of the page's, so its text is sharp on a high-density screen.
+  private static readonly PICTURE_QUALITY = 90;
+  private static readonly PICTURE_SCALE = 2;
   // How many screenshots in a row must look alike for the page to have stopped changing.
   private static readonly STILL_LOOKS = 3;
   // Hides the caret, once for the page.
@@ -77,6 +82,14 @@ export class PageScreenshots {
   async now() {
     // As the protocol says Page.captureScreenshot answers.
     const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    return Buffer.from(data, 'base64');
+  }
+
+  // What box holds of the page now, as a picture for the documentation.
+  async picture({ left, top, width, height }: Box) {
+    const clip = { x: left, y: top, width, height, scale: PageScreenshots.PICTURE_SCALE };
+    // As the protocol says Page.captureScreenshot answers.
+    const { data } = (await this.page.send('Page.captureScreenshot', { format: 'webp', quality: PageScreenshots.PICTURE_QUALITY, clip })) as { data: string };
     return Buffer.from(data, 'base64');
   }
 

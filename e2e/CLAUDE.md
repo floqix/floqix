@@ -76,6 +76,8 @@ A test makes its folders and starts the app in them (`AppFolders.make(t).startAp
 
 The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/png/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the reference screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.
 
+The documentation's pictures of the app are taken through `lib/` as well, by the scenes in `app/doc/src/scenes/`, which start the app as a test does and take each picture with `App.picture` (see "The pictures" in `app/doc/CLAUDE.md`). So when you change what `App`, `AppFolders`, `Turn` or `HeldEvents` offers, run `npm run typecheck` in `app/doc/` too.
+
 Its files, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
 - `*.test.ts`: the tests.

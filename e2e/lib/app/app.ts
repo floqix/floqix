@@ -6,6 +6,7 @@ import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Box, Crop } from '../interfaces/Crop.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
+import type { PictureFrame } from './interfaces/PictureFrame.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Keyboard } from './keyboard.ts';
 import type { MouseButton } from './mouse-buttons/mouseButton.ts';
@@ -116,6 +117,23 @@ export class App {
     };
     await this.resize(width, height);
     return { png, problems, narrowest, crops };
+  }
+
+  // A picture of the page for the documentation, rather than for a test to check (see "The
+  // pictures" in app/doc/CLAUDE.md): what frame says of it, or all of it, once it has stopped
+  // changing, as a WebP. The mouse is moved out of the way first, unless pointing says it's
+  // pointing at what the picture is of, such as a button that shows only then. What timers points
+  // at goes on changing, so the picture doesn't wait for it, but shows it.
+  async picture({ of, padding = 0, width = Infinity, height = Infinity }: PictureFrame = {}, { pointing = false, timers = [] }: { pointing?: boolean; timers?: Target[] } = {}) {
+    if (!pointing) await this.moveMouseAway();
+    await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(timers, false));
+    const box = of ? await this.boxAround(of) : { left: 0, top: 0, ...this.size };
+    return this.screenshots.picture({
+      left: box.left - padding,
+      top: box.top - padding,
+      width: Math.min(box.width + 2 * padding, width),
+      height: Math.min(box.height + 2 * padding, height),
+    });
   }
 
   // The smallest box that holds all that targets point at, as the page shows it now.

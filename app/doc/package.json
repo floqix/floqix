@@ -27,6 +27,7 @@
   "scripts": {
     "start": "node --watch-path=src --watch-path=pages --watch-path=images --watch-path=icons --watch-preserve-output src/serve.ts",
     "build": "node src/build.ts",
+    "pictures": "node src/pictures.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc && tsc -p tsconfig.browser.json --noEmit"
   },
