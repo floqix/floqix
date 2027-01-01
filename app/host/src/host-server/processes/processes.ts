@@ -18,6 +18,7 @@ import { ProcessEventLostEvent } from '../../bus-events/processEventLostEvent.ts
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.ts';
 import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
+import { ClaudeInstallerProvider } from '../../claude-installer/claudeInstallerProvider.ts';
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { InputOrder } from './inputOrder.ts';
@@ -35,7 +36,6 @@ import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import type { ProcessEventBody } from '../../protocol/interfaces/ProcessEventBody.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { RealClaudeInstaller } from '../../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../../protocol/refusal.ts';
 import { ServerEnvironment } from '../../server-environment/serverEnvironment.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
@@ -56,7 +56,7 @@ export class Processes {
   constructor({
     dataDir,
     claude = ClaudeCliProvider.get(),
-    claudeInstaller = new RealClaudeInstaller(),
+    claudeInstaller = ClaudeInstallerProvider.get(),
     browser = '/usr/local/bin/host-server-browser',
     eventBus = new EventBus(),
     log = () => {},

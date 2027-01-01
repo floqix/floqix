@@ -9,8 +9,7 @@ export interface ProcessesOptions {
   // The claude each process runs: what ClaudeCliProvider gives, unless a test gives a mock of its
   // own.
   claude?: ClaudeCli;
-  // What installs Claude Code: Anthropic's own installer, unless a test gives another, such
-  // as the mock.
+  // What installs Claude Code: what ClaudeInstallerProvider gives, unless a test gives a mock.
   claudeInstaller?: ClaudeInstaller;
   // The program a process whose links the app opens is given as its browser, which hands
   // them to the server (see openedLink.ts): the container's, unless another is given, as a
