@@ -80,7 +80,7 @@ Claude Code's other permission modes are there as well, except for plan mode.
 
 A fork is a new session that carries on from a reply, so you can try something else without losing what you have. In a Git repository, it gets a worktree and a branch, with your uncommitted changes, and the two sessions edit separate copies. Floqix doesn't merge them: that's for you or Claude.
 
-When a turn goes wrong, roll back to before it. On your local machine, the files that Claude edited go back too. Changes made by commands aren't undone.
+When a turn goes wrong, roll back to before it. On your local machine, each file that Claude edited goes back too, and loses any changes you've made to it since. Changes made by commands aren't undone.
 
 <p>
   <picture>
@@ -146,7 +146,7 @@ The guide has [what isn't built yet](docs/guide.md#not-built-yet), and each feat
 
 ## Run it from source
 
-You need [Node.js](https://nodejs.org/) 22.18 or later.
+You need [Node.js](https://nodejs.org/) 22.18 or later. If you've installed Floqix as well, close it first, as the two use the same projects and chats.
 
 ```sh
 git clone https://github.com/floqix/floqix.git

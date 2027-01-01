@@ -58,7 +58,7 @@ Two features that make one story: write down ten tasks, start them all, and thre
 - **What it does:** Fork turns any reply into a new session that carries on from there. In a Git repository, the fork gets its own worktree, on your local machine, in a container and on an SSH host. Roll back takes the conversation, and the files Claude edited, back to before a turn.
 - **What it's worth:** you try a second way without losing the first, and undo a turn that went wrong.
 - **What to say of it:** the fork gets its own worktree by itself, wherever the session runs. So start with the fork, and let rolling back follow.
-- **Limits to keep to:** changes made by commands aren't undone, and in a container or on an SSH host, rolling back leaves the files as they are. Only a fork gets a worktree: a new session works in the project's folder. So never "each session in its own worktree".
+- **Limits to keep to:** changes made by commands aren't undone, a file goes back whole, so the user's own changes to it since are lost, and in a container or on an SSH host, rolling back leaves the files as they are. Only a fork gets a worktree: a new session works in the project's folder. So never "each session in its own worktree".
 - **Showing it:** `docs/images/fork.png`, a session with its fork under it in the sidebar. It says more than Roll back's dialog would.
 
 ### 4. Agent map
@@ -77,7 +77,7 @@ A line each, after what's above.
 | Each session's CPU and memory | Counts the commands that Claude runs too. Local machine only. It goes well beside the limit on concurrent sessions |
 | Background commands | A list of what Claude left running, with each one's output as it prints and a button to stop it |
 | What a session made | The pages, commits and pull requests, each kept with the session that made it. A page opens in the side panel, with its scripts running. Not a preview of a dev server |
-| Your skills, MCP servers and plugins in a container or on an SSH host | Claude has those you've turned on in the project there too, as Floqix copies them, where you'd otherwise copy each to the host yourself. A change gets there only once you resync it, and an MCP server that runs a program needs that program there |
+| Your skills, MCP servers and plugins in a container or on an SSH host | Claude has them there too, as Floqix copies them, where you'd otherwise copy each to the host yourself. They're all on, and copied as soon as the project exists, until you turn one off on the project's page. A change gets there only once you resync it, and an MCP server that runs a program needs that program there |
 | Claude knowing your other sessions | Ask it which ones wait for you. It reads another project's only once you allow it |
 | Dictation | It's transcribed on your machine. English only |
 | Going back to an earlier version | A comfort in an app that's in early development, and no reason to pick one |

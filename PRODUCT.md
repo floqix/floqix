@@ -94,7 +94,7 @@ Two other headlines read as clearly to someone who had never heard of Floqix: "C
 | Any Linux host | It needs systemd, OpenSSH's server, and x86-64 or ARM64 |
 | Installs Claude Code for you, with no word on where | In a container and on an SSH host. On the local machine, you do |
 | No telemetry, or nothing leaves your machine | Floqix has none of its own. Claude Code has, and sends your chats to Anthropic |
-| Undo anything Claude did | What a command changed stays, and on a host so do the files |
+| Undo anything Claude did | What a command changed stays, and on a host so do the files. Elsewhere a file goes back whole, and the reader's own changes to it since are lost |
 | An IDE, a terminal, from your phone, scheduled, plan mode, every permission mode, review and ship | Floqix has none of these |
 | The only, the first, nobody else | It can't be proved, and one release elsewhere ends it |
 

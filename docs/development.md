@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-`npm start` builds the app and opens it, with the projects and chats of the Floqix you've installed, if you have one. To keep the two apart, use `npm run canary`.
+`npm start` builds the app and opens it, with the projects and chats of the Floqix you've installed, if you have one. Close that one first: nothing stops the two from running at once, and each then saves over the other's changes. To keep them apart, use `npm run canary`.
 
 To try the app without calling a model, start it with a mock claude: `npm start -- --mock-claude`.
 
@@ -45,7 +45,7 @@ npm install
 npm test
 ```
 
-GitHub runs them on Windows and Linux for each pull request, and on macOS once a day and when a screenshot changes. `npm run coverage` also reports how much of the app's code they ran, which the badges above show from the daily run.
+GitHub runs them on Windows and Linux for each pull request that changes the app, the host server, or the tests, and on macOS once a day and when a screenshot changes. `npm run coverage` also reports how much of the app's code they ran, which the badges above show from the daily run.
 
 Those in [`e2e/remote-hosts/`](../e2e/remote-hosts/) set up real containers and SSH hosts with the app, and make what can go wrong at each step go wrong, such as another program on the port or a firewall in the way. They change the machine they run on, so they run only on GitHub.
 
@@ -60,7 +60,7 @@ Those in [`e2e/remote-hosts/`](../e2e/remote-hosts/) set up real containers and 
 | `npm run check` | Builds the image and checks a container from end to end. |
 | `npm run check:ssh-host` | Checks setting an SSH host up. |
 
-The toolbox runs any of these in a Linux container, the same way on every machine that has Docker. From the repository's root:
+The toolbox runs all of these but the last in a Linux container, the same way on every machine that has Docker. From the repository's root:
 
 ```sh
 docker compose -f app/host/toolbox/compose.yaml run --rm toolbox test
