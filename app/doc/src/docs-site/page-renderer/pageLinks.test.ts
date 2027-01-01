@@ -16,7 +16,7 @@ function urlOf(t: TestContext, target: string) {
     .write('pages/guides/ssh.md', '# SSH\n\nHosts.\n\n## What you need\n').path;
   const pages = new Pages(join(repository, 'pages'));
   const page = pages.find('guides/ssh.md') ?? pages.home;
-  return new PageLinks(pages, new Repository(repository)).urlOf(page, target);
+  return new PageLinks(page, pages, new Repository(repository)).urlOf(target);
 }
 
 test("goes to another page, or a heading on it, where it's published", (t) => {

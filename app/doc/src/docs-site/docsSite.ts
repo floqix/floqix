@@ -7,7 +7,6 @@ import { PageHistory } from './page-history/pageHistory.ts';
 import { ArticleLayout } from './page-layout/articleLayout.ts';
 import { HomeLayout } from './page-layout/homeLayout.ts';
 import { HomeRenderer } from './page-renderer/homeRenderer.ts';
-import { PageLinks } from './page-renderer/pageLinks.ts';
 import { PageRenderer } from './page-renderer/pageRenderer.ts';
 import type { Page } from './pages/page/page.ts';
 import { Pages } from './pages/pages.ts';
@@ -25,7 +24,6 @@ export class DocsSite {
   private readonly pages: Pages;
   private readonly repository: Repository;
   private readonly icons: Icons;
-  private readonly links: PageLinks;
 
   constructor(repositoryFolder: string) {
     this.repositoryFolder = repositoryFolder;
@@ -33,7 +31,6 @@ export class DocsSite {
     this.pages = new Pages(join(this.folder, 'pages'));
     this.repository = new Repository(repositoryFolder);
     this.icons = new Icons(join(this.folder, 'icons'), join(repositoryFolder, 'docs', 'logo'));
-    this.links = new PageLinks(this.pages, this.repository);
   }
 
   // Writes it into a copy of the website's files, in docs/, and its pages into the sitemap there.
@@ -65,7 +62,7 @@ export class DocsSite {
 
   private rendererOf(page: Page) {
     const Renderer = page.isHome() ? HomeRenderer : PageRenderer;
-    return new Renderer(page, this.folder, this.links, this.icons);
+    return new Renderer(page, this.pages, this.repository, this.icons, this.folder);
   }
 
   // The home page isn't among them, as all it has is the other pages' titles.

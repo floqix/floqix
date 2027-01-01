@@ -6,7 +6,6 @@ import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { Icons } from '../icons/icons.ts';
 import { Pages } from '../pages/pages.ts';
 import { Repository } from '../repository/repository.ts';
-import { PageLinks } from './pageLinks.ts';
 import { PageRenderer } from './pageRenderer.ts';
 
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
@@ -26,7 +25,7 @@ function html(t: TestContext, body: string) {
   for (const name of ['check', 'info', 'warning', 'task-statuses/done']) folder.write(`icons/${name}.svg`, ICON);
   const pages = new Pages(join(folder.path, 'pages'));
   const icons = new Icons(join(folder.path, 'icons'), folder.path);
-  return new PageRenderer(pages.find('tasks.md') ?? pages.home, folder.path, new PageLinks(pages, new Repository(folder.path)), icons).render();
+  return new PageRenderer(pages.find('tasks.md') ?? pages.home, pages, new Repository(folder.path), icons, folder.path).render();
 }
 
 function icon(name: string, label?: string) {

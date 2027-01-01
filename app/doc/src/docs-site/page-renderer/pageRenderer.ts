@@ -3,25 +3,27 @@ import type { Token, Tokens } from 'marked';
 import { Html } from '../html/html.ts';
 import type { Icons } from '../icons/icons.ts';
 import type { Page } from '../pages/page/page.ts';
-import { Picture } from '../picture/picture.ts';
-import type { PageLinks } from './pageLinks.ts';
+import type { Pages } from '../pages/pages.ts';
+import type { Repository } from '../repository/repository.ts';
+import { PageLinks } from './pageLinks.ts';
+import { Picture } from './picture/picture.ts';
 
 // Writes a page's body as HTML: what each piece of its Markdown becomes. Most are what Markdown
 // always makes of them. A few that the pages are built from look like what they're for, and each is
 // plain Markdown that GitHub shows well too ("Writing a page" in app/doc/CLAUDE.md lists them).
 export class PageRenderer extends Renderer {
   private readonly page: Page;
-  // The documentation's folder, which has the pictures.
-  private readonly folder: string;
   private readonly links: PageLinks;
   protected readonly icons: Icons;
+  // The documentation's folder, which has the pictures.
+  private readonly folder: string;
 
-  constructor(page: Page, folder: string, links: PageLinks, icons: Icons) {
+  constructor(page: Page, pages: Pages, repository: Repository, icons: Icons, folder: string) {
     super();
     this.page = page;
-    this.folder = folder;
-    this.links = links;
+    this.links = new PageLinks(page, pages, repository);
     this.icons = icons;
+    this.folder = folder;
   }
 
   // The HTML of the page's body, or of the part of it that's given.
@@ -104,7 +106,7 @@ export class PageRenderer extends Renderer {
   }
 
   link({ href, tokens }: Tokens.Link) {
-    return `<a href="${Html.escape(this.links.urlOf(this.page, href))}">${this.line(tokens)}</a>`;
+    return `<a href="${Html.escape(this.links.urlOf(href))}">${this.line(tokens)}</a>`;
   }
 
   // An icon, for an SVG file, or else a picture of the app.
