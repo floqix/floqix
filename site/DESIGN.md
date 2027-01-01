@@ -158,7 +158,7 @@ components:
 
 # Design System: Floqix
 
-This records the Floqix website (`site/`), built in the Shader portal world (catalog `webgl-shader-portal`) in the Indigo dusk palette. The desktop app in `app/ui/` keeps its own light look, and the site shows it only through the app's real screenshots.
+This records the Floqix website, in this folder, built in the Shader portal world (catalog `webgl-shader-portal`) in the Indigo dusk palette. The desktop app in `../app/ui/` keeps its own light look, and the site shows it only through the app's real screenshots.
 
 ## Overview
 
@@ -305,7 +305,7 @@ Square, quiet and tracked: the download's arrow leans forward on hover and its e
 - **Arrangement:** stacked 10px apart under each system's name, in three hairline columns, with the install note (14.5px, Soft) below.
 
 ### Navigation
-- **Header:** over the field. The logo: its mark, three swifts climbing to the right with the gold one leading, 1.5em tall and 0.6em before the FLOQIX wordmark (the files and their rules are in `docs/logo/`); the descriptor "For Claude Code" in tracked Soft capitals; the header rule, taking the remaining width; the links in Nav type, Mist, 32px apart; and a 46px round download button (a 1px periwinkle border at 45%, an 18px drawn download arrow at 1.4 stroke). Hover turns a link gold, and the round button's ring with its arrow.
+- **Header:** over the field. The logo: its mark, three swifts climbing to the right with the gold one leading, 1.5em tall and 0.6em before the FLOQIX wordmark (the files and their rules are in `../docs/logo/`); the descriptor "For Claude Code" in tracked Soft capitals; the header rule, taking the remaining width; the links in Nav type, Mist, 32px apart; and a 46px round download button (a 1px periwinkle border at 45%, an 18px drawn download arrow at 1.4 stroke). Hover turns a link gold, and the round button's ring with its arrow.
 - **Narrow:** at 1180px the descriptor and rule go and the links close to 20px; at 900px only the round button stays.
 - **Footer:** on #04060F under a hairline: the mark and wordmark at 17px, tracked links (11.5px, 0.24em), which wrap onto a second row on a phone, and the disclaimer at the right in small print.
 - **Favicon:** the logo's lead bird alone, gold on a Deep Ribbon Indigo tile, as the flock blurs at 16px; as `favicon.svg`, with `favicon.ico` for browsers that want one. Beside it, `apple-touch-icon.png` puts the flock on the tile, and `social.png`, the card a shared link shows, puts the logo and its name over the void.
@@ -325,7 +325,7 @@ The hero holds one moment, a session waiting for you, and nothing in it moves.
 - **No WebGL:** the hero keeps its CSS ground, the same void and dusk glow, with the window, the label, the crest and the status line intact.
 
 ### Screenshot frames
-- **Source:** the app's own screens, cut from its real screenshots; `site/images/SOURCES.md` records each crop's box.
+- **Source:** the app's own screens, cut from its real screenshots; `images/SOURCES.md` records each crop's box.
 - **Style:** 10px corners (11px for a dialog), App Surface behind, the Screenshot shadow; the crop of the edit that waits for your answer takes the gold outline, and the hero's window the Window shadow.
 - **Scale:** in What Floqix does, every screen shows the app at one scale, 0.46 of its own pixels, set as each figure's width and never wider than its column. At 900px and below, tighter cuts at the same scale keep the app's text readable. The feature that asks shows its question there, with the buttons, in place of the whole diff, which is wider than a phone.
 - **Hero window:** the whole app window, one full screen: a session in a container asking, marked as waiting in the sidebar, beside sessions on the local machine and on an SSH host.
@@ -350,7 +350,7 @@ The hero holds one moment, a session waiting for you, and nothing in it moves.
 - **Do** keep the Void (#060918) the one ground; any texture over it must average out to it, as the grain overlay, centred on mid-grey, does.
 - **Do** place the hero's ribbons in units of the app window (and, below 900px, of the headline), so the field follows the window at every width.
 - **Do** darken the field under every word on it: the header, the copy under the headline, the label's words (not its dot), the status line.
-- **Do** show the app only through crops of its real screenshots, one scale per section (0.46 in What Floqix does), each crop's box recorded in `site/images/SOURCES.md`.
+- **Do** show the app only through crops of its real screenshots, one scale per section (0.46 in What Floqix does), each crop's box recorded in `images/SOURCES.md`.
 - **Do** frame every app surface with a 1px ring and a long soft drop, at the corner of what it frames: periwinkle, or gold where the screen shows a session asking.
 - **Do** theme the browser's own surfaces from the palette: gold selection with void text, a gold caret, an indigo scrollbar on the void, a 1.5px gold focus outline 4px out.
 - **Do** hold the hero on one still moment and let the spine of light be the page's one moving thing; ease transforms on cubic-bezier(.16, 1, .3, 1); hold the spine still for reduced motion, and keep the CSS ground when WebGL is missing.

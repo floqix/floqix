@@ -1,6 +1,6 @@
 # docs/logo
 
-The Floqix logo, which the user chose on 20 December 2026: three swifts flying up and to the right in a V, the one in front gold. As on the site, gold is the visitor: here, you at the head of your sessions. The two behind are Periwinkle and Mist on dark grounds, and Dusk Blue and Deep Ribbon Indigo on light ones (see `DESIGN.md` at the repository's root). Claude Code drew it as SVG, from the user's picks among its sketches.
+The Floqix logo, which the user chose on 20 December 2026: three swifts flying up and to the right in a V, the one in front gold. As on the site, gold is the visitor: here, you at the head of your sessions. The two behind are Periwinkle and Mist on dark grounds, and Dusk Blue and Deep Ribbon Indigo on light ones (see `site/DESIGN.md`). Claude Code drew it as SVG, from the user's picks among its sketches.
 
 ## Files
 

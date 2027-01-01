@@ -9,7 +9,7 @@ What people read on GitHub beyond the README, and the pictures that the README a
 
 ## The guide
 
-It's the manual, so that the README can be short. It follows the code on `main`, which its first lines say can be ahead of the latest release.
+It's the manual, so that the README can be short, until the documentation in `app/doc/` takes its place (see the `CLAUDE.md` there). It follows the code on `main`, which its first lines say can be ahead of the latest release.
 
 - **A change to what the app does changes the guide with it** (see "README and guide" in the repository's `CLAUDE.md`). Read every sentence on the part you changed, and "What differs on a host" and "Not built yet" too.
 - **Each limit goes beside what it limits,** above all what can be lost, what's sent somewhere, and what Claude can reach.

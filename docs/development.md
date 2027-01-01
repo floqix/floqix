@@ -72,6 +72,7 @@ docker compose -f app/host/toolbox/compose.yaml run --rm toolbox test
 | --- | --- |
 | [`app/ui/`](../app/ui/) | The desktop app, in Electron, React, and TypeScript |
 | [`app/host/`](../app/host/) | The host server, and what installs it in a container or on an SSH host |
+| [`app/doc/`](../app/doc/) | Where the documentation will go. Until it's written, the manual is the [guide](guide.md) |
 | [`e2e/`](../e2e/) | The end-to-end tests |
 | [`site/`](../site/) | The website, [floqix.com](https://floqix.com/), in plain HTML, CSS, and JavaScript |
 | [`docs/`](.) | This page, the guide, the screenshots, and the logo |

@@ -101,7 +101,7 @@ Two other headlines read as clearly to someone who had never heard of Floqix: "C
 - On GitHub: the repository's description, topics and social preview, and the top of `README.md`, with its banner in `docs/images/readme/`.
 - On the website: `site/index.html` (its title, description, `og:` tags and structured data, the hero, and the first questions), `site/releases/index.html`, the feed's subtitle in `site/scripts/releaseNotes.mjs`, and the card, `docs/logo/floqix-social.png`, which `site/social.png` is a copy of.
 - In the app: `description` in `app/ui/package.json`, which the installers show.
-- In the notes: the first lines of the repository's `CLAUDE.md`, of this file and of `docs/guide.md`, `DESIGN.md` and `.impeccable/`, and the lines that the `product_features`, `seo` and `user_facing_language` skills give as examples.
+- In the notes: the first lines of the repository's `CLAUDE.md`, of this file and of `docs/guide.md`, `site/DESIGN.md` and `site/.impeccable/`, and the lines that the `product_features`, `seo` and `user_facing_language` skills give as examples.
 
 **Not sure of:** no developer outside the project has been asked what they'd want it for. Who the reader is, and what they'd use otherwise, comes from what people ask for in public, and what the alternatives' own pages say.
 

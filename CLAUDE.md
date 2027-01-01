@@ -6,13 +6,15 @@ Floqix is an open-source desktop app that runs Claude Code on your local machine
 
 ## Folders
 
-- `app/` holds Floqix itself, in two folders that have to stay side by side, as the app runs the host server's code from the folder beside its own:
+- `app/` holds Floqix itself, in `app/ui/` and `app/host/`, which have to stay side by side, as the app runs the host server's code from the folder beside its own, and its documentation, in `app/doc/`:
   - `app/ui/` holds the app, Floqix's desktop app, with its notes in `app/ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
   - `app/host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `app/host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
+  - `app/doc/` is where the documentation will go. It isn't written yet, so the manual is `docs/guide.md` until then.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/` holds what people read on GitHub beyond the README: the guide to the app and how to work on it, with the screenshots that the README and the website show, and its notes in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
-- `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md`. Its design is in `DESIGN.md`.
+- `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md` and its design in `site/DESIGN.md`.
+- `PRODUCT.md`, which every page takes its words from, is also what the `impeccable` skill reads, whichever folder it designs in. A folder with a design of its own keeps it there, in a `DESIGN.md` and an `.impeccable/` folder, and is listed in `.impeccable/config.json`: `site/`, and `app/doc/`, which isn't designed yet. Run Impeccable with `--target` and a file in that folder.
 - `.artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
 
 ## What goes in CLAUDE.md
