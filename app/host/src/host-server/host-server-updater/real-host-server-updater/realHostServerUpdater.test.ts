@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { TempFolder } from '../../test-helpers/tempFolder.ts';
+import { TempFolder } from '../../../test-helpers/tempFolder.ts';
 import { RealHostServerUpdater } from './realHostServerUpdater.ts';
 
 // An update runs curl, gzip, tar and sh, which every host has. The toolbox has no curl, so there

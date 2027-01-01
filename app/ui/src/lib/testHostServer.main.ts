@@ -13,7 +13,7 @@ import { MockClaudeCli } from '../../../host/src/host-server/claude-cli/mock-cla
 import { MockClaudeInstaller } from '../../../host/src/host-server/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { MockHealthChecks } from '../../../host/src/host-server/health-checks/mockHealthChecks.ts';
 import { HostServer } from '../../../host/src/host-server/hostServer.ts';
-import type { HostServerUpdater } from '../../../host/src/host-server-updater/hostServerUpdater.ts';
+import type { HostServerUpdater } from '../../../host/src/host-server/host-server-updater/hostServerUpdater.ts';
 import { PairingCodes } from '../../../host/src/pairing-codes/pairingCodes.ts';
 import { TestHostKey } from '../../../host/src/ssh-server/testHostKey.ts';
 import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
