@@ -2,6 +2,7 @@
 // you work in or a separate one, and what tells the two apart: its data folder, its window's
 // title and its ID.
 import { app, type BrowserWindow } from 'electron';
+import { AppFlags } from '../app-flags/appFlags.main.ts';
 import { DataFolder } from './dataFolder.main.ts';
 import { InstanceId } from './instanceId.main.ts';
 
@@ -46,8 +47,8 @@ export class AppInstance {
 
   // The name --instance gives this copy, or undefined for the app you work in.
   private static instanceName() {
-    if (!app.commandLine.hasSwitch('instance')) return undefined;
-    const name = app.commandLine.getSwitchValue('instance');
+    if (!AppFlags.INSTANCE.isGiven()) return undefined;
+    const name = AppFlags.INSTANCE.value();
     // The name goes into a folder's name. On any other name, such as none, the app stops,
     // rather than start as the app you work in, on your sessions.
     if (!/^[a-z0-9-]+$/i.test(name)) throw new Error(`--instance takes a name of letters, digits and dashes, not "${name}".`);

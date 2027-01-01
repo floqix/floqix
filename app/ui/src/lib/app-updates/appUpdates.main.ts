@@ -24,6 +24,7 @@
 // version, to try going back from it to an earlier one, as no release is older than 0.1.0.
 import { app } from 'electron';
 import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
+import { AppFlags } from '../app-flags/appFlags.main.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { GitHubReleases } from './gitHubReleases.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
@@ -42,10 +43,10 @@ export class AppUpdates {
   private static readonly EVERY_MS = 4 * 60 * 60 * 1000;
 
   // Whether it looks by itself (see above).
-  private static readonly AUTOMATIC = app.isPackaged || app.commandLine.hasSwitch('check-updates');
+  private static readonly AUTOMATIC = app.isPackaged || AppFlags.CHECK_UPDATES.isGiven();
 
   // The version the app runs: package.json's, or the one it was started with (see above).
-  private static readonly RUNNING = app.commandLine.getSwitchValue('app-version') || app.getVersion();
+  private static readonly RUNNING = AppFlags.APP_VERSION.value() || app.getVersion();
 
   // The latest version found so far when it isn't the one running, the recent releases
   // to list, when it last looked and heard back, and whether its last look failed.
