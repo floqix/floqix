@@ -5,9 +5,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Protocol } from '../../../protocol/protocol.ts';
-import type { Response } from '../../../protocol/interfaces/Response.ts';
-import { Refusal } from '../../../protocol/refusal.ts';
+import { Protocol } from '../../../../protocol/protocol.ts';
+import type { Response } from '../../../../protocol/interfaces/Response.ts';
+import { Refusal } from '../../../../protocol/refusal.ts';
 import { UpdateProgram } from './updateProgram.ts';
 
 export class DownloadedServer {

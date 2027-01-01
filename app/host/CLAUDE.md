@@ -112,8 +112,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `claude-check/`: checking claude, by what it says of its sign-in (`authStatus.ts`, beside the folder), and by connecting to the server it uses (`apiEndpoint.ts`).
     - `programOutput.ts`: what a program that a check runs printed, and how it ended.
   - `host-server-updater/`: what updates the server (see "Updating itself"): the real one (`real-host-server-updater/realHostServerUpdater.ts`), and the mock of it that the tests run (`mockHostServerUpdater.ts`), with the base class they share. With the first:
-    - `downloadedServer.ts`: a version that has been downloaded, which it tries out, then has install itself.
-    - `updateProgram.ts`: the programs that takes, such as curl, with why one failed.
+    - `downloaded-server/`: a version that has been downloaded, which it tries out, then has install itself (`downloadedServer.ts`), with the programs that takes, such as curl, and why one failed (`updateProgram.ts`).
   - `serverEnvironment.ts`: the environment that the programs the server runs get.
   - `recordingConnection.ts`: a connection to the server for `hostServer.test.ts`, which keeps each request with its answer.
   - `interfaces/`: the interfaces only these use, such as `HostServerOptions`.

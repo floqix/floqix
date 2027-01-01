@@ -1,7 +1,7 @@
 // A program that an update runs, such as curl, to its end: what it printed, or why it failed.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { ServerEnvironment } from '../../serverEnvironment.ts';
+import { ServerEnvironment } from '../../../serverEnvironment.ts';
 
 export class UpdateProgram {
   // What a program says when the disk is full: curl's error when it can't write what it

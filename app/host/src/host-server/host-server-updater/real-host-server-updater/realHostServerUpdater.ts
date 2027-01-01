@@ -6,7 +6,7 @@
 import { inspect } from 'node:util';
 import { Refusal } from '../../../protocol/refusal.ts';
 import { HostServerUpdater } from '../hostServerUpdater.ts';
-import { DownloadedServer } from './downloadedServer.ts';
+import { DownloadedServer } from './downloaded-server/downloadedServer.ts';
 import type { RealHostServerUpdaterOptions } from './RealHostServerUpdaterOptions.ts';
 
 export class RealHostServerUpdater extends HostServerUpdater {
