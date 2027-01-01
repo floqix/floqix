@@ -1,5 +1,5 @@
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
-import type { ClaudeInstaller } from '../../../claude-installer/claudeInstaller.ts';
+import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
 import type { EventBus } from '../../../event-bus/eventBus.ts';
 
 // Where the host server keeps its processes, and how it runs them (see processes.ts).

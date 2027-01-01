@@ -8,7 +8,7 @@ import { ProcessEventLostEvent } from '../../bus-events/processEventLostEvent.ts
 import { SessionStateChangedEvent } from '../../bus-events/sessionStateChangedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
-import { MockClaudeInstaller } from '../../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import { RecordingEventBus } from './recordingEventBus.ts';

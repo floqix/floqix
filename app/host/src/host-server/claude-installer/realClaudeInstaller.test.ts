@@ -5,7 +5,7 @@ import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import { RealClaudeInstaller } from './realClaudeInstaller.ts';
-import { TempFolder } from '../test-helpers/tempFolder.ts';
+import { TempFolder } from '../../test-helpers/tempFolder.ts';
 
 // The mock of curl is a script, which Windows doesn't run as a program, as the installer's
 // own isn't.
