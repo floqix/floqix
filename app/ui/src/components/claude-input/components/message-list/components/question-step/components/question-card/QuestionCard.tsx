@@ -12,7 +12,7 @@ import { AnswerSheet } from './lib/answerSheet';
 // answer is on its way, or before the question has one, they fade to half and take no
 // clicks.
 const BUTTON =
-  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:border-button-active-edge active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
+  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-pressed:border-button-active-edge data-pressed:bg-button-active data-pressed:transition-[color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
 // Skip: the grey of a permission prompt's Deny, with black text.
 const SKIP = `${BUTTON} [--button-color:var(--color-secondary)] text-on-light`;
