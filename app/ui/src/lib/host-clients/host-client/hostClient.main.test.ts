@@ -1,6 +1,5 @@
-// HostClient, against a real host server in the test's process, joined through host-server
-// connect, as docker exec and ssh join one on a host (see TestHostServer), and against a mock
-// of one from before it could do what it's asked, or that keeps what it's asked (see
+// HostClient, against a real host server in the test's process (see TestHostServer), and against
+// a mock of one from before it could do what it's asked, or that keeps what it's asked (see
 // MockHostServer). What the connection under it does is tested beside HostConnection, and the
 // worktrees themselves beside Worktrees, in app/host/src/worktrees/.
 import assert from 'node:assert/strict';
@@ -19,7 +18,7 @@ import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
 import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
 import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
-import { TestHostServer } from '../../testHostServer.main.ts';
+import { TestHostServer } from '../../test-host-server/testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;

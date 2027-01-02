@@ -1,5 +1,10 @@
 // The commands host-server has, each carried out by a handler of its own, in a folder with its
 // input and output.
+//
+// Every command loads all of the handlers, to ask each whether the command is its own. The host
+// server is most of this program, though, so the two handlers that run it, ServeCommandHandler and
+// StdioCommandHandler, load it only as they're carried out. So the others start in about half the
+// time, above all connect, which the app waits for each time it connects to a host.
 import { ServerLog } from '../server-log/serverLog.ts';
 import { AuthorizeCommandHandler } from './authorize/authorizeCommandHandler.ts';
 import type { CommandHandler } from './commandHandler.ts';

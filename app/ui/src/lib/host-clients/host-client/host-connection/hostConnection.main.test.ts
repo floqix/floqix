@@ -1,5 +1,4 @@
-// HostConnection, against a real host server in the test's process, joined through
-// host-server connect, as docker exec and ssh join one on a host (see TestHostServer).
+// HostConnection, against a real host server in the test's process (see TestHostServer).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
@@ -10,7 +9,7 @@ import { HostConnection } from './hostConnection.main.ts';
 import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import type { HostProcess } from '../HostProcess.main.ts';
-import { TestHostServer } from '../../../testHostServer.main.ts';
+import { TestHostServer } from '../../../test-host-server/testHostServer.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 // The same host, at another address.
