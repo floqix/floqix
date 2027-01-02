@@ -9,14 +9,16 @@ export abstract class HealthCheck {
 
   // What error says went wrong, in words, which for a program that couldn't start name it.
   static whyOf(error: unknown) {
-    const { code, path, syscall } = error as NodeJS.ErrnoException;
-    if (syscall?.startsWith('spawn')) return `couldn't start ${path}: ${code}`;
-    return error instanceof Error ? error.message : String(error);
+    if (!(error instanceof Error)) return String(error);
+    // Node's own errors have these beside the message, and any other has none of them.
+    const { code, path, syscall }: NodeJS.ErrnoException = error;
+    return syscall?.startsWith('spawn') ? `couldn't start ${path}: ${code}` : error.message;
   }
 
   // The same as briefly as can be, for words of ours to go before it: Node's code for it, such
   // as EACCES, where it has one.
   static codeOf(error: unknown) {
-    return (error as NodeJS.ErrnoException).code ?? HealthCheck.whyOf(error);
+    const { code }: Partial<NodeJS.ErrnoException> = error instanceof Error ? error : {};
+    return code ?? HealthCheck.whyOf(error);
   }
 }

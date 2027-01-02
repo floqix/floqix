@@ -23,12 +23,12 @@ const SESSION = 'c4d8e2f6-1a3b-4c5d-9e7f-2b4d6f8a0c33';
 const TURN_ENDS_AT = Math.max(...RecordedTurns.MESSAGES.map((message) => message.at));
 const TURN_LINES = 2 + RecordedTurns.MESSAGES.length;
 
-// What the app writes for a message (see messageLine in tabClaude.main.ts).
+// What the app writes for a message (see ClaudeClient.sendMessage).
 function messageLine(uuid: string, content: string) {
   return `${JSON.stringify({ type: 'user', uuid, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } })}\n`;
 }
 
-// What the app writes for a control request (see ControlRequests.line in
+// What the app writes for a control request (see ControlRequests.ask in
 // controlRequests.main.ts).
 function controlLine(id: string, request: object) {
   return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
@@ -748,6 +748,7 @@ test("what a command in the background printed is given as claude gives it, when
   await settle();
 
   // Then
+  // Each line it printed answers a control request, and holds its answer as claude's does.
   const answers = cli.printed.map((line) => (line.response as PrintedLine).response);
   assert.deepEqual(answers, [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}]);
 });

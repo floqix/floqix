@@ -117,7 +117,8 @@ test('Enter sends a message with a slash typed in front of it as it is, not as t
 });
 
 test('coming back to the text box reads the slash commands again when claude couldn’t say them', { timeout: TIMEOUT, skip: !InstalledClaude.CAN_INSTALL }, async (t) => {
-  // Given: a claude that fails as the text box first asks for the commands, and then works.
+  // Given
+  // A claude that fails as the text box first asks for the commands, and then works.
   const folders = AppFolders.make(t);
   InstalledClaude.installFailing(folders);
   const app = await folders.startApp();
@@ -126,7 +127,8 @@ test('coming back to the text box reads the slash commands again when claude cou
   await app.waitUntilGone({ name: 'Loading commands…' });
   InstalledClaude.install(folders, [new Turn().reply('Done.').lines]);
 
-  // When: Tab leaves the text box, and a click comes back to it.
+  // When
+  // Tab leaves the text box, and a click comes back to it.
   await app.press('Tab');
   await app.click({ name: 'Prompt' });
   await app.find({ selector: '[role="option"]' });

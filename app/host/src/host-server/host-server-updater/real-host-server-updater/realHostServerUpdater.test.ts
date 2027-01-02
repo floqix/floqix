@@ -285,13 +285,13 @@ test('deletes what it downloaded when it couldn’t be installed', NEEDS_HOST, a
 test('ends the program when it’s told to restart the server, for Docker or systemd to start it again', async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  let ends = 0;
-  const updater = updaterTo('file:///no/such/host-server.tar.gz', 'container', () => (ends += 1));
+  const end = t.mock.fn();
+  const updater = updaterTo('file:///no/such/host-server.tar.gz', 'container', end);
 
   // When
   updater.restart();
   t.mock.timers.runAll();
 
   // Then
-  assert.equal(ends, 1);
+  assert.equal(end.mock.callCount(), 1);
 });

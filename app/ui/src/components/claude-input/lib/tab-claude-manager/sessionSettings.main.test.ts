@@ -36,9 +36,9 @@ function makeSkill(folder: string) {
 
 // The folder of a session's chat, with the skills in folders linked into it.
 function chatFolder(root: string, folders: string[]) {
-  const chat = path.join(root, 'chat-skills', '7');
-  SessionSkills.sync(chat, folders);
-  return SessionSkills.prepare(chat);
+  const chat = new SessionSkills(path.join(root, 'chat-skills')).of(7);
+  chat.sync(folders);
+  return chat;
 }
 
 test('claude is given no settings with no skills installed in its session, and nothing off', (t) => {
@@ -142,7 +142,7 @@ class SkillSession {
     const toLoad = await customizations.copies();
     const copies = new FloqixFolder(this.project, toLoad.app).argsToLoad(toLoad.projectId, toLoad, path.join(this.root, 'servers.mcp'), process.env);
     const settings = JSON.stringify(SessionSettings.atStart({ skillsFolder, customizations }, false));
-    this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder, '--settings', settings], this.project);
+    this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder.path, '--settings', settings], this.project);
     const commands = (await this.claude.client.initializationResult())?.commands;
     // claude's own list, which the tests only read.
     return ((commands ?? []) as { name: string }[]).map(({ name }) => name).filter((name) => name.includes(SKILL));

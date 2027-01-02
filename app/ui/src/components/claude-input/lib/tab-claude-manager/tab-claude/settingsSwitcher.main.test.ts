@@ -22,7 +22,7 @@ class SwitchedClaude {
 
   readonly asked: unknown[] = [];
   applied: { model?: string; effort?: string } = { model: 'claude-opus-5-5', effort: 'high' };
-  private readonly effective: SettingsReply['effective'];
+  private readonly effective?: SettingsReply['effective'];
   private readonly problem?: string;
 
   constructor({ effective, problem }: { effective?: SettingsReply['effective']; problem?: string } = {}) {

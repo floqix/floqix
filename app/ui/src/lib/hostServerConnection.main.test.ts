@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
+import { MockClaudeCli } from '../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockHostServerUpdater } from '../../../host/src/host-server/host-server-updater/mockHostServerUpdater.ts';
 import { EventRecorder } from '../../../host/src/test-helpers/eventRecorder.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
@@ -115,8 +116,7 @@ test('hands on the events of a process the connection starts, as they come', asy
   await recorder.untilPrinted(1);
 
   // Then
-  // The mock claude prints how it was started first (see MockClaudeProgram).
-  const [started] = recorder.printed() as [{ args: string[]; cwd: string }];
+  const started = MockClaudeCli.readStart(recorder.printed());
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
 });

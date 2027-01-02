@@ -1,3 +1,4 @@
+import type { MountSettings } from './MountSettings.ts';
 import type { PortBindings } from './PortBindings.ts';
 
 // The parts of what Docker says of a container that setup reads. Docker says null for a list or a
@@ -9,8 +10,10 @@ export interface Container {
   State: { Running: boolean };
   HostConfig: {
     Binds?: string[];
-    Mounts?: { Target: string }[];
+    Mounts?: MountSettings[];
     PortBindings?: PortBindings;
   };
+  // The volumes and folders it has mounted, whichever of the two lists above they came from.
+  Mounts?: { Source?: string; Destination: string }[];
   NetworkSettings: { Ports?: PortBindings };
 }

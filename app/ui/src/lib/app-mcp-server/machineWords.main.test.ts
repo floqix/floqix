@@ -3,17 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host } from '../bridge.ts';
+import { TestHostConnectionStatus } from '../testHostConnectionStatus.main.ts';
 import { MachineWords } from './machineWords.main.ts';
 
 // A container on a remote host, one on the local machine, and an SSH host.
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:2222 ssh-ed25519 AAAA' };
 const LOCAL_CONTAINER: Host = { id: 2, name: 'localhost', address: 'localhost', reach: 'localhost' };
 const SSH_HOST: Host = { id: 3, name: 'gpu-1', address: 'gpu-1', reach: 'dev@gpu-1:2222 ssh-ed25519 AAAA', linux: { user: 'dev', port: 2222 } };
-
-// The app's connection to a host, with a status, which dropped at offlineSince, if it did.
-function connection(status: string, offlineSince?: number) {
-  return { status: () => status, offlineSince: () => offlineSince };
-}
 
 test('a machine is a container on its host, an SSH host, or the local machine', () => {
   // Given
@@ -28,7 +24,7 @@ test('a machine is a container on its host, an SSH host, or the local machine', 
 
 test('a host the app is connected to is not offline', () => {
   // Given
-  const connected = connection('connected');
+  const connected = new TestHostConnectionStatus('connected');
 
   // When
   const offline = [CONTAINER, SSH_HOST].map((host) => MachineWords.offline(host, connected));
@@ -42,7 +38,7 @@ test('a host whose connection dropped says how long ago, while the app connects 
   const droppedAt = Date.now() - 35 * 60_000;
 
   // When
-  const offline = (['offline', 'connecting'] as const).map((status) => MachineWords.offline(CONTAINER, connection(status, droppedAt)));
+  const offline = ['offline', 'connecting'].map((status) => MachineWords.offline(CONTAINER, new TestHostConnectionStatus(status, droppedAt)));
 
   // Then
   assert.deepEqual(offline, ['went offline 35m ago', 'went offline 35m ago']);
@@ -50,7 +46,7 @@ test('a host whose connection dropped says how long ago, while the app connects 
 
 test('a host the app has not reached since it started says so', () => {
   // Given
-  const never = connection('offline');
+  const never = new TestHostConnectionStatus('offline');
 
   // When
   const offline = MachineWords.offline(SSH_HOST, never);

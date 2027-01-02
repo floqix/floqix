@@ -35,7 +35,7 @@ export class SshHost extends Host {
   // A port that something else listens on is refused before the service stops, so it goes on
   // as it was. The one it listens on itself is its own to keep, but a service that runs may not
   // have got its port, when another program took it first as the host booted.
-  protected async startServer(port: number) {
+  protected async startServer({ port }: SetupOptions) {
     if (port < 1024) throw new SetupProblem(`The Floqix server can't listen on port ${port}, as it doesn't run as root. Enter a port from 1024 up in the app, then run the command it shows.`);
     const unit = SshHost.unitOn(port);
     const before = this.service.isRunning() ? this.service.unit() : undefined;

@@ -17,7 +17,7 @@ import { MockClaudePlugins } from '../../claude-plugins/mockClaudePlugins.main.t
 import { AddedCustomizations } from '../addedCustomizations.main.ts';
 import { SkillCustomization } from '../customization/skillCustomization.main.ts';
 import { ListedPlugins } from '../listedPlugins.main.ts';
-import { ProjectFloqixFolder } from '../projectFloqixFolder.main.ts';
+import { ProjectFloqixFolder } from '../project-floqix-folder/projectFloqixFolder.main.ts';
 import { SessionCopies } from './sessionCopies.main.ts';
 
 // How long claude waits for its copies at most, and a project's folder on a host.

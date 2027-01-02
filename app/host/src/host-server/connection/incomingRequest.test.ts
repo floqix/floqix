@@ -1,4 +1,4 @@
-// Tests for IncomingRequest (incomingRequest.ts), with what server.test.ts doesn't check
+// Tests for IncomingRequest (incomingRequest.ts), with what hostServer.test.ts doesn't check
 // through a connection: what each kind of line is read as.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

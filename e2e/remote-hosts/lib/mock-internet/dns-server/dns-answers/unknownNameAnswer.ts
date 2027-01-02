@@ -1,4 +1,4 @@
-import type { DnsQuery } from '../dnsQuery.ts';
+import type { DnsQuery } from '../dns-query/dnsQuery.ts';
 import { DnsAnswer } from './dnsAnswer.ts';
 
 // There's no such name.

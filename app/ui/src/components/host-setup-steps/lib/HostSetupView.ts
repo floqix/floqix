@@ -9,8 +9,12 @@ export interface HostSetupView {
   // Where the app reaches it, as typed.
   address: string;
   port: string;
-  // What's wrong with the address, or with the port (onPort), once you've stopped typing.
+  // The host's folder to mount in its container, as typed, or '' for none.
+  mount: string;
+  // What's wrong with the address, or with the port (onPort), once you've stopped typing, and
+  // with the folder, as far as its path alone says.
   problem?: { onPort: boolean; text: string };
+  mountProblem?: string;
   // Where getting the container running has got to, when that's on the local machine, or
   // waiting for the host server that the command starts, anywhere else; or neither while
   // there's nowhere to look for it.

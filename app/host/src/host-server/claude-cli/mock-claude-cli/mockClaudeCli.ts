@@ -3,6 +3,7 @@
 // it exit. mockClaudeProgram.ts says what it prints and what it answers.
 import { fileURLToPath } from 'node:url';
 import { ClaudeCli } from '../claudeCli.ts';
+import type { MockClaudeStart } from './MockClaudeStart.ts';
 
 export class MockClaudeCli extends ClaudeCli {
   private static readonly PROGRAM = fileURLToPath(new URL('./mockClaudeProgram.ts', import.meta.url));
@@ -15,5 +16,12 @@ export class MockClaudeCli extends ClaudeCli {
   constructor(authStatus?: string) {
     super();
     this.programArgs = [MockClaudeCli.PROGRAM, ...(authStatus === undefined ? [] : [`--auth-status=${authStatus}`])];
+  }
+
+  // How one was started, as it says in the first line of what it printed (printed), each line
+  // parsed from its JSON.
+  static readStart(printed: unknown[]) {
+    // As MockClaudeProgram prints it.
+    return printed[0] as MockClaudeStart;
   }
 }

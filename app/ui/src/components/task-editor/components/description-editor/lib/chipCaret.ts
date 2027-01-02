@@ -128,26 +128,26 @@ export class ChipCaret {
     if (!selection || !node || !root.contains(node)) return undefined;
     const children = Array.from(root.childNodes);
     const index = node === root ? selection.anchorOffset : children.findIndex((child) => child === node || child.contains(node));
-    const before = children.slice(0, index).reduce((sum, child) => sum + ChipContent.lengthOf(child), 0);
+    const before = ChipCaret.lengthOf(children.slice(0, index));
     return node === root || !(node instanceof Text) ? before : before + selection.anchorOffset;
   }
 
-  // Puts the cursor in root at offset, a place in the description's text, as offsetIn says.
+  // Puts the cursor in root at offset, a place in the description's text, as offsetIn says:
+  // in the text there, or just after the chip there, as nothing can be typed in one.
   static placeAt(root: HTMLElement, offset: number) {
-    let left = offset;
-    for (const child of Array.from(root.childNodes)) {
-      const length = ChipContent.lengthOf(child);
-      if (child instanceof Text && left <= length) {
-        ChipCaret.select(child, left, left);
-        return;
-      }
-      if (left < length) {
-        ChipCaret.placeAfter(child);
-        return;
-      }
-      left -= length;
-    }
-    ChipCaret.toEnd(root);
+    const children = Array.from(root.childNodes);
+    // The cursor can be right at the end of text, but not of a chip, as it's in what comes
+    // next then.
+    const index = children.findIndex((child, i) => {
+      const end = ChipCaret.lengthOf(children.slice(0, i + 1));
+      return child instanceof Text ? offset <= end : offset < end;
+    });
+    const child = index === -1 ? undefined : children[index];
+    if (!child) ChipCaret.toEnd(root);
+    else if (child instanceof Text) {
+      const at = offset - ChipCaret.lengthOf(children.slice(0, index));
+      ChipCaret.select(child, at, at);
+    } else ChipCaret.placeAfter(child);
   }
 
   // Puts the cursor back in root at offset, as placeAt does, once what root holds has been
@@ -159,6 +159,11 @@ export class ChipCaret {
     if (!focused) root.contentEditable = 'false';
     ChipCaret.placeAt(root, offset);
     if (!focused) root.contentEditable = 'true';
+  }
+
+  // How many characters nodes, next to each other in the description, stand for in its text.
+  private static lengthOf(nodes: Node[]) {
+    return nodes.reduce((sum, node) => sum + ChipContent.lengthOf(node), 0);
   }
 
   private static textAt(root: HTMLElement) {

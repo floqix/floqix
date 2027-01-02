@@ -11,7 +11,8 @@
 //   host-server setup <key>     gets the server running on a host, in the container or as a
 //                               service, and authorizes the app's key, from the app's
 //                               command (see SetupCommandHandler), which pipes it the
-//                               app's pairing code
+//                               app's pairing code. After the key, --mount <folder> mounts a
+//                               folder of the host's in the container
 //   host-server authorize <key> authorizes an app's key on the SSH server, which setup
 //                               runs where the server does, keeps the pairing code setup hands
 //                               it in FLOQIX_PAIRING, if any (see pairingCodes.ts), and prints

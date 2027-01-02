@@ -3,9 +3,9 @@
 import type { JsonRpcMessage } from '../../claude-client/interfaces/JsonRpcMessage.main.ts';
 
 export class McpMessageInput {
-  readonly id: JsonRpcMessage['id'];
-  readonly method: JsonRpcMessage['method'];
-  readonly params: JsonRpcMessage['params'];
+  readonly id?: JsonRpcMessage['id'];
+  readonly method?: JsonRpcMessage['method'];
+  readonly params?: JsonRpcMessage['params'];
 
   constructor({ id, method, params }: JsonRpcMessage) {
     this.id = id;

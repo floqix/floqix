@@ -30,7 +30,7 @@ export class BusyMeasures {
   // cores' times as of the last reading, and the timer that stops it all after IDLE_MS.
   private static delays?: ELDHistogram;
   private static cores?: { idle: number; total: number };
-  private static idleTimer?: ReturnType<typeof setTimeout>;
+  private static idleTimer?: NodeJS.Timeout;
 
   // What the claude processes, and all the system's others, had used as of the last
   // reading of them.

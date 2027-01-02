@@ -9,6 +9,7 @@
 // date and ends. It's an entry point: Node runs this file, and nothing imports it, so its class
 // isn't exported.
 import readline from 'node:readline';
+import type { MockClaudeStart } from './MockClaudeStart.ts';
 
 class MockClaudeProgram {
   // What MockClaudeCli puts before claude's own arguments, with what to say of its sign-in.
@@ -32,7 +33,8 @@ class MockClaudeProgram {
       this.exitWith(0);
       return;
     }
-    MockClaudeProgram.print({ args: this.args, cwd: process.cwd(), nodeOptions: process.env.NODE_OPTIONS ?? null });
+    const start: MockClaudeStart = { args: this.args, cwd: process.cwd(), nodeOptions: process.env.NODE_OPTIONS ?? null };
+    MockClaudeProgram.print(start);
     this.lines.on('line', (line) => this.answer(line));
     this.lines.on('close', () => {
       if (!this.exiting) MockClaudeProgram.print({ bye: true });
