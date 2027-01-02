@@ -24,6 +24,7 @@
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState } from '../../bridge.ts';
+import type { ClaudeInstaller } from '../../host-clients/host-client/claudeInstaller.main.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import type { RefusedSignIns } from '../../host-healths/refusedSignIns.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
@@ -45,7 +46,7 @@ export class ClaudeSignIn {
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
   // Claude Code's installer there, while it runs.
-  private installer?: ReturnType<HostClient['installClaudeCode']>;
+  private installer?: ClaudeInstaller;
   // claude's sign-in there, while it runs, and what you pressed last.
   private login?: ClaudeLogin;
   private pressed?: SignInPress;

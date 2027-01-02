@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Page } from './page.main.ts';
+import type { PageItem } from './PageItem.main.ts';
 
 // Items numbered from 1, each with so many characters of text (sizes).
 function items(...sizes: number[]) {
@@ -9,7 +10,7 @@ function items(...sizes: number[]) {
 }
 
 // The numbers of the items on a page, of all of them (all).
-function numbersOn(page: Page, all: ReturnType<typeof items>) {
+function numbersOn(page: Page, all: PageItem[]) {
   return all.filter((item) => page.shown.includes(item.shown)).map((item) => item.number);
 }
 
