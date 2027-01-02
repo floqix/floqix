@@ -26,9 +26,10 @@ name: website
 
 on:
   # The end-to-end tests' lib/ is there as the documentation's pictures are taken with it, which
-  # its type check covers, and the two notes as its pages link to sections of them.
+  # its type check covers, the app's list of its pages as the documentation has one for each, and
+  # the two notes as its pages link to sections of them.
   pull_request:
-    paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', 'app/doc/**', '!app/doc/*.md', '!app/doc/.impeccable/**', 'e2e/lib/**', 'docs/guide.md', 'app/host/CLAUDE.md', '.github/workflows/website.yml']
+    paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', 'app/doc/**', '!app/doc/*.md', '!app/doc/.impeccable/**', 'e2e/lib/**', 'app/ui/src/lib/panel-pages/**', 'docs/guide.md', 'app/host/CLAUDE.md', '.github/workflows/website.yml']
   # It publishes only when it's started by hand, from its Actions page or with gh workflow run
   # website.yml: what a host downloads, as host-image.yml has it do once it has published an
   # image, and the pages too if it's asked for them, with -f pages=true. Those are as they are
