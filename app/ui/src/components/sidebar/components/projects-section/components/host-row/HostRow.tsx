@@ -101,6 +101,7 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
     <>
       <div
         data-host-row=""
+        data-logged-as={`host ${host.id}`}
         className="group/host relative flex h-9 w-full shrink-0 rounded-lg has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
       >
         {justAdded && (

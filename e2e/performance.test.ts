@@ -9,12 +9,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
+import type { PageHangReport } from '../app/ui/src/lib/interfaces/PageHangReport.ts';
 import { App } from './lib/app/app.ts';
 import type { Target } from './lib/app/interfaces/Target.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
+import { Wait } from './lib/wait.ts';
 
 const TIMEOUT = 300_000;
 
@@ -46,6 +48,16 @@ const REFRESHED = { selector: '[role="status"]', within: EVENT_BUS };
 // Slow code in the page, which takes 120 ms over each key, so that every run has slow keys
 // and long animation frames to show.
 const SLOW_KEYS = `addEventListener('keydown', function slowKey() { for (const end = performance.now() + 120; performance.now() < end; ); }) ?? true`;
+
+// Slow code in the page, which takes 300 ms over each click on a session's row, longer than a click
+// may take before the app logs it.
+const SLOW_SESSION_CLICKS = `addEventListener('click', function slowClick({ target }) { if (target.closest('[data-tab-row]')) for (const end = performance.now() + 300; performance.now() < end; ); }) ?? true`;
+
+// Each time that the page hung, and a message sent, in the Events tab's table, and what reads the
+// events again.
+const PAGE_HANG = { selector: 'table button', pattern: /^PageHangEvent/ };
+const MESSAGE_SENT = { selector: 'table button', pattern: /^MessageSentEvent/ };
+const REFRESH = { selector: 'button', name: 'Refresh' };
 
 // What comes last under each of the page's tabs, once its figures are in.
 const LAST = {
@@ -103,6 +115,24 @@ async function openEvents(app: App, read: Target) {
   await app.click({ selector: '[role="tab"]', name: 'Events' });
   await app.find(read, HOST_SERVER_STARTING);
   await app.waitUntilGone(REFRESHED);
+}
+
+// What the log has of the click on a session's row that took the page long to show, from the Events
+// tab in app, once it's there, which is when the click has been over for a second. On a busy machine,
+// the tab lists what else took long too.
+async function loggedSessionClick(app: App) {
+  return Wait.until('the click on the session to be logged', async () => {
+    for (const nth of (await app.texts(PAGE_HANG)).keys()) {
+      await app.click({ ...PAGE_HANG, nth });
+      await app.find({ name: 'Metadata' });
+      const [metadata = ''] = await app.texts({ selector: 'pre' });
+      // As the page reported it, but for its date.
+      const hang = JSON.parse(metadata) as PageHangReport;
+      if (hang.kind === 'click' && hang.press?.item?.startsWith('session')) return hang;
+    }
+    await app.click(REFRESH);
+    return undefined;
+  });
 }
 
 test("the sidebar's Performance row opens the Performance page, with its sections under four tabs", { timeout: TIMEOUT }, async (t) => {
@@ -242,6 +272,32 @@ test('the Events tab has a message that you send, which the app puts on an event
 
   // Then
   assert.equal(JSON.parse(metadata).message.prompt, 'How are the beds?');
+});
+
+test('the Events tab has a click that took the page long to show, once the app has restarted too', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const turn = new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1', 'Water the beds.').reply('The beds are watered.');
+  const first = await folders.startApp({ claude: [turn.lines], logsHangs: true });
+  await first.resize(WIDE.width, WIDE.height);
+  await first.send('How are the beds?');
+  await first.find({ pattern: /^Worked for/ });
+  await first.until('the page to take its time over a click on a session', SLOW_SESSION_CLICKS);
+
+  // When
+  await first.click({ selector: '[data-tab-row]', pattern: /^How are the beds/ });
+  await openEvents(first, MESSAGE_SENT);
+  await loggedSessionClick(first);
+  await first.close();
+  const again = await folders.startApp({ logsHangs: true });
+  await again.resize(WIDE.width, WIDE.height);
+  await openEvents(again, PAGE_HANG);
+  const { kind, ms, press, shown } = await loggedSessionClick(again);
+
+  // Then
+  const chat = { page: 'chat', tabId: 1, chat: { messages: 2, steps: 1, subagentSteps: 0 } };
+  const expected = { kind: 'click', isLong: true, press: { msBefore: press?.msBefore, item: 'session 1', element: 'button', area: 'sidebar', shown: chat }, shown: chat };
+  assert.deepEqual({ kind, isLong: ms >= 300, press, shown }, expected);
 });
 
 test('opening a session from the Performance page goes back to its chat', { timeout: TIMEOUT }, async (t) => {

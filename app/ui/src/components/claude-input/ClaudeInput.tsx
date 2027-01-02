@@ -75,6 +75,7 @@ import type { MessageToQueue } from '@/lib/interfaces/MessageToQueue';
 import type { RequestAnswer } from '@/lib/interfaces/RequestAnswer';
 import type { WrittenMessage } from '@/lib/interfaces/WrittenMessage';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
+import { PageHangLog } from '@/services/page-hang-log/pageHangLog';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/services/session-store/sessionStore';
@@ -433,6 +434,8 @@ export function ClaudeInput({
     };
   }, []);
   const working = workingSince !== undefined;
+  // The log of the page's hangs says how much there was in the chat.
+  PageHangLog.useChat(tabId, messages, working ? steps : undefined);
   const failed = messages.at(-1)?.role === 'error';
   // Whether a command or subagent works on in the background of Claude's latest answer.
   const hasBackgroundWork = claudeBusy && !working;

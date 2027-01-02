@@ -22,9 +22,15 @@ export class ScriptTotal {
 
   // The total for the function that script ran, with no runs recorded yet.
   constructor(script: Script) {
-    this.source = script.source;
+    this.source = ScriptTotal.sourceOf(script);
     this.fn = script.fn;
     this.file = script.file;
+  }
+
+  // The function that script ran, which tells it from the others: its name in its file, such
+  // as 'handleKeyDown in TextBox.tsx'.
+  static sourceOf(script: Script) {
+    return `${script.fn} in ${script.file}`;
   }
 
   // A run of the function (script) in frame.

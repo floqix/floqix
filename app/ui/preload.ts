@@ -180,6 +180,7 @@ expose('performanceMonitor', {
   traffic: invoke('performance:traffic'),
   readBusEvents: invoke('performance:read-bus-events'),
   readSession: invoke('performance:read-session'),
+  logPageHang: invoke('performance:log-page-hang'),
 });
 
 expose('updates', {

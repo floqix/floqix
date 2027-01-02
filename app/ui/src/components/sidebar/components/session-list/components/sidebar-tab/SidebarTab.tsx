@@ -69,7 +69,11 @@ import { TabMenu } from './components/TabMenu';
 // to show, the title stops 36px short of the row's end, so the two never meet, and the
 // same while the trash shows. The time is part of the row's button, so a click on it
 // selects the tab too. Screen readers hear just the title.
+//
+// The log of when the page hung says which session's row you clicked by its ID (id), as
+// its title is yours (see PressedElement).
 interface SidebarTabProps {
+  id: number;
   title: string;
   selected: boolean;
   working?: boolean;
@@ -90,6 +94,7 @@ interface SidebarTabProps {
 }
 
 export function SidebarTab({
+  id,
   title,
   selected,
   working,
@@ -190,6 +195,7 @@ export function SidebarTab({
       <TabMenu title={title} onRename={handleRenameStart} onDelete={handleDeleteRequest}>
         <div
           data-tab-row=""
+          data-logged-as={`session ${id}`}
           data-selected={selected ? '' : undefined}
           onContextMenu={handleContextMenu}
           className={`group/tab relative flex h-8 w-full shrink-0 rounded-lg ${tint}`}

@@ -163,6 +163,7 @@ export function TaskRow({
   return (
     <tr
       {...item}
+      data-logged-as={`task ${task.id}`}
       onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
       onMouseDown={handleMouseDown}
