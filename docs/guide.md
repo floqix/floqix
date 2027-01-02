@@ -14,7 +14,7 @@ Both the docs and this guide follow the code on `main`, which can be ahead of th
 | macOS | `~/Library/Application Support/floqix` |
 | Linux | `~/.config/floqix` |
 
-**It keeps a history of events too,** in that folder and on each host, with up to 1,000 characters of each message you send. Nothing deletes it yet, so it stays when you delete a session.
+**It keeps a history of events too,** in that folder and on each host, with up to 1,000 characters of each message you send. The history also says when Floqix hung and what you had clicked, without any names, text, or paths. Nothing deletes it yet, so it stays when you delete a session.
 
 Uninstalling Floqix leaves all of this, the `.floqix` folder in each project, the [copies of files you've attached](../app/doc/pages/sessions/messages.md#attach-files-and-images), and your containers and SSH hosts as they are.
 

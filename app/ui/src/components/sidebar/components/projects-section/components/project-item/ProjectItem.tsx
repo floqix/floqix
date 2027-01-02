@@ -38,7 +38,11 @@ import type { ProjectHost } from '@/lib/bridge';
 // no focus ring. While its page is open, the name is near-black and the row filled with 7%,
 // whatever points at it. The + and ⋮ are 4px in from the row's end, always there; the name
 // stops short of them.
+//
+// The log of when the page hung says which project's row you clicked by its ID (id), as its
+// name is yours (see PressedElement).
 interface ProjectItemProps {
+  id: number;
   name: string;
   path: string;
   host?: ProjectHost;
@@ -56,6 +60,7 @@ interface ProjectItemProps {
 }
 
 export function ProjectItem({
+  id,
   name,
   path,
   host,
@@ -109,6 +114,7 @@ export function ProjectItem({
     <div className="flex flex-col">
       <div
         data-project-row=""
+        data-logged-as={`project ${id}`}
         className={`group/project relative flex h-8 w-full shrink-0 rounded-lg ${
           selected ? 'bg-interactive-active' : 'has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover'
         }`}

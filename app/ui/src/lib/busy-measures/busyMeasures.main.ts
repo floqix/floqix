@@ -15,6 +15,7 @@ import { monitorEventLoopDelay, type ELDHistogram } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { ProcessReading } from '../bridge.ts';
+import { CpuTimes } from '../cpuTimes.main.ts';
 import { ClaudeProcessMeasures } from './claude-process-measures/claudeProcessMeasures.main.ts';
 import { SystemProcesses } from './system-processes/systemProcesses.main.ts';
 
@@ -29,7 +30,7 @@ export class BusyMeasures {
   // While something reads: the event loop's delays since the last reading, the system's
   // cores' times as of the last reading, and the timer that stops it all after IDLE_MS.
   private static delays?: ELDHistogram;
-  private static cores?: { idle: number; total: number };
+  private static cores?: CpuTimes;
   private static idleTimer?: NodeJS.Timeout;
 
   // What the claude processes, and all the system's others, had used as of the last
@@ -61,15 +62,12 @@ export class BusyMeasures {
   }
 
   // How busy the system's cores were since the last call, in percent of all of them, or
-  // nothing on the first call, from the time each has spent idle and at work since it started.
+  // nothing on the first call.
   static systemCpu() {
-    const cpus = os.cpus();
-    const idle = cpus.reduce((sum, { times }) => sum + times.idle, 0);
-    const total = cpus.reduce((sum, { times }) => sum + (times.user + times.nice + times.sys + times.idle + times.irq), 0);
     const last = BusyMeasures.cores;
-    BusyMeasures.cores = { idle, total };
-    if (!last || total <= last.total) return undefined;
-    return 100 * (1 - (idle - last.idle) / (total - last.total));
+    const now = new CpuTimes();
+    BusyMeasures.cores = now;
+    return last && now.busySince(last);
   }
 
   // The app's processes, as ProcessReading describes them, each with how busy it was since

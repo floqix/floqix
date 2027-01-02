@@ -22,6 +22,7 @@ import { AppFlags } from './src/lib/app-flags/appFlags.main.ts';
 import { AppInstance } from './src/lib/app-instance/appInstance.main.ts';
 import { DevServerPage } from './src/lib/devServerPage.main.ts';
 import { ExternalLinks } from './src/lib/externalLinks.main.ts';
+import { HangLog } from './src/lib/hang-log/hangLog.main.ts';
 
 // The parts of the page that need the main process (see above). Each answers the page
 // from the moment it's imported.
@@ -109,6 +110,8 @@ app.whenReady().then(() => {
   ExternalLinks.openOutside(win);
   // A separate copy of the app (--instance) puts its name after the page's title.
   AppInstance.showInTitle(win);
+  // When the app is slow or hangs, it's logged, to be explained afterwards.
+  HangLog.watch(win);
   const devServerPage = DevServerPage.url(REVIEW);
   if (devServerPage) win.loadURL(devServerPage);
   else win.loadFile('dist/index.html', REVIEW ? { query: { review: REVIEW } } : undefined);

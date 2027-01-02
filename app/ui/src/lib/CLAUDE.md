@@ -23,6 +23,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - What you've added to Claude yourself, which Floqix copies to each of your projects: `Customizations`, in `customizations/`, has the one of each part that the app goes through: `ClaudeMcpServers`, for the MCP servers, `ClaudePlugins`, for the plugins, and `FloqixFolders`, for the copies in each project and what a session there gets of them (see `customizations/floqix-folders/CLAUDE.md`). The list of your skills is `Skills`'s, in `skills/`, and for the page, `ProjectCopies`, in `project-copies/`, says how each copy is, and resyncs it.
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
+- Logging each time the page or the main process hung, so that it can be explained afterwards: `HangLog`, in `hang-log/`, whose notes say how to read what it logged.
 - Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`, which the mocks of Docker, SSH, a remote host and the browser share. What happens on them, and when, a test says through `MockHostsFeeder`.
 - The host server of a mock host: `MockHostServer`, in `mock-host-server/`, which those hosts have, as do the mock of the one on the local machine and the unit tests'. Behind it are how it answers each request, and the claudes it runs.
 - The app's own flags, such as `--mock-hosts`: `AppFlags`, in `app-flags/`, which alone reads them from the command line. They tell each provider when to give a mock.
@@ -37,6 +38,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). What the page keeps for the app's run is in one of them, never in a static field of a class. These are in `src/services/`:
 
 - `PagePerformance`, in `page-performance/`: what the page measures of its own speed.
+- `PageHangLog`, in `page-hang-log/`: has each time the page hung logged, with what you pressed and what showed (see `hang-log/CLAUDE.md`).
 - `FeaturesInDevelopment`, in `features-in-development/`: which features still being built are on.
 - `HostStatuses`, in `hostStatuses.ts`: how the connection to each host is.
 - `HostHealths`, in `hostHealths.ts`: how each host is.
@@ -72,6 +74,7 @@ How a message gets to Claude, all of it in `src/components/claude-input/lib/mess
 - A message steered into the turn under way only passes through the bus, as a `MessageSteeredEvent`, which `MessageDispatcher` subscribes to: its session is active already. A subscriber gets one event at a time, so the message's files are copied before it's published. In the subscriber, that would hold up every other chat.
 - Stop doesn't go on the bus. It goes straight to the claude that's at work, or takes your message off the bus while it's still there.
 - Every event that the bus receives is kept in a store of its own (`AppEventBus.store`), `bus-events.db` in the app's data folder, for the Performance page to list beside those of the hosts (see "The events it has received" in `app/host/CLAUDE.md`). `main.ts` sets the data folder only once it has imported all of the main process's code, so the store asks for it as it needs it.
+- Each time the page or the main process hung goes on the bus too, only to be kept in that store, as nothing subscribes to it (see `hang-log/CLAUDE.md`).
 
 ### Which sessions are active
 

@@ -59,7 +59,7 @@ export function ProjectTableRow({ listing, showsHost, hostStatus, onNewSession, 
   }
 
   return (
-    <tr className="h-10 border-b border-divider hover:bg-interactive-hover">
+    <tr data-logged-as={`project ${project.id}`} className="h-10 border-b border-divider hover:bg-interactive-hover">
       <td className="py-1.5 pr-3 pl-1.5">
         <div className="@container">
           {renaming ? (
