@@ -64,6 +64,8 @@ export class TasksScene extends Scene {
     await TasksScene.select(app, 'Cache suggestions', 'T-25');
     await app.find({ selector: '[role="toolbar"]', name: 'Selected tasks' });
     await this.picture(app, 'tasks-selected', { ...Scene.PANEL, ring: [TasksScene.START_SELECTED] });
+    await this.narrowPicture(app, 'tasks-selected', 620, { width: 740, ring: [TasksScene.START_SELECTED] });
+    await app.resize(1040, 640);
     await app.click(TasksScene.START_SELECTED);
     await app.find(TasksScene.status('T-21', 'In progress'));
     await app.find(TasksScene.status('T-24', 'In progress'));

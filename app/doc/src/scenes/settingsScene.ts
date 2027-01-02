@@ -7,6 +7,11 @@ import { Scene } from './scene.ts';
 export class SettingsScene extends Scene {
   readonly name = 'settings';
 
+  // The window's size, but for what a picture needs.
+  private static readonly WIDTH = 900;
+  private static readonly HEIGHT = 900;
+  // A window for narrow screens where neither picker's menu covers any of the sidebar.
+  private static readonly PICKER_WIDTH = 720;
   private static readonly HOUR = 3_600_000;
   private static readonly ACCESS = { project: 'orders', reason: 'To see how an order is paid for there.' };
   // Claude asks to read another project's sessions, and says how much of the plan is used.
@@ -40,13 +45,27 @@ export class SettingsScene extends Scene {
     };
   }
 
-  // Takes what the text box shows with the menu that picker opens over it.
+  // Takes what the text box shows with the menu that picker opens over it, in the window as it is, and
+  // in a narrower one for narrow screens.
   private async pickerPicture(app: App, name: string, picker: RegExp) {
+    const frame = { of: [{ selector: '[role="menu"]' }, Scene.TEXT_BOX], padding: 10 };
     await app.click({ selector: 'form button', pattern: picker });
     await app.find({ selector: '[role="menu"]' });
-    await this.picture(app, name, { of: [{ selector: '[role="menu"]' }, { selector: 'form:has([aria-label="Prompt"])' }], padding: 10 });
+    await this.picture(app, name, frame);
+    await app.resize(SettingsScene.PICKER_WIDTH, SettingsScene.HEIGHT);
+    await this.picture(app, `${name}-narrow`, frame);
     await app.press('Escape');
     await app.waitUntilGone({ selector: '[role="menu"]' });
+    await app.resize(SettingsScene.WIDTH, SettingsScene.HEIGHT);
+  }
+
+  // Takes the tab of the Settings page that's open, height high, and narrowHeight for narrow screens,
+  // where its text wraps into more lines.
+  private async tabPicture(app: App, name: string, height: number, narrowHeight: number) {
+    await app.resize(SettingsScene.WIDTH, height + 100);
+    await this.picture(app, name, { ...Scene.PANEL, height });
+    await this.narrowPicture(app, name, narrowHeight);
+    await app.resize(SettingsScene.WIDTH, SettingsScene.HEIGHT);
   }
 
   protected async play(folders: AppFolders) {
@@ -63,7 +82,7 @@ export class SettingsScene extends Scene {
       ],
       nextProjectId: 3,
     });
-    const app = await Scene.startApp(folders, { args: ['--app-version=1.10.0', '--check-updates'], claude: [SettingsScene.ASKING], release: SettingsScene.RELEASES[0], releases: SettingsScene.RELEASES }, 900, 900);
+    const app = await Scene.startApp(folders, { args: ['--app-version=1.10.0', '--check-updates'], claude: [SettingsScene.ASKING], release: SettingsScene.RELEASES[0], releases: SettingsScene.RELEASES }, SettingsScene.WIDTH, SettingsScene.HEIGHT);
     await this.pickerPicture(app, 'permission-modes', /^Permission mode|^Manual/);
     await this.pickerPicture(app, 'effort-levels', /^Effort/);
     await app.send('Pay with a gift card as orders are paid for');
@@ -71,16 +90,15 @@ export class SettingsScene extends Scene {
     await app.find({ name: 'Done.' });
     await app.click({ selector: 'nav button', name: 'Settings' });
     await app.find({ selector: 'section', name: 'Recent versions' });
-    await app.resize(900, 1130);
-    await this.picture(app, 'settings-updates', { ...Scene.PANEL, height: 1030 });
+    await this.tabPicture(app, 'settings-updates', 1030, 1300);
     await app.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', pattern: /is available/ } });
     await app.click({ selector: 'main button', name: 'Usage' });
     await app.find({ name: 'Weekly limit' });
-    await this.picture(app, 'settings-usage', { ...Scene.PANEL, height: 460 });
+    await this.tabPicture(app, 'settings-usage', 460, 760);
     await app.click({ selector: 'main button', name: 'Project access' });
     await app.find({ pattern: /^Sessions in shop can read/ });
-    await this.picture(app, 'settings-project-access', { ...Scene.PANEL, height: 290 });
+    await this.tabPicture(app, 'settings-project-access', 290, 540);
     await app.click({ selector: 'main button', name: 'In development' });
-    await this.picture(app, 'settings-in-development', { ...Scene.PANEL, height: 320 });
+    await this.tabPicture(app, 'settings-in-development', 320, 560);
   }
 }

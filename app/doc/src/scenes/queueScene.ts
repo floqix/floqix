@@ -19,11 +19,12 @@ export class QueueScene extends Scene {
     const app = await Scene.startApp(folders, { claude: [QueueScene.WORKING] }, 900, 600);
     await app.send('The login test fails about one run in ten. Fix it.');
     await app.find({ pattern: /^Run the login test/ });
-    await app.send('Then run the rest of the tests');
-    await app.waitUntilStill({ name: 'Then run the rest of the tests' });
-    await app.send('Commit it once they pass');
+    await app.send('Run all the tests');
+    await app.waitUntilStill({ name: 'Run all the tests' });
+    await app.send('Then commit it');
     await app.find({ name: '2 Queued Messages' });
-    await app.waitUntilStill({ name: 'Commit it once they pass' });
+    await app.waitUntilStill({ name: 'Then commit it' });
     await this.picture(app, 'queue', Scene.PANEL);
+    await this.narrowPicture(app, 'queue', 640);
   }
 }

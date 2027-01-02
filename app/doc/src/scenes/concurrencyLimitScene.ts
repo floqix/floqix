@@ -11,6 +11,8 @@ export class ConcurrencyLimitScene extends Scene {
   readonly name = 'concurrency-limit';
 
   private static readonly WORKING = new Turn().thinking().call('bash-1', 'Bash', { command: 'npm run reindex', description: 'Time a full reindex' }).wait(600_000).result('bash-1', 'Done.').reply('Done.').lines;
+  // The limit, in the project's settings.
+  private static readonly SETTING = [{ selector: 'div:has(> [role="radiogroup"])' }];
 
   protected async play(folders: AppFolders) {
     Shop.open(folders, [
@@ -35,7 +37,9 @@ export class ConcurrencyLimitScene extends Scene {
     await app.waitForFocus({ name: 'Max concurrent sessions' });
     await app.type('3');
     await this.picture(app, 'project-settings', { ...Scene.PANEL, height: 630 });
-    await this.picture(app, 'limit-setting', { ...Scene.PANEL, height: 630, ring: [{ selector: 'div:has(> [role="radiogroup"])' }] });
+    await this.picture(app, 'limit-setting', { ...Scene.PANEL, height: 630, ring: ConcurrencyLimitScene.SETTING });
+    await this.narrowPicture(app, 'project-settings', 720);
+    await this.narrowPicture(app, 'limit-setting', 720, { ring: ConcurrencyLimitScene.SETTING });
   }
 
   // Takes the picture of the project's menu, over a session with nothing in it yet, in a window so
