@@ -14,7 +14,7 @@ export const review: Review = {
   research: [
     {
       name: 'Floqix now',
-      what: "On Windows, the window stops responding for 1 to 2 seconds as Floqix starts the installer, then closes, and the new version opens 10 to 20 seconds after the click. On macOS, that takes 7 to 12 seconds, nearly all of it with no window. With the .deb, the window doesn't respond for 5 to 9 seconds, and with the AppImage, it's all over in 2. When an install fails, Floqix says that it couldn't download the version, or nothing at all.",
+      what: "On Windows, the window stops responding for 1 to 2 seconds as Floqix starts the installer, then closes, and the new version opens 10 to 20 seconds after the click. On macOS, that takes 7 to 16 seconds with Apple silicon, and took 40 to 50 on GitHub's Intel Macs, nearly all of it with no window. With the .deb, the window doesn't respond for 5 to 9 seconds, and with the AppImage, it's all over in 2. When an install fails, Floqix says that it couldn't download the version, or nothing at all.",
     },
     {
       name: 'Electron',
@@ -100,10 +100,11 @@ export const review: Review = {
       pros: [
         'Something is on screen for the whole wait, on every system. None of the others does that.',
         'It can say that an install failed even when nothing opens Floqix again.',
+        "It held in real updates on Windows, on macOS and with the .deb: the small window stayed on screen, and the new version opened in front of it. I haven't tried it with the AppImage.",
       ],
       cons: [
         "It has the most that can go wrong. Floqix has to copy itself, about 300 MB, to where the installer doesn't touch it, start the copy, notice when the new version is open, and delete the copy. Where security software stops the copy, you get what A has.",
-        'The window takes 2 to 3 seconds to show on Windows, and the update that much longer.',
+        'On Windows and macOS, the window takes about 3 seconds to show, even with the copy made beforehand, and the update that much longer.',
         "It can't show how far the install has got, though on Windows the wait is over 10 seconds.",
       ],
       basis: 'NN/g on waiting',
@@ -128,5 +129,5 @@ export const review: Review = {
     },
   ],
   recommendation:
-    "B, with the installer's own window on Windows. It's a small change, and the same code on every system. The window no longer looks stuck, and before it closes, you know that Floqix comes back by itself. On Windows, the installer's window then shows for most of the rest, which takes one argument that the other systems ignore. That leaves about 8 seconds on macOS with nothing on screen, which B has told you to expect. If that's still too long, C can be added to B later. D is what would end the wait. It's a project of its own, so I'd decide on it separately.",
+    "B, with the installer's own window on Windows. It's a small change, and the same code on every system. The window no longer looks stuck, and before it closes, you know that Floqix comes back by itself. On Windows, the installer's window then shows for most of the rest, which takes one argument that the other systems ignore. That leaves about 8 seconds on macOS with nothing on screen, and more on an Intel Mac, which B has told you to expect. If that's still too long, C can be added to B later. D is what would end the wait. It's a project of its own, so I'd decide on it separately.",
 };

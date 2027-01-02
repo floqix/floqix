@@ -16,7 +16,7 @@ export abstract class DemoSystem implements DemoChoice {
   abstract readonly restartClosesAfter: number;
   abstract readonly restartOpensAfter: number;
 
-  // How long a copy of Floqix takes to show a small window.
+  // How long a copy of Floqix takes to show a small window, from when it's started.
   abstract readonly smallWindowAfter: number;
 
   // What goes on until Floqix's window closes, and from then on.

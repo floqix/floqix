@@ -1,6 +1,7 @@
 import { DemoSystem } from './demoSystem';
 
 // macOS, where Squirrel.Mac replaces Floqix once it has quit, and opens it again even when that fails.
+// The times are for Apple silicon. An Intel Mac can take several times as long.
 export class MacSystem extends DemoSystem {
   readonly label = 'macOS';
   readonly closesAfter = 0.4;
