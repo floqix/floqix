@@ -13,6 +13,7 @@ The Floqix logo, which the user chose on 20 December 2026: three swifts flying u
 
 - The app's icons, in `app/ui/build/` (see "Installers" in `app/ui/CLAUDE.md`): `icon.ico` for Windows, 15 sizes from 16 to 256 px; `icon.icns` for macOS, drawn to Apple's icon shape, a rounded square 824 px wide on a 1024 canvas; and `icons/` for Linux, PNGs from 16 to 512 px. Each is the small icon at 32 px and below and the flock above.
 - The site, in `site/`: `favicon.svg` and `favicon.ico`, the small icon; `apple-touch-icon.png`; `social.png`; and the mark, drawn inline in `index.html`'s header and footer.
+- The documentation, in `app/doc/`: the mark, in the header of each page, which its build draws inline from `floqix-mark-light.svg`, with the dark theme's colours in `app/doc/src/browser/docs.css`. Its icons and its card are the site's.
 - The README's banner, in `docs/images/readme/`.
 
 ## Changing it

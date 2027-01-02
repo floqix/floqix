@@ -1,5 +1,6 @@
 import type { DevTools } from '../dev-tools/devTools.ts';
 import type { Target } from './interfaces/Target.ts';
+import type { CropBox } from '../interfaces/CropBox.ts';
 import type { PageElements } from './pageElements.ts';
 import { Png } from '../png/png.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -16,6 +17,15 @@ export class PageScreenshots {
   // The colour of what's painted over: a magenta the app never draws, so it can't be
   // taken for the app.
   private static readonly MASK = [255, 0, 255, 255];
+  // A picture for the documentation: a WebP of this quality, out of 100, at this many pixels to
+  // each of the page's, so its text is sharp on a high-density screen.
+  private static readonly PICTURE_QUALITY = 90;
+  private static readonly PICTURE_SCALE = 2;
+  // The ring around what a picture points out, and how far from it that is, unless the picture says
+  // otherwise: the documentation's accent, and a paler band around it, so it isn't taken for a line
+  // of the app's own.
+  private static readonly RING = 'position: fixed; z-index: 2147483647; pointer-events: none; border-radius: 11px; box-shadow: 0 0 0 2.5px #37489b, 0 0 0 5px rgb(55 72 155 / 0.2)';
+  private static readonly RING_GAP = 3;
   // How many screenshots in a row must look alike for the page to have stopped changing.
   private static readonly STILL_LOOKS = 3;
   // Hides the caret, once for the page.
@@ -65,6 +75,9 @@ export class PageScreenshots {
     return pixels;
   })()`;
 
+  // Takes the ring that drawRing drew off the page again, if it did.
+  private static readonly REMOVE_RING = `document.getElementById('e2e-ring')?.remove() ?? true`;
+
   private readonly page: DevTools;
   private readonly elements: PageElements;
 
@@ -73,10 +86,27 @@ export class PageScreenshots {
     this.elements = elements;
   }
 
+  // Draws a ring on the page, gap from what box holds, in front of everything.
+  private static drawRing({ left, top, width, height }: CropBox, gap: number) {
+    const style = `${PageScreenshots.RING}; left: ${left - gap}px; top: ${top - gap}px; width: ${width + 2 * gap}px; height: ${height + 2 * gap}px`;
+    return `document.body.appendChild(Object.assign(document.createElement('div'), { id: 'e2e-ring', style: '${style}' })) !== null`;
+  }
+
   // The page as it shows now.
   async now() {
     // As the protocol says Page.captureScreenshot answers.
     const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    return Buffer.from(data, 'base64');
+  }
+
+  // What box holds of the page now, as a picture for the documentation, with a ring around what
+  // ring holds, when there's one, ringGap from it.
+  async picture({ left, top, width, height }: CropBox, ring?: CropBox, ringGap = PageScreenshots.RING_GAP) {
+    if (ring) await this.page.evaluate(PageScreenshots.drawRing(ring, ringGap));
+    const clip = { x: left, y: top, width, height, scale: PageScreenshots.PICTURE_SCALE };
+    // As the protocol says Page.captureScreenshot answers.
+    const { data } = (await this.page.send('Page.captureScreenshot', { format: 'webp', quality: PageScreenshots.PICTURE_QUALITY, clip })) as { data: string };
+    await this.page.evaluate(PageScreenshots.REMOVE_RING);
     return Buffer.from(data, 'base64');
   }
 

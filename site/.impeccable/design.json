@@ -372,8 +372,16 @@
     ],
     "breakpoints": [
       {
+        "name": "short-header",
+        "value": "1260px"
+      },
+      {
         "name": "compact",
         "value": "1180px"
+      },
+      {
+        "name": "button-only-header",
+        "value": "950px"
       },
       {
         "name": "single-column",

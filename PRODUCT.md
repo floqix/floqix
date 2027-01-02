@@ -12,7 +12,7 @@ web
 
 ## Stack
 
-The website is plain HTML, CSS and a little JavaScript in `site/`, with no build step, published with GitHub Pages. The app is Electron, React and TypeScript, in `app/ui/`. The host server, in `app/host/`, is the program that runs Claude Code wherever a session runs.
+The website is plain HTML, CSS and a little JavaScript in `site/`, with no build step, published with GitHub Pages. The documentation is Markdown, in `app/doc/`, which a small program there makes plain HTML of, published with the website. The app is Electron, React and TypeScript, in `app/ui/`. The host server, in `app/host/`, is the program that runs Claude Code wherever a session runs.
 
 ## Users
 
@@ -102,8 +102,9 @@ Two other headlines read as clearly to someone who had never heard of Floqix: "C
 
 - On GitHub: the repository's description, topics and social preview, and the top of `README.md`, with its banner in `docs/images/readme/`.
 - On the website: `site/index.html` (its title, description, `og:` tags and structured data, the hero, and the first questions), `site/releases/index.html`, the feed's subtitle in `site/scripts/releaseNotes.mjs`, and the card, `docs/logo/floqix-social.png`, which `site/social.png` is a copy of.
+- In the documentation: the first lines of its home page, `app/doc/pages/index.md`, which are also its description in search results.
 - In the app: `description` in `app/ui/package.json`, which the installers show.
-- In the notes: the first lines of the repository's `CLAUDE.md`, of this file and of `docs/guide.md`, `site/DESIGN.md` and `site/.impeccable/`, and the lines that the `product_features`, `seo` and `user_facing_language` skills give as examples.
+- In the notes: the first lines of the repository's `CLAUDE.md` and of this file, `site/DESIGN.md` and `site/.impeccable/`, and the lines that the `product_features`, `seo` and `user_facing_language` skills give as examples.
 
 **Not sure of:** no developer outside the project has been asked what they'd want it for. Who the reader is, and what they'd use otherwise, comes from what people ask for in public, and what the alternatives' own pages say.
 
@@ -111,7 +112,7 @@ Two other headlines read as clearly to someone who had never heard of Floqix: "C
 
 ## Operating Context
 
-It runs on the developer's laptop, beside their editor and terminal, and uses the Claude Code installed there, with its sign-in and settings. In a container or on an SSH host, it installs Claude Code itself, and each host has a sign-in of its own. What it needs on each is in `docs/guide.md`.
+It runs on the developer's laptop, beside their editor and terminal, and uses the Claude Code installed there, with its sign-in and settings. In a container or on an SSH host, it installs Claude Code itself, and each host has a sign-in of its own. What it needs on each is in the documentation, in `app/doc/pages/`.
 
 ## Capabilities and Constraints
 
@@ -121,7 +122,7 @@ It runs on the developer's laptop, beside their editor and terminal, and uses th
 - **The app has to be open** for a queued message, a task or a session waiting its turn to start.
 - **It has no** terminal, editor, file tree, phone app, schedules, plan mode or dark theme, and it doesn't commit, push or merge: Claude does, and the app lists what it made.
 
-`features.md` has the limits of each feature, and `docs/guide.md` what they mean for someone who uses it.
+`features.md` has the limits of each feature, and the documentation what they mean for someone who uses it, with `docs/guide.md` for what it has no page for yet.
 
 ## Brand Commitments
 

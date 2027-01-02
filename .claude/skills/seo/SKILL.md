@@ -26,7 +26,7 @@ The two mostly need the same work. Every AI search product reads a classic searc
 
 | Where people search | What it reads | What decides if Floqix can appear |
 |---|---|---|
-| Google Search, AI Overviews, AI Mode | Googlebot, Google's index | Indexed and eligible for a snippet. AI features have no extra requirements, no special markup and no llms.txt. |
+| Google Search, AI Overviews, AI Mode | Googlebot, Google's index | Indexed and eligible for a snippet. The AI features also need the site to be included in "Search generative AI" in Search Console, which each site is unless its owner turns that off, but no special markup and no llms.txt. |
 | Bing, DuckDuckGo, Copilot | Bingbot, Bing's index | Indexed in Bing. Bing Webmaster Tools and IndexNow speed that up. |
 | ChatGPT search | `OAI-SearchBot`, plus Bing and other sources | `OAI-SearchBot` allowed in robots.txt, and indexed in Bing. |
 | Claude's web search | `Claude-SearchBot`, plus a search provider (Brave, per Anthropic's subprocessor list) | `Claude-SearchBot` and `Claude-User` allowed. Indexed in Brave Search. |
@@ -51,13 +51,14 @@ To check a phrase, search it in Google and in an assistant, and see what comes b
 Technical work, which is done once and then checked:
 
 - **robots.txt** at `site/robots.txt`. Allow everything, and name the sitemap: `User-agent: *`, `Allow: /`, `Sitemap: https://floqix.com/sitemap.xml`. Leave out per-bot blocks unless the user asks for them.
-- **sitemap.xml**, which the release notes' script writes as the site is published (see "Release notes" in `site/CLAUDE.md`), listing each page by its absolute canonical URL: the home page and the release notes today. IndexNow submits the pages it lists. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
+- **sitemap.xml**, which the release notes' script writes as the site is published (see "Release notes" in `site/CLAUDE.md`), listing each page by its absolute canonical URL: the home page, the release notes, and each page of the documentation, which adds its own as it's built, with the day each last changed. IndexNow submits the pages it lists once they change. Google says a sitemap is optional for a site this small, but Bing and the AI crawlers use them, and a sitemap costs nothing.
 - **IndexNow**: each deploy submits the pages it changed, once they're published, which tells Bing, Yandex and the others that take part about them in minutes rather than days (see "IndexNow" in `site/CLAUDE.md`). Google doesn't take part. Submit only pages that changed: IndexNow asks for nothing else, and each URL counts toward the site's crawl quota.
 - **Canonical URL**: `<link rel="canonical" href="https://floqix.com/">`. GitHub Pages also serves the site at floqix.github.io/floqix/ and www.floqix.com, which redirect, but the canonical tag settles it. Like `social.png`, it has to be absolute (see "Files" in `site/CLAUDE.md`).
 - **Structured data** as JSON-LD in `<head>`:
   - `WebSite` with `name` "Floqix", `url` and, optionally, `alternateName`. It gives Google the site name for results.
   - `SoftwareApplication` with `name`, `applicationCategory: "DeveloperApplication"`, `operatingSystem` "Windows, macOS, Linux", `offers` at `price: 0`, `url`, `downloadUrl`, `license`, `codeRepository` (via `sameAs`), `description`, `image`. Google's rich result for software also needs `aggregateRating` or `review`. Floqix has neither, so it won't get a rich result, and that's fine: never invent one. The markup still says exactly what Floqix is to every crawler that reads it.
   - `Organization` with `name`, `url`, `logo`, and `sameAs` linking to the GitHub organization and repository.
+  - `Article` and `BreadcrumbList` on each page of the documentation but its home page, which its build writes from the page (`StructuredData` in `app/doc/src/docs-site/page-layout/`). Google no longer has rich results for how-tos or lists of questions, so leave those types out.
   - Check it with the Rich Results Test and the Schema Markup Validator, then with URL Inspection in Search Console.
 - **Speed**: Core Web Vitals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile). The WebGL field and the web fonts are the risks: keep the canvas out of LCP, which should be the hero's text or screenshot, keep `font-display: swap`, and reserve space for images with `width` and `height`.
 - **Crawlable text**: everything that matters is in the HTML, not drawn by JavaScript. `page.js` fills in the release links, so the static HTML still needs to say what Floqix is and link to the releases page, as it does now.
@@ -72,11 +73,11 @@ Words on the page:
 
 Adding pages: one page can rank for its brand and a few phrases. Ranking for many more phrases takes pages written for them. Each of these is a real page only if the user wants it, and only with true, first-hand content:
 
-- a docs or "getting started" page per major feature (worktrees and forks, permission prompts, subagents, SSH hosts and containers);
-- a comparison page that's fair, dated, and says where the other is better;
-- a changelog page that mirrors the releases, which gives the site fresh dates.
+- **The documentation,** at https://floqix.com/docs/, has a page for each feature, and a how-to guide for each thing that people search for how to do, titled in their words: "Run Claude Code on a remote server over SSH". Ten pages are written, and `app/doc/CLAUDE.md` lists those still to come and says how to write one. Each is a Markdown file, and the build gives it its title, description, canonical link, structured data and place in the sitemap. A setting gets a page of its own only where people search for it.
+- **The release notes,** at `/releases/`, mirror the releases, which gives the site fresh dates.
+- **A comparison page,** which the site doesn't have, would be fair and dated, and say where the other is better.
 
-The site has no build step (see `site/CLAUDE.md`), so a new page is another HTML file sharing `styles.css`. Add each to the sitemap, in `Sitemap` in `site/scripts/releaseNotes.mjs`, and link it from the home page.
+A page of the website's own is another HTML file sharing `styles.css`, as the site has no build step (see `site/CLAUDE.md`). Add each to the sitemap, in `Sitemap` in `site/scripts/releaseNotes.mjs`, and link it from the home page.
 
 ## The GitHub repository
 
@@ -86,7 +87,7 @@ github.com/floqix/floqix is often a higher-ranking page than floqix.com for a ne
 - **Topics**: GitHub allows 20, each lowercase with hyphens, at most 50 characters. Topics feed github.com/topics pages and GitHub search. Use the ones people browse, such as `claude-code`, `claude`, `anthropic`, `ai-agents`, `agentic-coding`, `coding-agent`, `ai-coding`, `llm`, `gui`, `desktop-app`, `electron`, `developer-tools`, `git-worktree`, `parallel-agents`, `agent-orchestration`. Check how many repositories each has on github.com/topics/<name> before choosing.
 - **Website field**: https://floqix.com, as it is now (see "Publishing" in `site/CLAUDE.md`).
 - **Social preview**: Settings, Social preview. PNG, JPG or GIF under 1 MB, 1280×640 px. `docs/logo/floqix-social.png` is made for it, and only the user can upload it, by hand. Without one, links to the repository show GitHub's generated card instead.
-- **README**: its first lines say what Floqix is in the category's words, with a link to floqix.com. That's what GitHub search shows with `in:readme`, what Google indexes, and what assistants read first. "README and guide" in the repository's `CLAUDE.md` still decides what it says.
+- **README**: its first lines say what Floqix is in the category's words, with a link to floqix.com. That's what GitHub search shows with `in:readme`, what Google indexes, and what assistants read first. "README and documentation" in the repository's `CLAUDE.md` still decides what it says.
 - **Releases**: each release is its own indexed page, and its notes are text that search engines and assistants can quote. Say what changed in plain words.
 - **Community health files** (README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue templates) fill in GitHub's community profile, a quality signal people check before they star.
 - **Discussions**, if the user wants them, give the repository questions and answers in public, in users' own words, which search engines index.
@@ -103,7 +104,7 @@ This is most of what puts a product in an assistant's list. The studies agree: l
 
 ## Measuring
 
-- **Google Search Console** and **Bing Webmaster Tools**: the user verifies floqix.com in each (Bing can import from Google), then submits the sitemap. They give impressions, clicks and the queries that found the site. Search Console's numbers include AI Overviews and AI Mode. Bing Webmaster Tools also shows the URLs that IndexNow received.
+- **Google Search Console** and **Bing Webmaster Tools**: the user verifies floqix.com in each (Bing can import from Google), then submits the sitemap. They give impressions, clicks and the queries that found the site. Search Console's numbers include AI Overviews and AI Mode, and its Generative AI performance report has those by themselves. Bing Webmaster Tools also shows the URLs that IndexNow received.
 - **An assistant panel**: every month or so, ask the same questions in Claude, ChatGPT and Perplexity, and in Google with AI Mode, and record in `audit.md` whether Floqix appears, where in the list, and with what description. Keep the same prompts each time, such as:
   - "Give me a list of agent orchestrators or IDEs for Claude Code."
   - "Is there a desktop GUI for Claude Code?"

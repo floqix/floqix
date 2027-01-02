@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { TestContext } from 'node:test';
 import { App } from '../app/app.ts';
 import { Wait } from '../wait.ts';
 import { GitRepository } from './gitRepository.ts';
 import { LocalEventStore } from './localEventStore.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { ChatsByTabId } from '../interfaces/ChatsByTabId.ts';
+import type { FoldersOwner } from '../interfaces/FoldersOwner.ts';
 import type { FilesByPath } from '../interfaces/FilesByPath.ts';
 
 // The folders one test starts the app in, made empty for it in the system's temporary
@@ -41,8 +41,8 @@ export class AppFolders {
     this.temp = this.folder('temp');
   }
 
-  // New folders for the test t, deleted once it ends.
-  static make(t: TestContext) {
+  // New folders for t, such as a test, deleted once it ends.
+  static make(t: FoldersOwner) {
     // realpath, as on macOS the temporary folder is a link, and the app names folders
     // as they really are.
     const folders = new AppFolders(t.name, fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-'))));
