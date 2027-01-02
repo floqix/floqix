@@ -2,10 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Parser } from 'marked';
 import type { Token } from 'marked';
-import type { SearchEntry } from '../../browser/search-box/search-index/interfaces/SearchEntry.ts';
-import { Html } from '../html/html.ts';
-import { MarkdownFile } from '../markdown-file/markdownFile.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { SearchEntry } from '../browser/search-box/search-index/interfaces/SearchEntry.ts';
+import { Html } from './html.ts';
+import { MarkdownFile } from './markdown-file/markdownFile.ts';
+import type { Repository } from './repository.ts';
 
 // The guide on GitHub, docs/guide.md, which has what no page of the documentation covers yet. The
 // search looks through its sections too, so that it finds every part of the app.

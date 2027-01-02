@@ -1,6 +1,6 @@
-import { Html } from '../html/html.ts';
-import type { Page } from '../pages/page/page.ts';
-import { PageLayout } from './pageLayout.ts';
+import { Html } from '../../html.ts';
+import type { Page } from '../../pages/page/page.ts';
+import { PageLayout } from '../pageLayout.ts';
 import { StructuredData } from './structuredData.ts';
 
 // The layout of every page but the home page: what the page says, with the links to its sections

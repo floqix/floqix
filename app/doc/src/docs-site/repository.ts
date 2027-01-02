@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
-import { MarkdownFile } from '../markdown-file/markdownFile.ts';
+import { MarkdownFile } from './markdown-file/markdownFile.ts';
 
 // Floqix's repository, as it's checked out here, and its pages on GitHub.
 export class Repository {

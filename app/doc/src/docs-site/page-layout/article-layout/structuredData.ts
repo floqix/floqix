@@ -1,6 +1,6 @@
-import type { PageHistory } from '../page-history/pageHistory.ts';
-import type { Page } from '../pages/page/page.ts';
-import { Pages } from '../pages/pages.ts';
+import type { PageHistory } from '../../pageHistory.ts';
+import type { Page } from '../../pages/page/page.ts';
+import { Pages } from '../../pages/pages.ts';
 
 // What a page is, in the schema.org vocabulary that search engines read: an article about Floqix,
 // with the day it last changed, which is the one the page itself shows, and its place under the

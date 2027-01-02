@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { Html } from '../html/html.ts';
+import { Html } from './html.ts';
 
 // The icons in icons/, drawn into the pages' HTML rather than as images of their own, so that each
 // takes its colour from the text around it, or from the stylesheet, in the light and the dark theme.

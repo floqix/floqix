@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { TempFolder } from '../../test-helpers/tempFolder.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { PageHistory } from './pageHistory.ts';
 
 function git(folder: string, day: string, ...args: string[]) {

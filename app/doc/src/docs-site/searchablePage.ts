@@ -1,6 +1,6 @@
-import type { SearchEntry } from '../../browser/search-box/search-index/interfaces/SearchEntry.ts';
-import { Html } from '../html/html.ts';
-import type { Page } from '../pages/page/page.ts';
+import type { SearchEntry } from '../browser/search-box/search-index/interfaces/SearchEntry.ts';
+import { Html } from './html.ts';
+import type { Page } from './pages/page/page.ts';
 
 // A page as the search finds it: the page itself, then each of its headings with what's under it, so
 // that someone who searches for a step or a setting gets to its place on the page.

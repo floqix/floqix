@@ -1,5 +1,5 @@
-import type { Icons } from '../icons/icons.ts';
-import type { PageHistory } from '../page-history/pageHistory.ts';
+import type { Icons } from '../icons.ts';
+import type { PageHistory } from '../pageHistory.ts';
 import type { PageRenderer } from '../page-renderer/pageRenderer.ts';
 import type { Page } from '../pages/page/page.ts';
 import type { Pages } from '../pages/pages.ts';

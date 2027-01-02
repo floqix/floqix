@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Page } from '../pages/page/page.ts';
+import { Page } from './pages/page/page.ts';
 import { SearchablePage } from './searchablePage.ts';
 
 test('is the page, then each of its headings with what is under it', () => {

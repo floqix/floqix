@@ -1,5 +1,5 @@
 import type { Token } from 'marked';
-import { Html } from '../html/html.ts';
+import { Html } from '../html.ts';
 import { MarkdownFile } from '../markdown-file/markdownFile.ts';
 import { PageLayout } from './pageLayout.ts';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TempFolder } from '../../test-helpers/tempFolder.ts';
-import { Repository } from '../repository/repository.ts';
+import { TempFolder } from '../test-helpers/tempFolder.ts';
+import { Repository } from './repository.ts';
 import { Guide } from './guide.ts';
 
 test('has an entry for each of its sections, which opens it on GitHub', (t) => {
