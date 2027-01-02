@@ -27,6 +27,9 @@ import type { CommandOutputs } from './CommandOutputs.ts';
 // - framesPerSecond: how many frames the app draws a second, in place of 60, as on a machine
 //   that's slow to draw (see "Writing a test" in ../../CLAUDE.md). Not for one whose window is
 //   shown.
+// - logsHangs: has the app log each time it hangs, as it does for a user (see
+//   ../../../app/ui/src/lib/hang-log/CLAUDE.md). Without it, it logs none, as a busy machine would
+//   add some of its own to the events that the Performance page lists.
 export interface AppOptions {
   claude?: TurnLine[][];
   summingClaude?: boolean;
@@ -39,4 +42,5 @@ export interface AppOptions {
   shown?: boolean;
   path?: string;
   framesPerSecond?: number;
+  logsHangs?: boolean;
 }
