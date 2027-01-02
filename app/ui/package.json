@@ -116,7 +116,7 @@
     "@react-symbols/icons": "^1.4.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-virtual": "^3.15.4",
-    "@types/node": "^24.19.4",
+    "@types/node": "^25.9.13",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
