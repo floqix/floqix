@@ -16,7 +16,7 @@ It's what's left of the manual, whose place the documentation in `app/doc/` take
 - **Each limit goes beside what it limits,** above all what can be lost, what's sent somewhere, and what Claude can reach.
 - **How a thing works inside stays out,** unless someone who uses it has to know. It goes in the `CLAUDE.md` beside the code.
 - **The documentation's search looks through it too.** It shows a section by its heading and one line of its text, so a heading should make sense without the one above it.
-- **Other pages link to it,** the README and the documentation to some of its headings. Before you change a heading, search for its anchor, such as `guide.md#copies-in-each-project`. The documentation's tests fail on a link to a heading that's gone, but nothing checks the README's links, or the guide's own.
+- **Other pages link to it,** the README and the documentation to some of its headings. Before you change a heading, search for its anchor, such as `guide.md#claude-and-your-other-sessions`. The documentation's tests fail on a link to a heading that's gone, but nothing checks the README's links, or the guide's own.
 
 ## The pictures
 

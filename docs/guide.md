@@ -5,12 +5,12 @@ What each part of Floqix does, and where it stops. The [README](../README.md) sa
 **In the docs,** with pictures and every step:
 
 - **Set up:** [Install Floqix](../app/doc/pages/install.md) · [Containers and SSH hosts](../app/doc/pages/containers-and-ssh-hosts.md) · [Run Claude Code in a Docker container](../app/doc/pages/guides/claude-code-in-docker.md) · [Run Claude Code on a remote server over SSH](../app/doc/pages/guides/claude-code-over-ssh.md)
-- **Work:** [Tasks](../app/doc/pages/tasks.md) · [Give Claude Code a list of tasks to work through](../app/doc/pages/guides/task-list.md) · [Limit how many Claude Code sessions run at once](../app/doc/pages/guides/limit-concurrent-sessions.md) · [Queue a message while Claude Code is working](../app/doc/pages/guides/queue-messages.md)
+- **Work:** [Tasks](../app/doc/pages/tasks.md) · [Give Claude Code a list of tasks to work through](../app/doc/pages/guides/task-list.md) · [Limit how many Claude Code sessions run at once](../app/doc/pages/guides/limit-concurrent-sessions.md) · [Queue a message while Claude Code is working](../app/doc/pages/guides/queue-messages.md) · [Skills, MCP servers, and plugins](../app/doc/pages/skills-mcp-servers-and-plugins.md)
 - **Look up:** [All settings](../app/doc/pages/settings.md)
 
 **Here,** until it has a page in the docs too:
 
-- **Work:** [Projects](#projects) · [Sessions](#sessions) · [Working with Claude](#working-with-claude) · [Skills, MCP servers, and plugins](#skills-mcp-servers-and-plugins) · [Claude and your other sessions](#claude-and-your-other-sessions)
+- **Work:** [Projects](#projects) · [Sessions](#sessions) · [Working with Claude](#working-with-claude) · [Claude and your other sessions](#claude-and-your-other-sessions)
 - **Look up:** [The Performance page](#the-performance-page) · [What Floqix stores and sends](#what-floqix-stores-and-sends) · [Keyboard shortcuts](#keyboard-shortcuts) · [Not built yet](#not-built-yet)
 
 Both follow the code on `main`, which can be ahead of the [latest release](https://github.com/floqix/floqix/releases/latest). The [release notes](https://floqix.com/releases/) say what each version brought. Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
@@ -97,34 +97,6 @@ The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens
 - **Paste or drop files.** Claude sees images in the message, and reads a copy of any other file. To have it change a file, write the file's path instead. Copies of all you attach, images too, stay in the `floqix` folder of your system's temporary files, and Claude can read them from every session on your local machine.
 - **Press the microphone** to dictate. A speech recognition model on your machine transcribes what you say, and you can change it before you send it. Dictation supports only English. Floqix downloads the model, 78 MB, when you first ask for it.
 - **Under the text,** you pick the [model and the effort level](../app/doc/pages/settings.md#in-a-session), and see how full the context window is. A warning shows there when one of your plan's usage limits is near.
-
-## Skills, MCP servers, and plugins
-
-**Skills**, in the sidebar, shows what Claude Code on your local machine has.
-
-| Tab | What it shows | What you can do |
-| --- | --- | --- |
-| Skills | The skills you've added from folders on your laptop, with their instructions and files | Add a skill, or take it off the list |
-| MCP servers | Each server's tools, and whether it's connected, failed, or needs a sign-in | Remove a server |
-| Plugins | What each plugin gives Claude, and why one failed to load | Turn a plugin on or off, or uninstall it |
-
-- **Removing a server or changing a plugin changes your Claude Code,** so it holds in a terminal too. A server that you added yourself is deleted with its configuration. One that comes from elsewhere, such as your claude.ai account, is only blocked, and you can put it back.
-- **A server or plugin that's set up for one folder alone isn't listed,** and Floqix doesn't copy it either. `claude mcp add` sets a server up that way unless you pass `--scope user`.
-- **To add or sign in to an MCP server,** use `claude mcp` or `/mcp`. To install a plugin, use `claude plugin` or `/plugin`.
-
-**For one project,** the switches on its page say which of them Claude has in its sessions. They don't change your Claude Code. **For one session,** the + menu under the text box adds a skill.
-
-### Copies in each project
-
-Floqix copies what's on in a project into the project's `.floqix` folder, as soon as the project exists. Everything is on until you turn it off there, which deletes its copy. In a container or on an SSH host, those copies are what Claude works from. Git ignores the folder.
-
-- **An MCP server is copied with the tokens in its configuration,** to containers and SSH hosts too. On Windows, anyone who can read the project's folder can read them. A sign-in that you made with `/mcp` isn't copied.
-- **A server that runs a program** needs that program on the host.
-- **A copy doesn't change by itself.** When you change a skill, its page says which projects have the old one, and **Resync** copies it again. On your local machine, Claude reads the skills in `~/.claude/skills` and in the project where they are, so only others need that.
-- **A copy outlives what it was made from.** If you remove a server, a plugin, or a skill, its copies stay in your projects, tokens included. Turn it off in each project first.
-- **Some things aren't copied:** skills and plugins over 20 MB, the connectors of your claude.ai account, and skills in `~/.claude/skills` that you haven't added to the list.
-
-Claude on a host uses the copies once the Hosts page shows a version later than 1.11.0 for it.
 
 ## Claude and your other sessions
 
