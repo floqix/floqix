@@ -9,16 +9,6 @@ Both follow the code on `main`, which can be ahead of the [latest release](https
 
 ## Working with Claude
 
-### Permissions
-
-The picker beside the send button has Claude Code's [permission modes](../app/doc/pages/settings.md#permission-modes), all but plan mode. In Manual mode, which your first session starts in, Claude asks before it edits a file, or runs a command that does more than read, unless you've allowed it already. The prompt shows the command, or the first lines of the diff.
-
-- **Open diff** shows the edit beside the chat, up to 5,000 lines of it, with the words that change marked. A command that changes files shows as a command, with no diff.
-- **Allow once** has a menu with the wider choices there are for that request, such as all edits in this session, or always in this project.
-- **Deny** stops Claude, so that you can say what you'd rather have.
-
-**Questions** that Claude asks, such as which of two layouts you want, show in the chat with their options. Pick one, or answer in your own words.
-
 ### Fork
 
 The fork button, under a reply, starts a new session that carries on from there, and leaves the old one as it is. It works while Claude works, too.

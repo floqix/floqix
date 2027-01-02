@@ -13,6 +13,7 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 
 - [Sessions](sessions.md): Work with Claude, and see which sessions need you.
   - [Messages](sessions/messages.md)
+  - [Permissions](sessions/permissions.md)
   - [Queue messages](sessions/queue-messages.md)
 - [Projects](projects.md): Give Claude a folder to work in, on your local machine or on a host.
   - [Concurrent sessions](projects/concurrent-sessions.md)
@@ -24,4 +25,4 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 - [Skills](skills.md): Choose the skills, MCP servers, and plugins that Claude has in each project.
 - [Settings](settings.md): Update Floqix, see how much of your plan is used, and find every other setting.
 
-Permission prompts, forks, rollbacks, and the side panel don't have a page yet. The [guide on GitHub](../../../docs/guide.md) covers them.
+Forks, rollbacks, and the side panel don't have a page yet. The [guide on GitHub](../../../docs/guide.md) covers them.

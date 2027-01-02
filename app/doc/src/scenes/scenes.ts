@@ -7,6 +7,7 @@ import { MessagesScene } from './messagesScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
 import { ProjectsScene } from './projectsScene.ts';
+import { QuestionsScene } from './questionsScene.ts';
 import { QueueScene } from './queueScene.ts';
 import type { Scene } from './scene.ts';
 import { SessionsScene } from './sessionsScene.ts';
@@ -24,6 +25,7 @@ export class Scenes {
     new SessionsScene(),
     new ChatScene(),
     new MessagesScene(),
+    new QuestionsScene(),
     new ProjectsScene(),
     new ProjectPageScene(),
     new ContainerScene(),

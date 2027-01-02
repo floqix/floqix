@@ -11,7 +11,7 @@ What you can put in a message to Claude: slash commands, files, images, and dict
 | **+** | Attaches [files and images](#attach-files-and-images), or gives this session [a skill](../skills.md#use-a-skill-in-one-session). |
 | **Ring** | Shows [how full the context window is](#see-how-much-room-is-left), once Claude has answered. |
 | **Model and effort level** | Choose [who answers you, and how much it reasons](#choose-the-model-and-the-effort-level). |
-| **Permission mode** | Chooses [what Claude may do without asking you](../settings.md#permission-modes). |
+| **Permission mode** | Chooses [what Claude may do without asking you](permissions.md#permission-modes). |
 | **Microphone** | Starts [dictation](#dictate-a-message). |
 | **Arrow** | Sends the message, as Enter does. While Claude works, it [queues the message](queue-messages.md), and with nothing to send, it's a square that stops Claude. |
 

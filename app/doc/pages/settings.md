@@ -6,27 +6,7 @@ Most settings are beside what they change: in a session, in a project, or on the
 
 ## In a session
 
-The permission mode holds for the session you're in, from your next message, and a new session starts with the one that you chose last. The model and the effort level are under [Choose the model and the effort level](sessions/messages.md#choose-the-model-and-the-effort-level) on the page about messages.
-
-| Setting | Choices | Default |
-| --- | --- | --- |
-| **Permission mode**<br>What Claude may do without asking you.<br>*Beside the send button* | [Manual, Accept Edits, Auto, Don't Ask, Bypass Permissions](#permission-modes) | Manual |
-
-### Permission modes
-
-These are Claude Code's own [permission modes](https://code.claude.com/docs/en/permission-modes), all but plan mode.
-
-![The menu of permission modes: Auto, Manual, Accept Edits, Don't Ask, and Bypass Permissions, each with what it does.](../images/permission-modes.webp)
-
-| Mode | What Claude does |
-| --- | --- |
-| **Manual** | Asks before it edits a file or runs a command that does more than read. |
-| **Accept Edits** | Doesn't ask before it edits files in the folder it works in or runs simple file commands there, such as `mkdir`, `mv`, and `rm`. It asks before other commands. |
-| **Auto** | Rarely asks. Before Claude acts, another model reviews what it's about to do and blocks what looks risky. That means fewer prompts, but it doesn't guarantee safety. |
-| **Don't Ask** | Never asks. What it would have asked about is denied, unless a rule of yours in Claude Code allows it. |
-| **Bypass Permissions** | Does nearly everything without asking. Anthropic advises it only where Claude can't do damage, such as in a virtual machine without internet access. On an SSH host that you set up as root, a message in this mode is refused. |
-
-If you allow every edit for the session on a permission prompt, that session switches to Accept Edits. Others stay as they are.
+The [permission mode](sessions/permissions.md#permission-modes), and the [model and the effort level](sessions/messages.md#choose-the-model-and-the-effort-level), are under the text box. Each holds for its session, from your next message.
 
 ## In a project
 
@@ -84,7 +64,7 @@ A task's status, priority, and project, and how the list is grouped and filtered
 Floqix has no setting of its own for these. What you set in Claude Code holds in Floqix too:
 
 - **Which account Claude uses.** On your local machine, sign in with `claude` in a terminal. A container or an SSH host has [its own sign-in](hosts.md#claudes-sign-in-on-a-host).
-- **Commands and edits that are always allowed or denied.** They're rules in Claude Code's [settings files](https://code.claude.com/docs/en/settings). **Always allow**, in a permission prompt's menu, adds one there.
+- **Commands and edits that are always allowed or denied.** They're [rules in Claude Code's settings files](sessions/permissions.md#rules-for-whats-always-allowed-or-denied).
 - **Hooks, `CLAUDE.md` files, and environment variables.**
 
 Floqix has only a light theme, and its notifications have no setting. To turn those off, use your operating system's settings.
