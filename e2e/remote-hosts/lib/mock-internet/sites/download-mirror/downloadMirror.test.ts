@@ -23,10 +23,10 @@ const { DownloadMirror } = await import('./downloadMirror.ts');
 // What a host gets that asks the mirror for a file of a site that answers its first request as
 // first does, and each after with the file.
 async function mirrored(t: TestContext, first: (response: ServerResponse) => void) {
-  let answers = 0;
+  const answers = [first];
   const site = http.createServer((_request, response) => {
-    answers += 1;
-    if (answers === 1) first(response);
+    const answer = answers.shift();
+    if (answer) answer(response);
     else response.end(FILE);
   });
   site.listen(0, '127.0.0.1');

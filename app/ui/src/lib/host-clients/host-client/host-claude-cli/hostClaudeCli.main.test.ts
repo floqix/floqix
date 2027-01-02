@@ -179,17 +179,13 @@ test('a claude that is stopped before its copies are there never starts', async 
 test('a connection that drops before the copies are there has the next one start claude, once', async (t) => {
   // Given
   const written = Promise.withResolvers<CopiesToLoad>();
-  let asked = 0;
-  const copies = () => {
-    asked += 1;
-    return written.promise;
-  };
+  const copies = t.mock.fn(() => written.promise);
   const { server, recording } = await hostClaude(t, { copies });
-  await Wait.until(() => asked === 1);
+  await Wait.until(() => copies.mock.callCount() === 1);
 
   // When
   await server.dropConnections();
-  await Wait.until(() => asked === 2);
+  await Wait.until(() => copies.mock.callCount() === 2);
   written.resolve(await projectWithCopy());
   await Wait.until(() => recording.lines.length > 0);
 
