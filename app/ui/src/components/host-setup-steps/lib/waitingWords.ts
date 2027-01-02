@@ -38,6 +38,7 @@ export class WaitingWords {
     const { port, remoteSetup, overdue } = host;
     const { noun } = HostKinds.of(host.kind);
     if (host.problem) return `The app starts looking for the ${noun} once the address and the port are valid.`;
+    if (host.mountProblem !== undefined) return `The app starts looking for the ${noun} once it can mount the folder.`;
     if (remoteSetup?.step !== 'look') return `Enter the host's address, and the app starts looking for the ${noun}.`;
     if (remoteSetup.found === 'unresolved') return `Couldn't resolve the hostname ${name}. Check the address.`;
     if (remoteSetup.found === 'unauthorized') return `${name} answers on port ${port}, but hasn't authorized the app's key yet. The command does that.`;

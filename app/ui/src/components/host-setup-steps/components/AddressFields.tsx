@@ -12,7 +12,7 @@ import { LoopAnimation } from '@/lib/loopAnimation';
 // server there. The app looks for the host as soon as it has an address, and the field says at
 // its end what it found (state), so a wrong address shows before you go to the host. Under
 // them, in red, what's wrong with one that can't be right (problem), which marks that field.
-// Once the app is connected (connected), they can't be changed any more.
+// Once the app has connected to the host (connected), they can't be changed any more.
 // Changes go to onAddressChange and onPortChange, and ref to the address, for the dialog to
 // focus.
 interface AddressFieldsProps {
