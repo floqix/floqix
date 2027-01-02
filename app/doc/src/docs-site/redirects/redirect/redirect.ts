@@ -16,8 +16,9 @@ export class Redirect {
     this.page = page;
   }
 
-  // The script keeps the section that a link goes to, which a refresh can't, so there's a refresh only
-  // where no script runs. With both, a browser may follow the refresh, and lose the section.
+  // The script keeps the section that a link goes to, which a refresh can't. The refresh is for where no
+  // script runs, and for search engines, which take it for a permanent redirect as soon as they read it.
+  // Where a browser has both, the script's comes first, and the section stays.
   html() {
     const target = `${posix.relative(this.url, this.page.url)}/`;
     const title = Html.escape(this.page.title);
@@ -30,7 +31,7 @@ export class Redirect {
 <title>${title} · Floqix docs</title>
 <link rel="canonical" href="${Pages.absoluteUrl(this.page.url)}">
 <script>location.replace('${target}' + location.hash);</script>
-<noscript><meta http-equiv="refresh" content="0; url=${target}"></noscript>
+<meta http-equiv="refresh" content="0; url=${target}">
 </head>
 <body>
 <p>This page has moved: <a href="${target}">${title}</a></p>
