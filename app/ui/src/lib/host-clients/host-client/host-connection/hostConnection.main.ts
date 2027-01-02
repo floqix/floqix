@@ -7,9 +7,10 @@
 //
 // It says whether the app can reach the host (status), since when it can't (offlineSince),
 // and why (whyOffline), and what its host server said as the app last connected: which version
-// it runs (version), whether it can update itself (updatesItself), and whether it loads a
-// project's copies (loadsCopies). It asks the host server for what the app needs there, such as
-// a fork's worktree (request), and runs the app's processes there (run): each is told of every
+// it runs (version), whether it can update itself (updatesItself), and whether it keeps copies of
+// your skills and plugins (keepsCopies), and loads those in a project (loadsCopies). It asks the host
+// server for what the app needs there, such as a fork's worktree (request), and runs the app's
+// processes there (run): each is told of every
 // connection made (HostProcess.connected), to start its process the first time or take it up
 // again after a drop, and handed its events as they come (HostProcess.take). The host server
 // keeps a process running while the app is away, even once the app has quit when the process
@@ -106,6 +107,12 @@ export class HostConnection {
   // it (see HostServerConnection.updatesItself).
   updatesItself() {
     return this.said?.updatesItself ?? false;
+  }
+
+  // Whether the host's host server keeps copies of your skills and plugins (see HostClient.writeCopy),
+  // as it said as the app last connected to it, or undefined until the app has connected.
+  keepsCopies() {
+    return this.said && (this.said.keepsCopies ?? false);
   }
 
   // Whether the claudes that the host's host server starts load the copies in their project's

@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's client of one host, the local machine too, with a method for each thing
 // the app asks of it: the page of a preview Claude made there, what a file that Claude asks to
-// write holds, a worktree for a fork, a project's .floqix folder, what its event bus has
-// received, claude itself, for a chat to work with, and the update of its host server.
-// HostClients has the client of each host the app knows.
+// write holds, a worktree for a fork, a copy of a skill or a plugin of yours, a project's .floqix
+// folder, what its event bus has received, claude itself, for a chat to work with, and the update of
+// its host server. HostClients has the client of each host the app knows.
 //
 // How any of this gets there and back is behind it, in this folder, so what asks knows
 // nothing of it: the connection to the host server there, which the app keeps, and makes
@@ -14,7 +14,9 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
+import type { CopyVersion } from '../../../../../host/src/protocol/interfaces/CopyVersion.ts';
 import type { CustomizationCopies } from '../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
+import type { FolderCopy } from '../../../../../host/src/protocol/interfaces/FolderCopy.ts';
 import type { FoundCopies } from '../../../../../host/src/protocol/interfaces/FoundCopies.ts';
 import type { TextFile } from '../../../../../host/src/protocol/interfaces/TextFile.ts';
 import type { HostUpdateResult, MadeWorktree, PreviewPage } from '../../bridge.ts';
@@ -165,6 +167,36 @@ export class HostClient implements HostConnectionStatus {
   async removeWorktree(folder: string) {
     await this.connection.untilConnected();
     await this.connection.request('removeWorktree', { folder });
+  }
+
+  // Whether the host keeps copies of your skills and plugins, for claude to start with there, as its
+  // host server said as the app last connected to it, or undefined until the app has connected to it
+  // since it started. One from before it could doesn't, until it's updated, and has none of the three
+  // below either.
+  keepsCopies() {
+    return this.connection.keepsCopies();
+  }
+
+  // Those of copies, versions of skills and plugins of yours, that the host has no copy of, or not as
+  // it was written (see CopiesFolder in app/host/src/host-server/copies-folder/). Rejects when the
+  // host server can't say, and while the app can't reach the host.
+  async missingCopies(copies: CopyVersion[]) {
+    const { missing } = await this.connection.request('missingCopies', { copies });
+    return missing;
+  }
+
+  // Writes copy there, for each claude that starts with that version from then on. Rejects when it
+  // can't be written, as on a full disk.
+  async writeCopy(copy: FolderCopy) {
+    await this.connection.request('writeCopy', copy);
+  }
+
+  // Takes what version 1.11.0 or 1.12.0 of the app copied to the .floqix folder of the project in
+  // folder there, an absolute path, out of it again, for the app whose ID is app (see
+  // AppInstance.id, and FloqixFolder.clear in app/host/src/floqix-folder/). Rejects with why it couldn't,
+  // such as that the folder came with the project.
+  async clearFloqixFolder(folder: string, app: string) {
+    await this.connection.request('clearFloqixFolder', { folder, app });
   }
 
   // What the .floqix folder of the project in folder there, an absolute path, has copies of (see

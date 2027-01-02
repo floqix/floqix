@@ -7,7 +7,8 @@
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
 // nothing else before it, and keeps what the server says of itself in its answer (said): its
-// version, whether it can update itself, and whether it loads a project's copies.
+// version, whether it can update itself, and whether it keeps copies of your skills and plugins, and
+// loads those in a project.
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
@@ -88,8 +89,8 @@ export class HostServerConnection {
     const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);
     try {
       const known = Protocol.HOST_KINDS.find((each) => each === kind);
-      const { version, updatesItself, loadsCopies } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
-      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false, ...(loadsCopies && { loadsCopies }) };
+      const { version, updatesItself, keepsCopies, loadsCopies } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
+      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false, ...(keepsCopies && { keepsCopies }), ...(loadsCopies && { loadsCopies }) };
       return connection;
     } catch (error) {
       connection.close();

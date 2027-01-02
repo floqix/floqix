@@ -20,6 +20,7 @@ import { ListMockRequestHandler } from './list/listMockRequestHandler.main.ts';
 import type { MockRequestHandler } from './mockRequestHandler.main.ts';
 import { MockRequestInput } from './mockRequestInput.main.ts';
 import { MockRequestOutput } from './mockRequestOutput.main.ts';
+import { MissingCopiesMockRequestHandler } from './missing-copies/missingCopiesMockRequestHandler.main.ts';
 import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRequestHandler.main.ts';
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
 import { ReadTextFileMockRequestHandler } from './read-text-file/readTextFileMockRequestHandler.main.ts';
@@ -53,6 +54,7 @@ export class MockRequestHandlers {
       new PreviewPageMockRequestHandler(host),
       new CheckFolderMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
+      new MissingCopiesMockRequestHandler(host),
       new FloqixFolderMockRequestHandler(host, floqixFolders),
       new CopyToFloqixFolderMockRequestHandler(host, floqixFolders),
       new FloqixFolderCopiesMockRequestHandler(host, floqixFolders),

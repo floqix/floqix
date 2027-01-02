@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../../../../../host/src/bus-events/processEventLostEvent.ts';
+import { CopyHash } from '../../../../../host/src/copy-hash/copyHash.ts';
+import { FloqixFolder } from '../../../../../host/src/floqix-folder/floqixFolder.ts';
 import type { HostServerUpdater } from '../../../../../host/src/host-server/host-server-updater/hostServerUpdater.ts';
 import { MockHostServerUpdater } from '../../../../../host/src/host-server/host-server-updater/mockHostServerUpdater.ts';
 import { Wait } from '../../../../../host/src/test-helpers/wait.ts';
@@ -25,6 +27,9 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // The ID of the app that asks for the copies in a project's .floqix folder.
 const APP = 'this-app';
+
+// A copy of a skill, for a host.
+const DEPLOY = { name: 'deploy', files: [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }] };
 
 // The app's client of host, whose host server open joins it to, closed once the test t is
 // done. It's offline until it connects.
@@ -175,11 +180,48 @@ test("a file on a host the app can't reach is offline", async (t) => {
   assert.deepEqual(file, { unavailable: 'offline' });
 });
 
+test("a copy of a skill is missing on a host until it's written there", async (t) => {
+  // Given
+  const { client } = await connectedContainer(t);
+  const version = { name: 'deploy', hash: CopyHash.ofFiles(DEPLOY.files) };
+  const before = await client.missingCopies([version]);
+
+  // When
+  await client.writeCopy(DEPLOY);
+
+  // Then
+  assert.deepEqual([before, await client.missingCopies([version])], [[version], []]);
+});
+
+test('whether a host keeps copies is known once the app has connected to it', async (t) => {
+  // Given
+  const { client } = await container(t);
+  const older = clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), withoutCopies: true }));
+  const before = client.keepsCopies();
+
+  // When
+  await Promise.all([client.connected(), older.connected()]);
+
+  // Then
+  assert.deepEqual([before, client.keepsCopies(), older.keepsCopies()], [undefined, true, false]);
+});
+
+test("what an earlier version of the app copied to a project's .floqix folder is cleared on its host", async (t) => {
+  // Given
+  const { server, client } = await connectedContainer(t);
+  await new FloqixFolder(server.folder, APP).write({ skills: [DEPLOY], plugins: [], mcpServers: [] });
+
+  // When
+  await client.clearFloqixFolder(server.folder, APP);
+
+  // Then
+  assert.equal(fs.existsSync(path.join(server.folder, FloqixFolder.NAME)), false);
+});
+
 test("a project's .floqix folder is made on its host, and has the copies written there", async (t) => {
   // Given
   const { server, client } = await connectedContainer(t);
-  const files = [{ path: 'SKILL.md', data: Buffer.from('# Deploy').toString('base64'), executable: false }];
-  await client.copyToFloqixFolder(server.folder, APP, { skills: [{ name: 'deploy', files }], plugins: [], mcpServers: [] });
+  await client.copyToFloqixFolder(server.folder, APP, { skills: [DEPLOY], plugins: [], mcpServers: [] });
 
   // When
   const contents = await client.floqixFolder(server.folder, APP);
