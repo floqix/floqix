@@ -3,8 +3,8 @@
 // gave them in December 2026. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SettingsReply } from '../../../lib/claude-client/interfaces/SettingsReply.main.ts';
-import type { StreamMessage } from '../../../lib/claude-client/interfaces/StreamMessage.main.ts';
+import type { SettingsReply } from '../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
+import type { StreamMessage } from '../../../../lib/claude-client/interfaces/StreamMessage.main.ts';
 import { ModelReplies } from './modelReplies.main.ts';
 
 // Models as claude lists them in its answer to initialize: the aliases first, then older

@@ -144,7 +144,7 @@ import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
 import type { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
-import { ModelSettings } from '../../modelSettings.main.ts';
+import { ModelSettings } from '../modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
@@ -299,7 +299,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
-    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels(cwd, host, model));
+    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels({ cwd, host }, model));
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());

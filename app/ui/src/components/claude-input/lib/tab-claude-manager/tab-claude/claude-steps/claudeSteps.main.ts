@@ -46,7 +46,7 @@ import { ToolCallHandlers } from './tool-call-handlers/toolCallHandlers.main.ts'
 import { ToolResultHandlers } from './tool-result-handlers/toolResultHandlers.main.ts';
 import { ToolResultInput } from './tool-result-handlers/toolResultInput.main.ts';
 import { ToolKinds } from '../../toolKinds.main.ts';
-import { ModelName } from '../../../modelName.main.ts';
+import { ModelName } from '../../modelName.main.ts';
 import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
 
 // One ClaudeSteps follows one claude run's steps. read(message) takes each message
