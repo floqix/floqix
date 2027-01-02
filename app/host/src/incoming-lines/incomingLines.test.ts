@@ -1,4 +1,4 @@
-// Tests for IncomingLines (incomingLines.ts), which server.test.ts doesn't check, as each
+// Tests for IncomingLines (incomingLines.ts), which hostServer.test.ts doesn't check, as each
 // of its requests comes in a chunk of its own: lines that come in pieces, several in one
 // chunk, and the length of the line still coming.
 import assert from 'node:assert/strict';

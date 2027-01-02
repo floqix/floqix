@@ -23,7 +23,7 @@ export class ClaudeRun {
   // ClaudeSteps).
   private turnStartedAt: number;
   private stepsSoFar: Step[] = [];
-  // What claude waits on you to allow or deny, the oldest first (see SessionPermissions), and the
+  // What claude waits on you to allow or deny, the oldest first (see PendingPermissions), and the
   // IDs of what it had your answer to.
   private permissions: PermissionRequest[] = [];
   private readonly answered = new Set<string>();

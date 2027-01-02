@@ -4,7 +4,8 @@ import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.t
 
 // How long each step of a list took (see SetupStepSummary), from when it was seen to run to
 // when it was seen done, by its ID. Only a step seen to do both has a time: one found already
-// done, such as a container that was already here, or done before the list showed, has none.
+// done, such as a container that was already here, or done before the list showed, has none,
+// and neither has one that's to run again.
 export class StepTimes {
   private readonly started = new Map<string, number>();
   private readonly took = new Map<string, number>();
@@ -27,10 +28,8 @@ export class StepTimes {
   record(steps: SetupStep[], now: number) {
     let finished = false;
     for (const step of steps) {
-      if (step.state === SetupStepStates.RUNNING && !this.started.has(step.id)) {
-        this.started.set(step.id, now);
-        this.took.delete(step.id);
-      }
+      if (step.state !== SetupStepStates.DONE) this.took.delete(step.id);
+      if (step.state === SetupStepStates.RUNNING && !this.started.has(step.id)) this.started.set(step.id, now);
       const start = this.started.get(step.id);
       if (step.state === SetupStepStates.DONE && start !== undefined) {
         this.took.set(step.id, now - start);
@@ -42,14 +41,14 @@ export class StepTimes {
     return finished;
   }
 
-  // How long the step whose ID is id took, in ms, once it has finished.
-  of(id: string) {
-    return this.took.get(id);
+  // How long step took, in ms, once it has finished.
+  of(step: SetupStep) {
+    return step.state === SetupStepStates.DONE ? this.took.get(step.id) : undefined;
   }
 
   // How long all of steps took between them, in ms, or undefined when none has a time.
   total(steps: SetupStep[]) {
-    const times = steps.flatMap((step) => this.took.get(step.id) ?? []);
+    const times = steps.flatMap((step) => this.of(step) ?? []);
     return times.length === 0 ? undefined : times.reduce((sum, time) => sum + time, 0);
   }
 

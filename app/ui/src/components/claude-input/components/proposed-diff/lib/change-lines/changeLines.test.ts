@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChangeLineKinds } from '../change-line-kind/changeLineKinds.ts';
+import type { ChangeLine } from '../interfaces/ChangeLine.ts';
 import { ChangeLines } from './changeLines.ts';
 
 // The patch of a change, from its lines, which was compared with the file unless compared says not.
@@ -11,7 +12,7 @@ function change(lines: string[], compared = true) {
 }
 
 // What's marked as changed in each line that has anything marked, by its text.
-function marksOf(lines: ReturnType<typeof ChangeLines.of>) {
+function marksOf(lines: ChangeLine[]) {
   const rewritten = lines.filter(({ parts }) => parts);
   return rewritten.map(({ text, parts = [] }) => [text, parts.filter(({ changed }) => changed).map((part) => part.text)]);
 }

@@ -95,17 +95,17 @@ test('says whether it came with the conversation as the chat opened', () => {
 
 test("there's none unless the conversation ends with your message, untouched, as Claude isn't signed in", () => {
   // Given
-  const conversations = [
+  const conversations: ChatMessage[][] = [
     [],
     [sent('Go on')],
     [sent('Go on'), reply(EARLIER)],
-    [sent('Go on'), { ...signedOut(), signIn: undefined }],
+    [sent('Go on'), signedOut({ signIn: undefined })],
     [sent('Go on'), signedOut(), sent('Again')],
     // A turn Claude started by itself.
     [sent('Go on'), reply(EARLIER), signedOut()],
     // One it was signed out in the middle of.
     [sent('Go on'), signedOut({ steps: [EDIT] })],
-  ] as ChatMessage[][];
+  ];
 
   // When
   const found = conversations.map((messages) => MessageToResend.in(messages) !== undefined);

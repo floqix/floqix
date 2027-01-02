@@ -7,7 +7,7 @@
 
 **Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host that keeps going while your laptop sleeps.** Set up a container or a host with one command, and follow all your sessions from one sidebar.
 
-**[Download for Windows, macOS, or Linux](https://github.com/floqix/floqix/releases/latest)** · [floqix.com](https://floqix.com/) · [Docs](app/doc/pages/index.md) · [Release notes](https://floqix.com/releases/)
+**[Download for Windows, macOS, or Linux](https://github.com/floqix/floqix/releases/latest)** · [floqix.com](https://floqix.com/) · [Docs](https://floqix.com/docs/) · [Release notes](https://floqix.com/releases/)
 
 > [!NOTE]
 > Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
@@ -19,7 +19,7 @@ Each project runs in one of three places, and you choose which when you create i
 | | Claude works with | While your laptop sleeps |
 | --- | --- | --- |
 | **Local machine** | Your own files and tools | It pauses |
-| **Container** | The files in the container, not your laptop's folders | It keeps working, if the container is on another machine |
+| **Container** | The files in the container, and none of your laptop's folders unless you mount one | It keeps working, if the container is on another machine |
 | **SSH host** | The files and tools of that machine, as your user there | It keeps working |
 
 When you close Floqix, a session on your local machine stops, and the others keep working. If Claude needs your permission while you're away, it waits for you, and the chat catches up once you're back. Queued messages and waiting tasks start only while Floqix is open and connected.
@@ -37,11 +37,11 @@ When you close Floqix, a session on your local machine stops, and the others kee
 2. On that machine, run the command that Floqix gives you. For a container on your own laptop, enter `localhost`, and there's nothing to run.
 3. Sign in to Claude from your browser, once Floqix has connected and installed Claude Code there.
 
-A container needs Docker. An SSH host needs Linux with systemd and OpenSSH's server. A remote machine also needs a user with `sudo`, and TCP port 2222, or another that you choose, open to your laptop. The docs go through every step, for [a container](app/doc/pages/guides/claude-code-in-docker.md) and for [an SSH host](app/doc/pages/guides/claude-code-over-ssh.md).
+A container needs Docker. An SSH host needs Linux with systemd and OpenSSH's server. A remote machine also needs a user with `sudo`, and TCP port 2222, or another that you choose, open to your laptop. The docs go through every step, for [a container](https://floqix.com/docs/guides/claude-code-in-docker/) and for [an SSH host](https://floqix.com/docs/guides/claude-code-over-ssh/).
 
 After that, the Hosts page says how each one is. Every few minutes, Floqix checks the connection, Claude Code and its sign-in, the disk, and the memory, and says how to fix what fails. You update a host or connect it again from the same page.
 
-On a host, a small server from this repository runs Claude Code. The app reaches it over SSH with a key of its own, never one of yours, or through Docker when the container is on your laptop. The docs say [what the command changes](app/doc/pages/guides/claude-code-over-ssh.md#what-the-command-changes) on an SSH host, and [how to undo it](app/doc/pages/guides/claude-code-over-ssh.md#remove-floqix-from-the-server).
+On a host, a small server from this repository runs Claude Code. The app reaches it over SSH with a key of its own, never one of yours, or through Docker when the container is on your laptop. The docs say [what the command changes](https://floqix.com/docs/guides/claude-code-over-ssh/#what-the-command-changes) on an SSH host, and [how to undo it](https://floqix.com/docs/guides/claude-code-over-ssh/#remove-floqix-from-the-server).
 
 <p>
   <picture>
@@ -108,7 +108,7 @@ The agent map shows which subagents Claude started, and which ones they started 
 - **What Claude made:** the side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.
 - **CPU and memory:** see how much a session and its commands use, on your local machine.
 - **Your other sessions:** ask Claude which of them need you. It reads one from another project only once you allow it.
-- **Skills, MCP servers, and plugins:** read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.
+- **Skills, MCP servers, and plugins:** choose which ones Claude has in each project, in a container or on an SSH host too.
 - **Dictation:** speak a message, and a model on your own machine transcribes it. It knows only English.
 - **Updates you choose:** Floqix updates only when you click, and Settings can take you back to an earlier version.
 
@@ -132,7 +132,7 @@ Good to know before you do:
 
 - **It runs your own Claude Code.** On your local machine, that's the one you've installed, with your settings, hooks, and MCP servers, and your sign-in, whether that's a Claude plan or an API key. Each container and SSH host has a sign-in of its own.
 - **Floqix has no account** and no telemetry of its own. Claude Code sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.
-- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The guide says [what Floqix copies](docs/guide.md#copies-in-each-project).
+- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The docs say [what Floqix copies](https://floqix.com/docs/skills-mcp-servers-and-plugins/#what-floqix-copies).
 - **It's tested most on Windows,** where it's built and tried by hand. On macOS and Linux, only its automated tests use it so far.
 
 ## What Floqix doesn't do

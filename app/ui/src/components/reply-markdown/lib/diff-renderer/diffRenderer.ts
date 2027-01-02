@@ -1,7 +1,7 @@
 // Words' renderer for a diff in one of Claude's replies: a code block marked diff,
 // udiff or patch (see ReplyMarkdown.tsx). As the user asked, it's drawn in place of the
-// code block as the app draws a change Claude made to a file (see Diff in
-// ../WriteStep.tsx): each added line on a faint green band with a green +, and each
+// code block as the app draws a change Claude made to a file (see Diff, in claude-input's
+// components/Diff.tsx): each added line on a faint green band with a green +, and each
 // removed one on a faint red band with a red -. Its look is in ReplyMarkdown.css.
 import type { createHighlightsPlugin } from '@pierre/words/highlights';
 import { AddedDiffLine } from './addedDiffLine.ts';

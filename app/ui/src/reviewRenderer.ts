@@ -4,5 +4,5 @@
 // of what it has only in that window. They come first, as renderer.tsx uses them as it
 // loads.
 import './lib/mockBridges';
-import './lib/memoryStorage';
+import './lib/mockStorages';
 import './renderer';

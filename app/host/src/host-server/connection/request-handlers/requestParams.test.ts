@@ -1,5 +1,5 @@
 // Tests for RequestParams (requestParams.ts): the files it takes. What the server answers a
-// request whose params it refuses is in server.test.ts.
+// request whose params it refuses is in hostServer.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Refusal } from '../../../refusal/refusal.ts';

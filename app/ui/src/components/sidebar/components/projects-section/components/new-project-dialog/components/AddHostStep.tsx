@@ -20,7 +20,8 @@ import { HostSignIns } from '@/services/hostSignIns';
 // signed in there, when it takes the focus, and goes on to the project there (onContinue).
 // Before it, Back goes back to which kind of host to add (onBack), until there's a host, when
 // there's nothing to go back from; and then Sign in later goes on without signing Claude in,
-// which a chat there asks for when it needs it.
+// which a chat there asks for when it needs it. Both wait while the app isn't connected to the
+// host any more, as while its container is recreated with another folder mounted.
 interface AddHostStepProps {
   kind: string;
   addressRef?: Ref<HTMLInputElement>;
@@ -36,7 +37,8 @@ export function AddHostStep({ kind, addressRef, onBack, onAdd, onContinue }: Add
   const [hostId, setHostId] = useState<number>();
   const continueRef = useRef<HTMLButtonElement>(null);
   const added = hostId !== undefined;
-  const signedIn = added && signIns.stateOf(hostId)?.step === 'signed-in';
+  const connected = run.reached() !== undefined;
+  const signedIn = added && connected && signIns.stateOf(hostId)?.step === 'signed-in';
 
   useEffect(() => {
     if (signedIn) continueRef.current?.focus();
@@ -66,7 +68,7 @@ export function AddHostStep({ kind, addressRef, onBack, onAdd, onContinue }: Add
           </button>
         )}
         {added && !signedIn && (
-          <button type="button" onClick={handleContinue} className={DIALOG_BUTTONS.secondary}>
+          <button type="button" disabled={!connected} onClick={handleContinue} className={DIALOG_BUTTONS.secondary}>
             Sign in later
           </button>
         )}

@@ -6,6 +6,7 @@ import type { PageMeasures } from '../../../../lib/interfaces/PageMeasures.ts';
 import type { PageNow } from '../../../../lib/interfaces/PageNow.ts';
 import type { PerformanceReading } from '../../../../lib/interfaces/PerformanceReading.ts';
 import { MonitorTones } from './monitorTones.ts';
+import type { Tone } from './tone.ts';
 
 // What the page measured since it loaded: keys pressed in all, of which those measured
 // took the times given (ms), and frames over 50ms of the times given, 10 s in all.
@@ -89,7 +90,7 @@ test("the main process's delay is worth a look from 16 ms and bad from 50 ms", (
 
 test('the worst of some tones is the worst of them, or normal when there are none', () => {
   // Given
-  const lists: Parameters<typeof MonitorTones.worst>[0][] = [[MonitorTones.NORMAL, MonitorTones.BAD, MonitorTones.WARN], [MonitorTones.WARN, MonitorTones.NORMAL], []];
+  const lists: Tone[][] = [[MonitorTones.NORMAL, MonitorTones.BAD, MonitorTones.WARN], [MonitorTones.WARN, MonitorTones.NORMAL], []];
 
   // When
   const worst = lists.map(MonitorTones.worst);

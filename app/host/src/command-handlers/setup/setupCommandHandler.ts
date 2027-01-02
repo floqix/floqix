@@ -3,7 +3,8 @@
 // container or an SSH host (see Host), with the one-time pairing code the command pipes it,
 // which the app proves the host with the first time it connects (see PairingCodes). The code
 // comes in on stdin rather than as an argument, which anyone on a Linux host could read as the
-// command runs.
+// command runs. The command can give a folder of the host's to mount in the container too, after
+// --mount (see MountedFolder).
 //
 // The commands of apps from before pairing pipe it no code. For them, setup prints the line
 // they take back (see HostLine).

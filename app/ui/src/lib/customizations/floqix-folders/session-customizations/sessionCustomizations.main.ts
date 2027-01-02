@@ -21,7 +21,8 @@ import type { SessionCopies } from './sessionCopies.main.ts';
 
 export abstract class SessionCustomizations {
   private readonly switches: ProjectSwitches;
-  // As the links to the skills installed in a session lead to them (see SessionSkills.installed).
+  // As the links to the skills installed in a session lead to them (see
+  // SessionSkillsFolder.installed).
   protected readonly skillFolders: string[];
   private readonly sessionCopies: SessionCopies;
 
@@ -37,8 +38,8 @@ export abstract class SessionCustomizations {
   }
 
   // The settings that turn off what claude would have by itself, given the skills installed in its
-  // session from the + menu (installed; see SessionSkills.installed), each folder by the name that
-  // claude lists the skill by beside another of that name:
+  // session from the + menu (installed; see SessionSkillsFolder.installed), each folder by the name
+  // that claude lists the skill by beside another of that name:
   // - A skill that's off is hidden by its folder's name, unless it's installed in the session,
   //   which then has it all the same.
   // - A skill that's both on in the project and installed in the session would be listed twice, so

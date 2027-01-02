@@ -42,7 +42,8 @@ export function MachineList({ hosts, firstRef, onPick, onAddHost }: MachineListP
   // What a host's row says under its name: how the app runs Claude there.
   function noteOf(host: Host) {
     if (HostStatuses.neverSetUp(host)) return 'SSH host · Add it again, at the same address, to set it up';
-    return host.linux ? 'SSH host · Claude can use the whole host' : 'Container · Claude sees only the container';
+    if (host.linux) return 'SSH host · Claude can use the whole host';
+    return host.mount === undefined ? 'Container · Claude sees only the container' : 'Container · Claude sees only the container and the folder mounted in it';
   }
 
   // What it says at its end, while the app can't run Claude there.

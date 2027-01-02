@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppContainer } from './appContainer.ts';
 import type { Container } from './interfaces/Container.ts';
+import type { MountSettings } from './interfaces/MountSettings.ts';
 import { SetupProblem } from '../setupProblem.ts';
 import { ThrownError } from '../../test-helpers/thrownError.ts';
 
 const ID = 'a'.repeat(64);
 
-// A container, as Docker says of it, with what's given in place of the rest.
-function container(given: { image?: string; env?: string[]; binds?: string[]; mounts?: { Target: string }[]; port?: string; running?: boolean } = {}): Container {
+// A container, as Docker says of it, with what's given in place of the rest: the folder of the
+// host's that it has mounted among them (folder).
+function container(given: { image?: string; env?: string[]; binds?: string[]; mounts?: MountSettings[]; port?: string; running?: boolean; folder?: string } = {}): Container {
   return {
     Id: ID,
     Image: given.image ?? 'sha256:new',
@@ -22,6 +24,7 @@ function container(given: { image?: string; env?: string[]; binds?: string[]; mo
       Mounts: given.mounts,
       PortBindings: given.port === undefined ? {} : { '2222/tcp': [{ HostPort: given.port }] },
     },
+    Mounts: [{ Source: '/var/lib/docker/volumes/floqix-home/_data', Destination: '/home/claude' }, ...(given.folder ? [{ Source: given.folder, Destination: '/home/claude/mount' }] : [])],
     NetworkSettings: { Ports: {} },
   };
 }
@@ -57,7 +60,7 @@ test('keeps the container there before when it’s from this image, with the ser
   ];
 
   // When
-  const kept = cases.map(({ before, image, port }) => AppContainer.reusable(before, image, port));
+  const kept = cases.map(({ before, image, port }) => AppContainer.reusable(before, image, { port }));
 
   // Then
   assert.deepEqual(kept, [true, true]);
@@ -73,7 +76,31 @@ test('recreates the container when it’s from another image, or has the server 
   ];
 
   // When
-  const kept = cases.map(({ before, image, port }) => AppContainer.reusable(before, image, port));
+  const kept = cases.map(({ before, image, port }) => AppContainer.reusable(before, image, { port }));
+
+  // Then
+  assert.deepEqual(kept, [false, false, false]);
+});
+
+test('keeps the container there before when it has the folder mounted that it’s to have, or isn’t told of one', () => {
+  // Given
+  // The folder the container there before has, and the one asked for, where '' is none.
+  const cases = [{ folder: '/srv/data', mount: '/srv/data' }, { folder: 'C:\\data', mount: 'C:/data' }, { mount: '' }, { folder: '/srv/data' }];
+
+  // When
+  const kept = cases.map(({ folder, mount }) => AppContainer.reusable(container({ port: '2222', folder }), 'sha256:new', { port: 2222, mount }));
+
+  // Then
+  assert.deepEqual(kept, [true, true, true, true]);
+});
+
+test('recreates the container when it’s to have another folder mounted than it has, or none', () => {
+  // Given
+  // The folder the container there before has, and the one asked for, where '' is none.
+  const cases = [{ mount: '/srv/data' }, { folder: '/srv/old', mount: '/srv/data' }, { folder: '/srv/old', mount: '' }];
+
+  // When
+  const kept = cases.map(({ folder, mount }) => AppContainer.reusable(container({ port: '2222', folder }), 'sha256:new', { port: 2222, mount }));
 
   // Then
   assert.deepEqual(kept, [false, false, false]);
@@ -84,7 +111,7 @@ test('creates the container with its volumes, restarting unless stopped, with th
   // No container before it, whose volumes and environment variables it would keep.
 
   // When
-  const made = AppContainer.settings('floqix', 'ghcr.io/floqix/floqix', 2222);
+  const made = AppContainer.settings('floqix', 'ghcr.io/floqix/floqix', { port: 2222 });
 
   // Then
   const expected = {
@@ -107,7 +134,7 @@ test('publishes the server on any free port when it’s told 0', () => {
   // No container before it, whose volumes and environment variables it would keep.
 
   // When
-  const made = AppContainer.settings('floqix', 'floqix', 0);
+  const made = AppContainer.settings('floqix', 'floqix', { port: 0 });
 
   // Then
   assert.deepEqual(made.HostConfig.PortBindings, { '2222/tcp': [{ HostPort: '' }] });
@@ -122,7 +149,7 @@ test("recreated, it keeps the volumes and the environment variables the containe
   });
 
   // When
-  const made = AppContainer.settings('floqix', 'ghcr.io/floqix/floqix', 2222, { container: old, imageEnv: ['PATH=/usr/bin', 'LANG=C.UTF-8'] });
+  const made = AppContainer.settings('floqix', 'ghcr.io/floqix/floqix', { port: 2222, old: { container: old, imageEnv: ['PATH=/usr/bin', 'LANG=C.UTF-8'] } });
 
   // Then
   const expected = {
@@ -145,7 +172,7 @@ test('recreated, it adds the volumes the container before didn’t have', () => 
   const old = container({ binds: ['floqix-claude:/home/claude/.claude'] });
 
   // When
-  const made = AppContainer.settings('floqix', 'floqix', 2222, { container: old, imageEnv: [] });
+  const made = AppContainer.settings('floqix', 'floqix', { port: 2222, old: { container: old, imageEnv: [] } });
 
   // Then
   assert.deepEqual(made.HostConfig.Binds, [
@@ -154,4 +181,65 @@ test('recreated, it adds the volumes the container before didn’t have', () => 
     'floqix-workspace:/workspace',
     'floqix-server:/var/lib/host-server',
   ]);
+});
+
+test('mounts the folder it’s given in the home folder, as a bind mount, which Docker refuses when it isn’t there', () => {
+  // Given
+  const mount = '/srv/my data';
+
+  // When
+  const made = AppContainer.settings('floqix', 'floqix', { port: 2222, mount });
+
+  // Then
+  assert.deepEqual(made.HostConfig.Mounts, [{ Type: 'bind', Source: '/srv/my data', Target: '/home/claude/mount' }]);
+});
+
+test('recreated, it keeps the folder the container before had, unless it’s given another, or none', () => {
+  // Given
+  const old = { container: container({ mounts: [{ Type: 'bind', Source: '/srv/old', Target: '/home/claude/mount' }] }), imageEnv: [] };
+
+  // When
+  const mounted = [undefined, '/srv/new', ''].map((mount) => AppContainer.settings('floqix', 'floqix', { port: 2222, mount, old }).HostConfig.Mounts.map(({ Source }) => Source));
+
+  // Then
+  assert.deepEqual(mounted, [['/srv/old'], ['/srv/new'], []]);
+});
+
+test('recreated, it takes the folder it’s given in place of one that docker run mounted with -v', () => {
+  // Given
+  const old = { container: container({ binds: ['/srv/old:/home/claude/mount', 'floqix-claude:/home/claude/.claude'] }), imageEnv: [] };
+
+  // When
+  const made = AppContainer.settings('floqix', 'floqix', { port: 2222, mount: '/srv/new', old });
+
+  // Then
+  assert.deepEqual(made.HostConfig.Binds[0], 'floqix-claude:/home/claude/.claude');
+});
+
+test('says what to do about a folder that Docker couldn’t mount', () => {
+  // Given
+  const reasons = [
+    'Docker couldn’t POST /containers/create: invalid mount config for type "bind": bind source path does not exist: /srv/data',
+    'Mounts denied: \nThe path /srv/data is not shared from the host and is not known to Docker.\nYou can configure shared paths from Docker -> Preferences... -> Resources -> File Sharing.',
+  ];
+
+  // When
+  const problems = reasons.map((why) => AppContainer.notMounted(why, '/srv/data')?.message);
+
+  // Then
+  assert.deepEqual(problems, [
+    "There's no folder at /srv/data on this host. Create it, then run the command again. Or enter another folder in the app, then run the command it shows.",
+    "Docker Desktop doesn't share /srv/data with containers. Add it in Docker Desktop's settings, under Resources > File sharing, then run the command again.",
+  ]);
+});
+
+test('leaves what Docker said as it is when it isn’t about the folder, or there’s none', () => {
+  // Given
+  const cases = [{ why: 'no space left on device', mount: '/srv/data' }, { why: 'bind source path does not exist: /gone' }];
+
+  // When
+  const problems = cases.map(({ why, mount }) => AppContainer.notMounted(why, mount));
+
+  // Then
+  assert.deepEqual(problems, [undefined, undefined]);
 });

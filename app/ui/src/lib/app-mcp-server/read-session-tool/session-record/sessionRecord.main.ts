@@ -7,7 +7,7 @@ import type { Tab } from '../../../bridge.ts';
 import type { ConversationNow } from '../../../interfaces/ConversationNow.main.ts';
 import type { ProjectSessions } from '../../projectSessions.main.ts';
 import { SessionFields } from '../../sessionFields.main.ts';
-import { Page } from './page.main.ts';
+import { Page } from './page/page.main.ts';
 import { SessionTurn } from './session-turn/sessionTurn.main.ts';
 
 export class SessionRecord {

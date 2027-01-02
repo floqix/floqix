@@ -1,4 +1,4 @@
-// For the server's tests (server.test.ts): a connection to the server's socket, made as
+// For the host server's tests (hostServer.test.ts): a connection to the server's socket, made as
 // the app makes one, which keeps what passes over it: each request it sent with its answer
 // (asked), and the events that come, as an EventRecorder does (events, until). It sends a
 // request and resolves with its answer (request), or a line of its own (raw).

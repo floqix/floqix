@@ -3,7 +3,7 @@ import dns from 'node:dns';
 import { once } from 'node:events';
 import net from 'node:net';
 import type { DnsAnswer } from './dns-answers/dnsAnswer.ts';
-import { DnsQuery } from './dnsQuery.ts';
+import { DnsQuery } from './dns-query/dnsQuery.ts';
 
 // How a host that asks where a name is gets its answer (see DnsServer).
 export type Lookup = (name: string) => DnsAnswer;

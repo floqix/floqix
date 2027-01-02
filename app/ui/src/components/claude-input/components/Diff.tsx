@@ -1,6 +1,6 @@
 // Adapted from the reference design's diff of a file an agent changed; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the diffs this app
-// keeps (see writeResult in src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts); an
+// keeps (see WriteDiff in claude-input's lib/tab-claude-manager/writeDiff.main.ts); an
 // unchanged line's leading space dropped, so it lines up with the changed lines; and,
 // as the user asked, every line's band as wide as the longest line, and a thin
 // scrollbar in place of the system's.
@@ -12,8 +12,8 @@ const GREEN = 'text-success';
 const RED = 'text-destructive';
 const ORANGE = 'text-warning';
 
-// A change as a unified diff (patch, see writeResult in
-// src/components/claude-input/lib/tab-claude-manager/tab-claude/claude-steps/claudeSteps.main.ts): each line in 12px mono after a 16px
+// A change as a unified diff (patch, see WriteDiff in claude-input's
+// lib/tab-claude-manager/writeDiff.main.ts): each line in 12px mono after a 16px
 // column for its + or −, an added line on a faint green band with a green +, and a
 // removed one on a faint red band with a red −, in a box with a 1px border and 10px
 // corners that scrolls once it's taller than 256px or wider than the chat. When the diff

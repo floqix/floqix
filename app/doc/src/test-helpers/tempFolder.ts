@@ -11,11 +11,16 @@ export class TempFolder {
     t.after(() => rmSync(this.path, { recursive: true, force: true, maxRetries: 5 }));
   }
 
-  // Writes a file into it, and the folders it's in.
-  write(file: string, content: string | Buffer) {
+  // Writes a text file into it, and the folders it's in.
+  write(file: string, text: string) {
+    return this.writeBytes(file, Buffer.from(text));
+  }
+
+  // The same for a file that isn't text, such as an image.
+  writeBytes(file: string, bytes: Buffer) {
     const path = join(this.path, file);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, content);
+    writeFileSync(path, bytes);
     return this;
   }
 }

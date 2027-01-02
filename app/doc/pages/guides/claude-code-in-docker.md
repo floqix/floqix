@@ -1,6 +1,6 @@
 # Run Claude Code in a Docker container
 
-Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets the container's files and none of the machine's folders.
+Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets none of the machine's folders unless you mount one.
 
 ## What you need
 
@@ -21,7 +21,7 @@ There's nothing to run in a terminal, and no port opens.
 
 2. ### Enter localhost as the address
 
-   Floqix downloads the image, about 130 MB, starts the container, and installs Claude Code in it.
+   Floqix downloads the image, about 130 MB, starts the container, and installs Claude Code in it. If your code is on this machine already, you can [mount its folder](#mount-a-folder-in-the-container) here too.
 
    ![The Add a container dialog, with localhost as the address, and port 2222. Under them, the container is starting.](../../images/container-starting.webp)
 
@@ -45,7 +45,7 @@ There's nothing to run in a terminal, and no port opens.
 
 6. ### Have Claude clone your repository
 
-   Your code isn't in the container yet, so ask Claude to clone it. For a private repository on GitHub, Claude can run `gh auth login --web` and give you the code to enter.
+   Your code isn't in the container yet, so ask Claude to clone it. For a private repository on GitHub, Claude can run `gh auth login --web` and give you the code to enter. If you've mounted the folder with your code, you skip this.
 
    ![A session in the container, where Claude has cloned a repository and run its tests.](../../images/container-session.webp)
 
@@ -73,11 +73,35 @@ The machine can run Linux, macOS, or Windows, on x86-64 or ARM64, though so far 
 
 The command is one `docker run`. It runs as root with Docker's socket, to start the container and authorize the key that Floqix connects with. The container that Claude works in doesn't get the socket.
 
+## Mount a folder in the container
+
+If your code is on the machine that the container runs on, Claude can work on it there. You choose the folder as you add the container.
+
+1. ### Enter the folder's path
+
+   In the **Add a container** dialog, open **Advanced** under the address. In **Folder to mount**, enter the folder's absolute path on that machine. If it isn't your local machine, the command that you run there then mounts the folder.
+
+   ![The top of the Add a container dialog, with Advanced open and a folder to mount filled in. Under it, Floqix says that the folder is mounted in the container at /home/claude/mount.](../../images/container-mount-folder.webp)
+
+2. ### Create a project in /home/claude/mount
+
+   That's where the folder always is in the container. Once Claude is signed in, click **New project on *your machine***. As the project's folder, enter `/home/claude/mount` or a folder inside it.
+
+   ![The New project dialog for the container, with a name and the folder /home/claude/mount filled in.](../../images/container-mount-project.webp)
+
+| What | What that means |
+| --- | --- |
+| **How many** | One folder for each container. All your projects there can use it. |
+| **What Claude can do** | Read, change, and delete what's in the folder, and so can anything that Claude runs there. So mount the folder with your code rather than your whole home folder. |
+| **Where the folder is** | On the machine that the container runs on. A container on another machine can't have a folder of your laptop's. |
+| **On Linux** | Claude works in the folder as user ID 1000, usually that of the machine's first user. To change files that belong to someone else, it may need `sudo`. |
+| **Changing it later** | Add the container again with another folder, or with none. That [recreates the container](#what-the-container-keeps), which ends what Claude is doing there. Your projects and sessions stay. |
+
 ## What Claude has in the container
 
 | What | What that means |
 | --- | --- |
-| **Files** | Those in the container and none of the machine's folders. What comes from your laptop is the images you attach and the [copies of your skills, MCP servers, and plugins](../../../../docs/guide.md#copies-in-each-project) in each project, with your MCP servers' tokens. |
+| **Files** | Those in the container and none of the machine's folders, unless you [mount one](#mount-a-folder-in-the-container). The only other files that come from your laptop are the images you attach and the [copies of your skills, MCP servers, and plugins](../skills-mcp-servers-and-plugins.md#what-floqix-copies) in each project, with your MCP servers' tokens. |
 | **Tools** | Git, the GitHub CLI, and Node.js without npm, on Debian. |
 | **Rights** | `sudo` with no password, so Claude can install what else a project needs. |
 | **Network** | All that the machine can reach, with no restrictions. |
@@ -85,10 +109,10 @@ The command is one `docker run`. It runs as root with Docker's socket, to start 
 
 ## What the container keeps
 
-Docker volumes keep `/home/claude`, `/workspace`, and Claude's sign-in and history.
+Docker volumes keep `/home/claude`, `/workspace`, and Claude's sign-in and history. A [mounted folder](#mount-a-folder-in-the-container) is on the machine itself, so what's in it stays too.
 
 > [!WARNING]
-> Everything else is lost when the container is recreated, such as what Claude installed with `sudo`. On your local machine, updating the container recreates it. On another machine, so does running the command again, if there's a newer image or you've changed the port.
+> Everything else is lost when the container is recreated, such as what Claude installed with `sudo`. On your local machine, updating the container recreates it, and so does changing the folder to mount. On another machine, so does running the command again, if there's a newer image, or you've changed the port or the folder.
 
 Claude Code updates itself to its latest stable version each time the container starts.
 
@@ -109,6 +133,18 @@ Add your user to the `docker` group, as [Docker's steps for Linux](https://docs.
 ### The container's image didn't download
 
 Check your internet connection. If Floqix says that Docker's disk is full, make some room on it. Then click **Try again**.
+
+### There's no folder at the path you entered
+
+Create the folder, then click **Try again**, or enter another one under **Advanced**. On another machine, the command says so in the terminal, so run it again there. If that machine runs Windows, Docker creates an empty folder instead.
+
+### Docker Desktop doesn't share the folder with containers
+
+Add it in Docker Desktop's settings, under **Resources > File sharing**. Then click **Try again**, or on another machine, run the command again.
+
+### The container doesn't have the folder mounted
+
+The container was there before you entered the folder, and Docker can mount one only by recreating it. Click **Recreate the container** to do that, which ends what Claude is doing there. What Claude installed with `sudo` is lost. Your projects stay, and so do Claude's sign-in and history.
 
 ### The container is from an older version of Floqix
 
@@ -133,3 +169,5 @@ Its volumes stay, so a new container starts with the same files and sign-in. To 
 ```sh On the container's machine
 docker volume rm floqix-home floqix-claude floqix-workspace floqix-server
 ```
+
+A folder that you've mounted stays on the machine either way.

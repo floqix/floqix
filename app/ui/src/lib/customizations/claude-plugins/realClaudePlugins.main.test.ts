@@ -5,17 +5,24 @@ import { test } from 'node:test';
 import { RealClaudePlugins } from './realClaudePlugins.main.ts';
 
 test('disabling a plugin names its scope, and its ID after --', () => {
+  // Given
+  // Without the --, claude would take it for an option.
+  const id = '-odd@m';
+
   // When
-  const args = RealClaudePlugins.enableArgs('-odd@m', 'project', false);
+  const args = RealClaudePlugins.enableArgs(id, 'project', false);
 
   // Then
-  assert.deepEqual(args, ['disable', '--scope', 'project', '--', '-odd@m']);
+  assert.deepEqual(args, ['disable', '--scope', 'project', '--', id]);
 });
 
 test('uninstalling a plugin names its scope, and its ID after --', () => {
+  // Given
+  const id = 'code-review@m';
+
   // When
-  const args = RealClaudePlugins.uninstallArgs('code-review@m', 'user');
+  const args = RealClaudePlugins.uninstallArgs(id, 'user');
 
   // Then
-  assert.deepEqual(args, ['uninstall', '--scope', 'user', '--', 'code-review@m']);
+  assert.deepEqual(args, ['uninstall', '--scope', 'user', '--', id]);
 });

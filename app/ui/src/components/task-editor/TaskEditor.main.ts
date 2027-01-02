@@ -21,6 +21,7 @@ Bridge.handle('files:save-task-image', async (_event, bytes) => {
     const saved = await images().save(bytes);
     return { path: saved, name: path.basename(saved) };
   } catch (error) {
+    // What save rejects with is always an Error.
     return { error: (error as Error).message };
   }
 });

@@ -2,16 +2,16 @@
 // (backgroundCalls.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AgentDetails, BackgroundCommand, ToolStep } from '../../../lib/bridge.ts';
+import type { ToolStep } from '../../../lib/bridge.ts';
 import { BackgroundCalls } from './backgroundCalls.ts';
 
 // A call that started a subagent in the background, as claude says of it.
-function agent(id: string, state: AgentDetails['state']): ToolStep {
+function agent(id: string, state: string): ToolStep {
   return { id, type: 'tool', tool: 'Agent', kind: 'agent', status: 'done', input: { description: id }, agent: { background: true, startedAt: 1000, state } };
 }
 
 // A command run in the background, as claude says of it.
-function command(id: string, state: BackgroundCommand['state']): ToolStep {
+function command(id: string, state: string): ToolStep {
   return { id, type: 'tool', tool: 'Bash', kind: 'command', status: 'done', input: { command: 'npm run dev' }, background: { startedAt: 1000, state } };
 }
 
