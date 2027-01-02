@@ -3,9 +3,9 @@
 // app's own MCP server tells it (see ListSessionsTool), and what keeps the app from reaching
 // it.
 import { AgeWords } from '../ageWords.ts';
-import type { AllSessions } from '../allSessions.main.ts';
 import type { Host } from '../bridge.ts';
 import { HostLine } from '../hostLine.ts';
+import type { HostConnectionStatus } from '../interfaces/HostConnectionStatus.main.ts';
 
 export class MachineWords {
   // The local machine, by whose it is, as a Claude on a host might take "local machine" for
@@ -23,7 +23,7 @@ export class MachineWords {
 
   // That the app can't reach a host, and since when, by its connection to it (see
   // connectionTo in AllSessions), or undefined while it can.
-  static offline(host: Host, connection: ReturnType<AllSessions['connectionTo']>) {
+  static offline(host: Host, connection?: HostConnectionStatus) {
     if (connection?.status() === 'connected') return undefined;
     if (!connection) return host.linux ? 'not set up' : 'offline';
     const since = connection.offlineSince();

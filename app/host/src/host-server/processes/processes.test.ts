@@ -15,7 +15,7 @@ import { RecordingListener } from '../../test-helpers/recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { Wait } from '../../test-helpers/wait.ts';
 import { ThrownError } from '../../test-helpers/thrownError.ts';
@@ -203,8 +203,7 @@ test('runs claude with the app’s arguments in its folder', async (t) => {
 
   // When
   await listener.untilEnded();
-  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
-  const [started] = listener.printed() as [{ args: string[]; cwd: string }, ...unknown[]];
+  const started = MockClaudeCli.readStart(listener.printed());
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
 
   // Then
@@ -279,11 +278,10 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
   processes.start('plain', [], TempFolder.make(), listener);
   processes.end('plain', 1);
   await listener.untilEnded();
-  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
-  const [started] = listener.printed() as [{ nodeOptions: unknown }, ...unknown[]];
 
   // Then
-  assert.equal(started.nodeOptions, null);
+  const { nodeOptions } = MockClaudeCli.readStart(listener.printed());
+  assert.equal(nodeOptions, null);
 });
 
 test('gives claude a browser when the app opens its links, with its process’s name for it', async (t) => {
@@ -376,9 +374,8 @@ test('starts claude with the plugin the app gives, from a folder of the process�
   await listener.untilPrinted(1);
 
   // Then
-  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
-  const [started] = listener.printed() as [{ args: string[] }];
-  assert.deepEqual(started.args, ['-p', '--plugin-dir', path.join(dataDir, 'chat.plugin')]);
+  const { args } = MockClaudeCli.readStart(listener.printed());
+  assert.deepEqual(args, ['-p', '--plugin-dir', path.join(dataDir, 'chat.plugin')]);
 });
 
 test('keeps each file of the plugin where the app says it is', (t) => {
@@ -403,9 +400,9 @@ test('starts claude with the copies the app names, before the app’s own argume
   await listener.untilPrinted(1);
 
   // Then
-  const [started] = listener.printed() as [{ args: string[] }];
+  const { args } = MockClaudeCli.readStart(listener.printed());
   const plugin = path.join(copies.folder, '.floqix', 'plugins', 'lint@acme');
-  assert.deepEqual(started.args, ['--plugin-dir', plugin, '--mcp-config', path.join(dataDir, 'chat.mcp'), '--mcp-config', 'the app’s']);
+  assert.deepEqual(args, ['--plugin-dir', plugin, '--mcp-config', path.join(dataDir, 'chat.mcp'), '--mcp-config', 'the app’s']);
 });
 
 test('starts claude without the copies when it can’t load them', async (t) => {
@@ -420,8 +417,8 @@ test('starts claude without the copies when it can’t load them', async (t) => 
   await listener.untilPrinted(1);
 
   // Then
-  const [started] = listener.printed() as [{ args: string[] }];
-  assert.deepEqual(started.args, ['-p']);
+  const { args } = MockClaudeCli.readStart(listener.printed());
+  assert.deepEqual(args, ['-p']);
 });
 
 test('knows which plugins of a project a claude that runs was started with', async (t) => {

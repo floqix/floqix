@@ -9,7 +9,8 @@
 // the server updates itself to a newer version in place, in the same container.
 // host-server setup sets a host up as the app's command runs it, the app's key logs in to
 // the container's SSH server, to the host server alone, and the host proves the one-time
-// pairing code the command piped setup, once.
+// pairing code the command piped setup, once. Setup mounts a folder of the host's in the
+// container, where git trusts what's in it, and leaves the container alone when it can't.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -21,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../src/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol/protocol.ts';
 import type { ProcessEvent } from '../../src/protocol/interfaces/ProcessEvent.ts';
 import { Wait } from '../../src/test-helpers/wait.ts';
@@ -76,6 +77,11 @@ const OLD_CONTAINER = `${NAME}-old`;
 // The port container's SSH server is published on.
 function publishedPort(container: string) {
   return DockerCli.run(['port', container, '2222/tcp']).split('\n')[0]?.split(':').pop()?.trim() ?? '';
+}
+
+// Which container is called name now, by its ID, and whether it's running.
+function stateOf(name: string) {
+  return DockerCli.run(['inspect', '-f', '{{.Id}} {{.State.Running}}', name]).trim();
 }
 
 async function main() {
@@ -314,7 +320,7 @@ async function main() {
   await CheckStep.run('pairs with an app whose command pipes setup a one-time pairing code, which the host proves once', () => {
     const keyC = client.generateAppKey('/tmp/app_c');
     const code = randomBytes(16).toString('hex');
-    const ran = SetupCommand.run(NAME, keyC, SETUP_CONTAINER, '0', code);
+    const ran = SetupCommand.run(NAME, keyC, SETUP_CONTAINER, { code });
     assert.equal(ran.status, 0, ran.printed);
     assert.match(ran.printed, /container is ready\. The app connects to the Floqix server on port \d+/);
     assert.doesNotMatch(ran.printed, /claude@/);
@@ -330,7 +336,7 @@ async function main() {
     DockerCli.run(['exec', OLD_CONTAINER, 'sh', '-c', 'echo kept > /workspace/marker']);
     const old = DockerCli.run(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim();
     const inUse = publishedPort(SETUP_CONTAINER);
-    const refused = SetupCommand.run(NAME, keyA, OLD_CONTAINER, inUse);
+    const refused = SetupCommand.run(NAME, keyA, OLD_CONTAINER, { port: inUse });
     assert.equal(refused.status, 1, refused.printed);
     assert.match(refused.printed, new RegExp(`Port ${inUse} is already in use`));
     assert.equal(DockerCli.run(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_CONTAINER]).trim(), `${old} true`);
@@ -341,6 +347,32 @@ async function main() {
     assert.equal(DockerCli.run(['exec', OLD_CONTAINER, 'cat', '/workspace/marker']).trim(), 'kept');
     assert.equal(DockerCli.run(['ps', '-aq', '--filter', `id=${old}`]).trim(), '');
     assert.equal(DockerCli.run(['exec', OLD_CONTAINER, 'sh', '-c', 'echo "$CLAUDE_CODE_OAUTH_TOKEN"']).trim(), 'check-token');
+  });
+
+  await CheckStep.run('leaves the container as it was when the folder to mount isn’t there', () => {
+    const before = stateOf(SETUP_CONTAINER);
+    const refused = SetupCommand.run(NAME, keyA, SETUP_CONTAINER, { mount: '/no/such/folder' });
+    assert.equal(refused.status, 1, refused.printed);
+    assert.match(refused.printed, /There's no folder at \/no\/such\/folder on this host/);
+    assert.equal(stateOf(SETUP_CONTAINER), before);
+  });
+
+  await CheckStep.run('mounts a folder of the host’s, for Claude and git to work in, and keeps it until it’s told not to', () => {
+    // A folder that's there wherever Docker runs, as in Docker Desktop's own machine: the one
+    // that Docker keeps another container's volume in, with the file put there above.
+    const folder = DockerCli.run(['volume', 'inspect', '-f', '{{.Mountpoint}}', `${OLD_CONTAINER}-workspace`]).trim();
+    const mounted = SetupCommand.run(NAME, keyA, SETUP_CONTAINER, { mount: folder });
+    assert.equal(mounted.status, 0, mounted.printed);
+    assert.equal(DockerCli.run(['exec', SETUP_CONTAINER, 'cat', '/home/claude/mount/marker']).trim(), 'kept');
+    // Another user's repository, as one of the host's often is.
+    DockerCli.run(['exec', SETUP_CONTAINER, 'sudo', '-n', 'git', 'init', '-q', '/home/claude/mount/code/project']);
+    assert.equal(DockerCli.run(['exec', SETUP_CONTAINER, 'git', '-C', '/home/claude/mount/code/project', 'rev-parse', '--is-inside-work-tree']).trim(), 'true');
+    const before = stateOf(SETUP_CONTAINER);
+    assert.equal(SetupCommand.run(NAME, keyA, SETUP_CONTAINER).status, 0);
+    assert.equal(stateOf(SETUP_CONTAINER), before);
+    assert.equal(SetupCommand.run(NAME, keyA, SETUP_CONTAINER, { mount: '' }).status, 0);
+    assert.equal(DockerCli.run(['exec', SETUP_CONTAINER, 'sh', '-c', 'ls /home/claude/mount | wc -l']).trim(), '0');
+    assert.equal(client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a').status, 0);
   });
 
   await CheckStep.run('ends each claude when the container stops', async () => {

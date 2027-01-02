@@ -1,6 +1,6 @@
-import { ContainerKind } from './containerKind.ts';
+import { ContainerKind } from './container-kind/containerKind.ts';
 import type { HostKind } from './hostKind.ts';
-import { SshHostKind } from './sshHostKind.ts';
+import { SshHostKind } from './ssh-host-kind/sshHostKind.ts';
 
 // Every kind of host (see HostKind), and the kind that a host server's name for it (text) is.
 export class HostKinds {

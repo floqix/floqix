@@ -9,7 +9,7 @@ import type { Processes } from '../processes/processes.ts';
 import type { Requests } from '../../protocol/interfaces/Requests.ts';
 import type { Response } from '../../protocol/interfaces/Response.ts';
 import type { Method } from '../../protocol/protocol.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 import type { ConnectionOptions } from './ConnectionOptions.ts';
 import { IncomingRequest } from './incomingRequest.ts';
 import { InvalidRequest } from './invalidRequest.ts';

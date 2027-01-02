@@ -6,7 +6,7 @@
 // the same moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
@@ -23,12 +23,12 @@ const SESSION = 'c4d8e2f6-1a3b-4c5d-9e7f-2b4d6f8a0c33';
 const TURN_ENDS_AT = Math.max(...RecordedTurns.MESSAGES.map((message) => message.at));
 const TURN_LINES = 2 + RecordedTurns.MESSAGES.length;
 
-// What the app writes for a message (see messageLine in tabClaude.main.ts).
+// What the app writes for a message (see ClaudeClient.sendMessage).
 function messageLine(uuid: string, content: string) {
   return `${JSON.stringify({ type: 'user', uuid, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } })}\n`;
 }
 
-// What the app writes for a control request (see ControlRequests.line in
+// What the app writes for a control request (see ControlRequests.ask in
 // controlRequests.main.ts).
 function controlLine(id: string, request: object) {
   return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
@@ -513,7 +513,7 @@ test('given turns, it answers each message with the next, and every message afte
 test("while Claude isn't signed in, each message is told so, and once it is, the next gets the first turn", (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const account = new MockAccount();
+  const account = new MockClaudeAccount();
   const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, account);
   cli.write(messageLine(FIRST, 'First'));
   t.mock.timers.tick(2000);
@@ -534,7 +534,7 @@ test("while Claude isn't signed in, each message is told so, and once it is, the
 test("Claude is signed out from a turn on that says its sign-in doesn't work, as claude removes it", (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const account = MockAccount.signedIn();
+  const account = MockClaudeAccount.signedIn();
   const failing: MockMessage[] = [{ at: 1800, line: JSON.stringify({ type: 'assistant', message: { content: [] }, error: 'authentication_failed' }) }];
   const cli = new RecordingMockClaudeCli([], { turns: [failing], outputs: {} }, account);
 
@@ -748,6 +748,7 @@ test("what a command in the background printed is given as claude gives it, when
   await settle();
 
   // Then
+  // Each line it printed answers a control request, and holds its answer as claude's does.
   const answers = cli.printed.map((line) => (line.response as PrintedLine).response);
   assert.deepEqual(answers, [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}]);
 });

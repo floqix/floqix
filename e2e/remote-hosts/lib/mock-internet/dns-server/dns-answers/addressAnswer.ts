@@ -1,4 +1,4 @@
-import type { DnsQuery } from '../dnsQuery.ts';
+import type { DnsQuery } from '../dns-query/dnsQuery.ts';
 import { DnsAnswer } from './dnsAnswer.ts';
 
 // The name is at address.

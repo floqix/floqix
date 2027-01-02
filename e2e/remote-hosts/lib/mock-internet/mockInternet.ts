@@ -6,14 +6,14 @@ import { UnknownNameAnswer } from './dns-server/dns-answers/unknownNameAnswer.ts
 import { DnsServer } from './dns-server/dnsServer.ts';
 import type { Fault } from './faults/fault.ts';
 import { ClaudeCodeSite } from './sites/claudeCodeSite.ts';
-import { DownloadMirror } from './sites/downloadMirror.ts';
+import { DownloadMirror } from './sites/download-mirror/downloadMirror.ts';
 import { FloqixSite } from './sites/floqixSite.ts';
 import { ImageRegistry } from './sites/imageRegistry.ts';
 import { MockClaudeServer } from './sites/mock-claude-server/mockClaudeServer.ts';
 import { RealSite } from './sites/realSite.ts';
 import type { Site } from './sites/site.ts';
-import type { SiteRequest } from './web-server/siteRequest.ts';
-import { WebServer } from './web-server/webServer.ts';
+import type { SiteRequest } from './siteRequest.ts';
+import { WebServer } from './webServer.ts';
 
 // The internet as a test's hosts see it, whose DNS server and web server are the runner's,
 // at address: the real one, but for the sites that are mocks here, floqix.com, ghcr.io and
@@ -59,7 +59,7 @@ export class MockInternet {
   }
 
   // Which version of the host server is the latest, as floqix.com tells the app, whose own
-  // requests don't come here (see mocks.cts, in the lib folder of all the end-to-end tests).
+  // requests don't come here (see AppInternet, in the lib folder of all the end-to-end tests).
   latestHostServer() {
     return { version: this.floqix.latest, protocol: Protocol.VERSION };
   }

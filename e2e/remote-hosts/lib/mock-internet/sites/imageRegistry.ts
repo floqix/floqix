@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { HostServerVersions } from '../../hostServerVersions.ts';
 import { PreparedFiles } from '../../preparedFiles.ts';
-import { Answer } from '../web-server/answer.ts';
-import type { SiteRequest } from '../web-server/siteRequest.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
+import type { SiteRequest } from '../siteRequest.ts';
 import type { ImageIndex } from './interfaces/ImageIndex.ts';
 import { Site } from './site.ts';
 
@@ -22,13 +22,13 @@ export class ImageRegistry extends Site {
   latest = HostServerVersions.INSTALLED;
 
   async answer({ url }: SiteRequest) {
-    if (url.pathname === '/v2/') return Answer.json({});
+    if (url.pathname === '/v2/') return SiteAnswer.json({});
     const latest = this.latestImage();
     const digest = url.pathname === `${ImageRegistry.IMAGE}manifests/latest` ? latest.digest : `sha256:${ImageRegistry.DIGEST.exec(url.pathname)?.[1]}`;
     const file = path.join(PreparedFiles.IMAGE, 'blobs', 'sha256', digest.slice('sha256:'.length));
-    if (!url.pathname.startsWith(ImageRegistry.IMAGE) || !fs.existsSync(file)) return Answer.json({ errors: [{ code: 'NAME_UNKNOWN', message: 'repository name not known to registry' }] }, 404);
+    if (!url.pathname.startsWith(ImageRegistry.IMAGE) || !fs.existsSync(file)) return SiteAnswer.json({ errors: [{ code: 'NAME_UNKNOWN', message: 'repository name not known to registry' }] }, 404);
     const type = url.pathname.startsWith(`${ImageRegistry.IMAGE}manifests/`) ? latest.mediaType : 'application/octet-stream';
-    return Answer.file(file, type, { 'docker-content-digest': digest });
+    return SiteAnswer.file(file, type, { 'docker-content-digest': digest });
   }
 
   private latestImage() {

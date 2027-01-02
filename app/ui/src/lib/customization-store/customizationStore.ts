@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { Project, ProjectCustomizations, TaskCustomizations } from '@/lib/bridge';
+import type { Project, ProjectCustomizations } from '@/lib/bridge';
 import { ChangeNotifier } from '@/lib/changeNotifier';
+import { KnownProjectCustomizations } from '@/services/knownProjectCustomizations';
 import type { CustomizationsState } from './customizationsState';
 import { LoadingCustomizations } from './loadingCustomizations';
 import { ReadCustomizations } from './readCustomizations';
@@ -12,14 +13,11 @@ import { UnreadableCustomizations } from './unreadableCustomizations';
 // (see ProjectField). A project's own names the project's own skills (see ProjectSkillsTab).
 // It's read from claude as the page opens, through window.skills, in the project's folder, on its
 // host, or where the app started for No project, and read again when you pick another project.
-// What was read is kept for the app's run, so a page shows what was read last at once, while it
-// reads it again, and a read that fails leaves that in place. Each page has one, made by
-// useCustomizationStore.
+// What was read is kept for the app's run (see KnownProjectCustomizations), so a page shows what was
+// read last at once, while it reads it again, and a read that fails leaves that in place. Each page
+// has one, made by useCustomizationStore.
 export class CustomizationStore {
-  // What was read last, for each project, by its ID, with its folder and host, which can change (see
-  // key).
-  private static readonly known = new Map<string, TaskCustomizations>();
-
+  private readonly known: KnownProjectCustomizations;
   private now: CustomizationsState = new LoadingCustomizations();
   // What the last project known gives Claude, which may be the one picked before this one.
   private lastProject?: ProjectCustomizations;
@@ -28,14 +26,19 @@ export class CustomizationStore {
   // The read under way, so the answer to one asked before a change is dropped.
   private reading?: object;
 
+  constructor(known: KnownProjectCustomizations) {
+    this.known = known;
+  }
+
   // The store of the page that calls it, for project, or left out for a task in No project, made
   // once for it, which draws the page again each time what Claude would have changes.
   static useCustomizationStore(project?: Project): CustomizationStore {
+    const known = KnownProjectCustomizations.useKnownProjectCustomizations();
     const made = useRef<CustomizationStore>(null);
-    made.current ??= new CustomizationStore();
+    made.current ??= new CustomizationStore(known);
     const store = made.current;
     ChangeNotifier.useChanges(store.changes);
-    useEffect(() => store.readFor(project), [store, CustomizationStore.key(project)]);
+    useEffect(() => store.readFor(project), [store, KnownProjectCustomizations.keyOf(project)]);
     return store;
   }
 
@@ -65,35 +68,30 @@ export class CustomizationStore {
 
   private readFor(project?: Project) {
     this.project = project;
-    this.change(this.knownOr(new LoadingCustomizations(), CustomizationStore.key(project)));
+    this.change(this.knownOr(new LoadingCustomizations(), project));
     this.read();
   }
 
   private read() {
     const reading = {};
-    const key = CustomizationStore.key(this.project);
+    const project = this.project;
     this.reading = reading;
     window.skills
-      .forTask({ projectId: this.project?.id, folder: this.project?.path, hostId: this.project?.hostId })
+      .forTask({ projectId: project?.id, folder: project?.path, hostId: project?.hostId })
       .then(({ customizations }) => {
-        if (customizations) CustomizationStore.known.set(key, customizations);
-        if (this.reading === reading) this.change(this.knownOr(new UnreadableCustomizations(), key));
+        if (customizations) this.known.keep(customizations, project);
+        if (this.reading === reading) this.change(this.knownOr(new UnreadableCustomizations(), project));
       })
       .catch((error: unknown) => {
         console.error("Couldn't read what Claude would have in the task's project:", error);
-        if (this.reading === reading) this.change(this.knownOr(new UnreadableCustomizations(), key));
+        if (this.reading === reading) this.change(this.knownOr(new UnreadableCustomizations(), project));
       });
   }
 
-  // What was read last for key, or else unknown.
-  private knownOr(unknown: CustomizationsState, key: string) {
-    const known = CustomizationStore.known.get(key);
+  // What was read last for project, or else unknown.
+  private knownOr(unknown: CustomizationsState, project?: Project) {
+    const known = this.known.of(project);
     return known ? new ReadCustomizations(known) : unknown;
-  }
-
-  // What tells what was read for project from the rest.
-  private static key(project?: Project) {
-    return project ? `${project.id} ${project.hostId ?? 'local'} ${project.path}` : 'none';
   }
 
   private change(now: CustomizationsState) {

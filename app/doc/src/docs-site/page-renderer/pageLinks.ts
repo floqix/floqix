@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { Page } from '../pages/page/page.ts';
 import type { Pages } from '../pages/pages.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { Repository } from '../repository.ts';
 
 // Where the links in a page's Markdown go once the page is published. In the repository they go from
 // file to file, so that they work on GitHub too: to another page's file, or to any other file there,

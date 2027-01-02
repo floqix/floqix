@@ -1,16 +1,14 @@
-// HostServerConnection, against a real host server in the test's process, joined through
-// host-server connect, as docker exec and ssh join one on a host (see TestHostServer).
+// HostServerConnection, against a real host server in the test's process (see TestHostServer), and
+// commands that end before they reach one (see ScriptedConnectCommand).
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
+import { MockClaudeCli } from '../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockHostServerUpdater } from '../../../host/src/host-server/host-server-updater/mockHostServerUpdater.ts';
 import { EventRecorder } from '../../../host/src/test-helpers/eventRecorder.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
-import { TestHostServer } from './testHostServer.main.ts';
+import { ScriptedConnectCommand } from './scriptedConnectCommand.main.ts';
+import { TestHostServer } from './test-host-server/testHostServer.main.ts';
 
 // A host server, and a connection to it, both ended once the test is done.
 async function connected(t: TestContext) {
@@ -37,10 +35,8 @@ test('open resolves once the host server has answered hello, with the connection
 
 test("open rejects with what the connect command said when it couldn't reach the server", async () => {
   // Given
-  // host-server connect, as on a host whose server isn't running.
-  const hostServer = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
-  const command = spawn(process.execPath, [hostServer, 'connect'], { env: { ...process.env, HOST_SERVER_SOCKET: TestSocket.newPath() } });
-  await once(command, 'spawn');
+  // What host-server connect says on a host whose server isn't running.
+  const command = ScriptedConnectCommand.thatSaid("host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock\n");
 
   // When
   const opening = HostServerConnection.open(command, 'container');
@@ -51,17 +47,14 @@ test("open rejects with what the connect command said when it couldn't reach the
 
 test("open leaves a connect command that couldn't reach the server to end by itself, with its own exit code", async () => {
   // Given
-  // It ends a moment after its output has closed, as ssh does.
-  const program = "require('node:fs').closeSync(1); setTimeout(() => process.exit(7), 300)";
-  const command = spawn(process.execPath, ['-e', program]);
-  await once(command, 'spawn');
-  const ended = once(command, 'close');
+  // Its output closes a moment before it ends, as ssh's does.
+  const command = ScriptedConnectCommand.thatSaid('');
 
   // When
   await HostServerConnection.open(command, 'container').catch(() => {});
 
   // Then
-  assert.deepEqual(await ended, [7, null]);
+  assert.equal(command.wasKilled, false);
 });
 
 test('open rejects when the host server runs on another kind of host than expected', async (t) => {
@@ -123,8 +116,7 @@ test('hands on the events of a process the connection starts, as they come', asy
   await recorder.untilPrinted(1);
 
   // Then
-  // The mock claude prints how it was started first (see MockClaudeProgram).
-  const [started] = recorder.printed() as [{ args: string[]; cwd: string }];
+  const started = MockClaudeCli.readStart(recorder.printed());
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
 });

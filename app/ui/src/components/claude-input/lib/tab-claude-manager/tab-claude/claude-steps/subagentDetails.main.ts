@@ -2,7 +2,7 @@
 // subagent (see AgentDetails) as its call starts and ends. ClaudeSteps keeps them as
 // claude says how the subagent works.
 import type { AgentDetails, ToolStep } from '../../../../../../lib/bridge.ts';
-import { ModelName } from '../../../modelName.main.ts';
+import { ModelName } from '../../modelName.main.ts';
 import type { ToolUseResult } from '../../../../../../lib/claude-client/interfaces/ToolUseResult.main.ts';
 import { StepPayloads } from '../../stepPayloads.main.ts';
 import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';

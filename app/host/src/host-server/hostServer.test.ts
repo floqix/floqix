@@ -16,9 +16,9 @@ import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { MockHostServerUpdater } from './host-server-updater/mockHostServerUpdater.ts';
 import type { Response } from '../protocol/interfaces/Response.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
-import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../pairing-code/pairingCode.ts';
 import { Protocol } from '../protocol/protocol.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
 import { TestSocket } from '../test-helpers/testSocket.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';
@@ -331,9 +331,8 @@ test('starts claude with the plugin the app gives', async (t) => {
   await app.untilPrinted(1);
 
   // Then
-  // The mock claude prints how it was started, with its arguments, as its first line.
-  const [started] = app.printed() as [{ args: string[] }];
-  assert.equal(started.args[0], '--plugin-dir');
+  const { args } = MockClaudeCli.readStart(app.printed());
+  assert.equal(args[0], '--plugin-dir');
 });
 
 test('starts claude with the copies in its project’s .floqix folder that the app names', async (t) => {
@@ -351,8 +350,8 @@ test('starts claude with the copies in its project’s .floqix folder that the a
 
   // Then
   // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
-  const [started] = app.printed() as [{ args: string[] }];
-  assert.deepEqual([started.args[0], fs.readdirSync(path.join(started.args[1], '.claude', 'skills'))], ['--add-dir', [skill]]);
+  const { args } = MockClaudeCli.readStart(app.printed());
+  assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [skill]]);
 });
 
 test('rejects copies that aren’t named by strings', async (t) => {
@@ -522,9 +521,8 @@ test('starts a process in the home folder when the app names no folder', async (
   await app.untilPrinted(1);
 
   // Then
-  // The mock claude prints how it was started, with its folder, as its first line.
-  const [started] = app.printed() as [{ cwd: string }];
-  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+  const { cwd } = MockClaudeCli.readStart(app.printed());
+  assert.equal(fs.realpathSync(cwd), fs.realpathSync(os.homedir()));
 });
 
 test('rejects a folder that isn’t a string', async (t) => {

@@ -1,4 +1,4 @@
-// A process's events (see ProcessEvent in protocol.ts), kept in a file of its own, one
+// A process's events (see ProcessEvent in protocol/interfaces/), kept in a file of its own, one
 // line each: the event's message as it was sent, so the server can send it again as it
 // is. An event's sequence number is the number of its line, from 1, so nothing else needs
 // keeping, and the server keeps no events in memory, only where each line ends, which is

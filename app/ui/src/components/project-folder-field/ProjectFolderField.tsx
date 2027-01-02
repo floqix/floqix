@@ -1,4 +1,5 @@
 import { useId, type ChangeEvent, type createRef } from 'react';
+import { MountedFolder } from '../../../../host/src/host/container/mountedFolder';
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { FormStyles } from '@/components/common/lib/formStyles';
 import type { FolderHost } from '@/lib/bridge';
@@ -15,8 +16,9 @@ const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
 // undefined. On the local machine it's typed in or picked with Browse…, which opens the
 // system's folder picker (see ProjectFolderField.main.ts) and hands the folder picked to
 // onChange and onBrowse. On a container or SSH host, it's its absolute path there, typed in,
-// as the app can't browse a host's folders yet. Under it, a hint, or what's wrong with it
-// (problem), in red. inputRef is for the field, which its form may focus.
+// as the app can't browse a host's folders yet. Under it, a hint, which says where the folder
+// mounted in a container is, if there's one, or what's wrong with it (problem), in red. inputRef
+// is for the field, which its form may focus.
 interface ProjectFolderFieldProps {
   folder: string;
   host?: FolderHost;
@@ -42,7 +44,10 @@ export function ProjectFolderField({ folder, host, problem, inputRef, onChange, 
 
   let hint = 'A folder that is already there, such as a repository you work in.';
   if (host?.linux) hint = `Its absolute path on ${host.name}, such as a repository you work in there.`;
-  else if (host) hint = `Its absolute path in the container on ${host.name}. Only what's in /home/claude and /workspace stays when the container is recreated.`;
+  else if (host) {
+    const mounted = host.mount === undefined ? '' : `, such as ${MountedFolder.TARGET}, where the host's folder is mounted`;
+    hint = `Its absolute path in the container on ${host.name}${mounted}. Only what's in /home/claude and /workspace stays when the container is recreated.`;
+  }
 
   return (
     <div className="flex flex-col gap-2">

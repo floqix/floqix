@@ -6,7 +6,7 @@ import { SetupStepStates } from '../../../lib/setup-step-state/setupStepStates.t
 import type { HostSetupView } from './HostSetupView.ts';
 import { RemoteSteps } from './remoteSteps.ts';
 
-const HOST: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', overdue: false };
+const HOST: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', mount: '', overdue: false };
 
 test('every step waits until there is an address to look at', () => {
   // Given

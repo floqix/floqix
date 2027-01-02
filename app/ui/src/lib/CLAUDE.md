@@ -5,7 +5,7 @@
 Prefer keeping JavaScript logic with each component. If something is used in only one component, it goes in the `lib` folder in that component's folder, not this one (see "Where files go" in the repository's `app/ui/CLAUDE.md`).
 
 - The components in a component's folder count as part of it. Logic that several of them use goes in the `lib` folder of the closest component that holds them all, as a component they share would go in its `components` folder (see `src/components/CLAUDE.md`): `attachments.ts`, which the text box and a sent message's files both use, is in `src/components/claude-input/lib/attachments/`.
-- A page only lays out components (see `src/pages/CLAUDE.md`), so logic that a page uses goes in the `lib` or `services` folder of the component it's about, not beside the page: the sessions, a service (`Sessions`), are in `src/components/sidebar/services/sessions/`, with the notifications only they use, and their forks in `src/components/sidebar/lib/forks/`.
+- A page only lays out components (see `src/pages/CLAUDE.md`), so logic that a page uses goes in the `lib` or `services` folder of the component it's about, not beside the page: the sessions, a service (`Sessions`), are in `src/components/sidebar/services/sessions/`, with the notifications only they use, and their forks in `src/components/sidebar/lib/forks.main.ts`.
 - Only what no one component's folder holds goes here, such as `utils.ts`, which shadcn/ui wrote. A service that no one component's folder holds goes in `src/services/`, not here, such as `SessionStore` (`session-store/sessionStore.ts`), which the page and the chat both use.
 
 ## One class for each unit of work
@@ -13,7 +13,7 @@ Prefer keeping JavaScript logic with each component. If something is used in onl
 As the user asked, the code for each of these is in one folder, behind one public class, so what's in the folder matters only to a change in how that one thing works (see "Abstraction" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). Everywhere else, use the class, and when it lacks something you need, give it a method for that rather than import what's behind it. Where a test, or a hidden copy of the app, has a mock of one in place of the real one, the app gets it from its provider, such as `SshClientProvider` beside `SshClient`, and nothing else names the mock or the real one (see "Mocks" in that skill).
 
 - What the app has a host do: `HostClients`, in `host-clients/`, gives the `HostClient` of a container, an SSH host or the local machine, which has a method for each thing, such as `previewPage`, `makeWorktree` and `startClaude`. Behind it are the connection to the host, reconnecting, the host server's protocol, the host server that the app runs on the local machine itself (`LocalHostServer`), and joining the others through Docker (`LocalContainer`) or SSH (`SshClient`).
-- The app's container on the local machine, which Docker runs: `LocalContainer`, in `local-container/`, which sets it up, updates it and connects to it. Behind it are the `docker` command, and downloading the container's image.
+- The app's container on the local machine, which Docker runs: `LocalContainer`, in `local-container/`, which sets it up, with a folder mounted in it if you give one, updates it and connects to it. Behind it are the `docker` command, and downloading the container's image.
 - Logging in to a container on a remote host or to an SSH host: `SshClient`, in `ssh-client/`. Behind it are the system's `ssh` and its options, the app's key, and the host keys the app trusts. The page has that key's public half from `AppKey`, in the same folder.
 - What the app has claude do: `ClaudeClient`, in `claude-client/`, has a method for each thing, such as `sendMessage`, `interrupt` and `setModel`, and tells its listener what claude does. Behind it are the messages in JSON that the two send each other. `OneOffClaude`, in `oneOffClaude.main.ts`, starts a claude for a single question.
 - Each claude that the app works with: `ClaudeCli`, in `claude-cli/`, which `ClaudeCliProvider` gives for each thing the app needs one for: the one that's installed, on a host or the local machine, or in an app started with `--mock-claude`, a mock that calls no model (see "The mock claude" in `src/components/claude-input/CLAUDE.md`).
@@ -23,7 +23,8 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - What you've added to Claude yourself, which Floqix copies to each of your projects: `Customizations`, in `customizations/`, has the one of each part that the app goes through: `ClaudeMcpServers`, for the MCP servers, `ClaudePlugins`, for the plugins, and `FloqixFolders`, for the copies in each project and what a session there gets of them (see `customizations/floqix-folders/CLAUDE.md`). The list of your skills is `Skills`'s, in `skills/`, and for the page, `ProjectCopies`, in `project-copies/`, says how each copy is, and resyncs it.
 - Looking for a new version of the app, and installing it: `AppUpdates`, in `app-updates/`.
 - Measuring how busy the app and the system are: `BusyMeasures`, in `busy-measures/`.
-- Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`, which the mocks of Docker, SSH, a remote host and the browser share. Behind it are the mock of a host server, and the claudes it runs. What happens on them, and when, a test says through `MockHostsFeeder`.
+- Hosts for an app started with `--mock-hosts`, which reaches no real one: `MockHosts`, in `mock-hosts/`, which the mocks of Docker, SSH, a remote host and the browser share. What happens on them, and when, a test says through `MockHostsFeeder`.
+- The host server of a mock host: `MockHostServer`, in `mock-host-server/`, which those hosts have, as do the mock of the one on the local machine and the unit tests'. Behind it are how it answers each request, and the claudes it runs.
 - The app's own flags, such as `--mock-hosts`: `AppFlags`, in `app-flags/`, which alone reads them from the command line. They tell each provider when to give a mock.
 - What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
 - Running the `claude` that's installed, for a chat, a question or one of its commands: `ClaudeCommand`, in `claude-command/`. Behind it are where it's installed, what it's run with, and which claudes still run.
@@ -33,7 +34,26 @@ As the user asked, the code for each of these is in one folder, behind one publi
 
 ## Services
 
-As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root): `PagePerformance`, in `src/services/page-performance/`, `FeaturesInDevelopment`, which features still being built are on, in `src/services/features-in-development/`, `HostStatuses`, how the connection to each host is, in `src/services/hostStatuses.ts`, `HostHealths`, how each host is, in `src/services/hostHealths.ts`, `HostVersions`, the version of each host's host server and the latest one, in `src/services/host-versions/hostVersions.ts`, and `SessionStore`, the sessions as the app has saved them, in `src/services/session-store/sessionStore.ts`; `AccountUsage`, how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share, in `src/services/account-usage/accountUsage.ts`; `HostSignIns`, signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share, in `src/services/hostSignIns.ts`; and the sidebar's `Sessions`, which the main page gets once the sessions are read, in `src/components/sidebar/services/sessions/`. Only `HostStatuses` and `SessionStore` haven't moved yet. Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
+As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). What the page keeps for the app's run is in one of them, never in a static field of a class. These are in `src/services/`:
+
+- `PagePerformance`, in `page-performance/`: what the page measures of its own speed.
+- `FeaturesInDevelopment`, in `features-in-development/`: which features still being built are on.
+- `HostStatuses`, in `hostStatuses.ts`: how the connection to each host is.
+- `HostHealths`, in `hostHealths.ts`: how each host is.
+- `HostVersions`, in `host-versions/`: the version of each host's host server, and the latest one.
+- `HostSignIns`, in `hostSignIns.ts`: signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share.
+- `AccountUsage`, in `account-usage/`: how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share.
+- `SessionStore`, in `session-store/`: the sessions as the app has saved them.
+- `KnownProjectCustomizations`, in `knownProjectCustomizations.ts`: what Claude would have in each project, as it was last read, which the project's page and a task's share.
+- `NewProjectOpener`, in `newProjectOpener.ts`: opening the New project dialog from outside the sidebar.
+
+And these are in the `services/` folder of the component they're for:
+
+- `Sessions`, in the sidebar's, `src/components/sidebar/services/sessions/`: the open sessions, which the main page gets once they're read.
+- `ClaudeModels`, in the text box's, `src/components/claude-input/components/text-box/services/claude-models/`: the models claude offers, and what each chat's claude works with.
+- `KnownCustomizations`, in `src/components/project-page/components/project-skills-tab/services/`: your skills, MCP servers and plugins, as they were last read, for a project's page to list as it opens.
+
+Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
 
 ## The app's event bus
 

@@ -11,7 +11,7 @@ import http from 'node:http';
 import { Duplex } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { JsonLines } from '../../jsonLines.main.ts';
-import type { PullLine } from '../PullLine.main.ts';
+import type { PullLine } from '../interfaces/PullLine.main.ts';
 
 export class DockerImage {
   private readonly name: string;

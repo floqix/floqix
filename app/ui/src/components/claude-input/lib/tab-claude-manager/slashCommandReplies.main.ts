@@ -65,6 +65,7 @@ export class SlashCommandReplies {
   // does, but 2.1.325 doesn't, so of that one's own commands, only RUN_AS_SKILLS count.
   private static isSkill(given: unknown) {
     if (typeof given !== 'object' || given === null) return false;
+    // An object from claude's JSON, each of whose fields is checked as it's used.
     const { name, builtin, menuDescription, source } = given as JsonObject;
     if (typeof name !== 'string' || name.endsWith(SlashCommandReplies.MCP_SUFFIX)) return false;
     return builtin !== true || typeof menuDescription === 'string' || source === SlashCommandReplies.WORKFLOW || SlashCommandReplies.RUN_AS_SKILLS.has(name);

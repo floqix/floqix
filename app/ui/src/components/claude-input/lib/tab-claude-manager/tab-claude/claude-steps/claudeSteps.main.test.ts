@@ -441,10 +441,8 @@ test("a call still running when you stop Claude, such as a subagent's, is stoppe
   const taken = steps.take();
 
   // Then
-  assert.deepEqual(
-    taken.map((step) => (step as ToolStep).status),
-    ['stopped', 'stopped'],
-  );
+  const statuses = taken.map((step) => ('status' in step ? step.status : undefined));
+  assert.deepEqual(statuses, ['stopped', 'stopped']);
 });
 
 test('without a stop, a call taken with no result is still running', () => {

@@ -103,6 +103,7 @@ expose('hosts', {
   signIns: invoke('hosts:sign-ins'),
   checkSignIn: invoke('hosts:check-sign-in'),
   installClaude: invoke('hosts:install-claude'),
+  stopSignIn: invoke('hosts:stop-sign-in'),
   signIn: invoke('hosts:sign-in'),
   giveSignInCode: invoke('hosts:give-sign-in-code'),
   onSignIn: subscribe('hosts:sign-in'),

@@ -137,24 +137,19 @@ test("doesn't have the other subscribers wait for a slow one", async () => {
 test('lets the event loop go on before each event', async () => {
   // Given
   const bus = new EventBus();
-  let iteration = 0;
-  const countIterations = () => {
-    iteration++;
-    counting = setImmediate(countIterations);
-  };
-  let counting = setImmediate(countIterations);
-  const iterations: number[] = [];
-  bus.subscribe(NumberedEvent, () => {
-    iterations.push(iteration);
+  const steps: string[] = [];
+  // What each event has the event loop do, once it goes on.
+  bus.subscribe(NumberedEvent, ({ number }) => {
+    steps.push(`handled ${number}`);
+    setImmediate(() => steps.push(`went on after ${number}`));
   });
 
   // When
   for (const number of [1, 2, 3]) bus.publish(new NumberedEvent(number));
-  await Wait.until(() => iterations.length === 3);
-  clearImmediate(counting);
+  await Wait.until(() => steps.includes('went on after 3'));
 
   // Then
-  assert.equal(new Set(iterations).size, 3);
+  assert.deepEqual(steps, ['handled 1', 'went on after 1', 'handled 2', 'went on after 2', 'handled 3', 'went on after 3']);
 });
 
 test('puts what a subscriber publishes after what was published before it, for every subscriber', async () => {

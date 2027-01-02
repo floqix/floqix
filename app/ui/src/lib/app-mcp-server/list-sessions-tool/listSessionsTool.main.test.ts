@@ -37,7 +37,7 @@ function onTwoMachines() {
 // came an hour ago, to S-31, an hour earlier each.
 function manySessions() {
   const saved = new MockSavedTabs();
-  for (let id = 10; id < 32; id += 1) saved.addSession({ id, title: `Bed ${id}`, projectId: 1, lastMessageAt: ago((id - 9) * HOUR) });
+  for (const older of Array(22).keys()) saved.addSession({ id: 10 + older, title: `Bed ${10 + older}`, projectId: 1, lastMessageAt: ago((1 + older) * HOUR) });
   return saved;
 }
 

@@ -19,7 +19,7 @@ When something else has to differ, follow the same pattern. When it may, and wha
 - Put it in its kind's folder, in the folder for what it's about. If there's none, add one, named for what differs rather than for a kind, at the top of `src/`, or of this folder when it isn't TypeScript, and add it to the table. Do so even when only one kind has anything there, or only one class uses it.
 - Keep what both use out of the two folders: beside them, as `scripts/lib/` and `packaging/pack.sh` are, or where it would go anyway, as `sshd_config` is. Nothing in one kind's folder uses what's in the other's.
 - Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `Host`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). What any host could do, such as updating Claude Code (`HOST_SERVER_UPDATE_CLAUDE`), then stays in the class it belongs to, `ClaudeCli`, rather than in a kind's folder. The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
-- A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
+- A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as what `Protocol.wrongHostKind` says does. Neither needs a folder.
 
 To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
 
@@ -33,13 +33,23 @@ As the user asked, Claude can install what a project needs in the container: wit
 - A managed `CLAUDE.md` in the image, `/etc/claude-code/CLAUDE.md`, which Claude Code loads in each session, tells Claude that it has `sudo`, and that what it installs is gone once the container is recreated.
 - That's because it's installed in the container itself, not in a volume. Only what's in the volumes, such as the home folder and `/workspace`, is still there after (see "Building and starting it").
 
+### A folder of the host's
+
+As the user asked, the container can have one folder of its host's mounted, for Claude to work on what's in it, always at `/home/claude/mount` (`MountedFolder`, in `src/host/container/`), which isn't a setting. Advanced in the app's Add a container takes the folder (see `app/ui/src/components/host-setup-steps/CLAUDE.md`), and the container has none unless it's given there.
+
+- Docker takes a mount only as it creates a container, so giving one that's there a folder, another or none, recreates it, which ends the sessions running in it.
+- As the user asked, nothing checks that the folder is there until the container is created. Docker then refuses a path that isn't there, on Linux. On Windows, Docker Desktop makes an empty folder there instead, so on the local machine the app looks for the folder first.
+- It's for every project in the container, as they share it.
+- On a Linux host, the files in it keep their owner's user ID, and `claude`'s is 1000, as the first user's on most systems is. Where the owner's is another, Claude can write there only as far as the files' permissions let others, or with `sudo`, as root. On Windows, Docker Desktop shows the container every file there as one that anyone may write.
+- Git refuses a repository that belongs to another user, so the image's git is told to trust those in `/home/claude/mount` (`safe.directory`), and the managed `CLAUDE.md` tells Claude that what it changes there changes on the host.
+
 ## The host server
 
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever the machine it's on sleeps or the network goes down, and as the user asked, a session at work goes on while the app is closed.
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's command gave setup (`pair`), before it trusts the SSH server's host key (see "Setting a host up").
-- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-clients/host-client/host-connection/`). Each says hello with `Protocol.VERSION` (see `HostServerConnection.open` in `src/lib/hostServerConnection.main.ts`). Of this folder, the app's code imports only types, which Node removes as it loads it, `Protocol`, for that version, `PairingCode`, which checks a host's proof of a pairing code, `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), `Git`, which it asks about the commits that Claude made there, `FloqixFolder`, which writes the `.floqix` folder of a project there (see "The .floqix folder"), `ProjectScope`, which finds the skills and MCP servers that a project there has of its own, `Folder`, which deletes a folder that can have links in it, `TextFiles`, which reads a file that Claude asks to write on the local machine, and `EventBus`, `BusEvent` and `BusEventStore`, for an event bus of the app's own (see "The app's event bus" in its `src/lib/CLAUDE.md`), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
+- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-clients/host-client/host-connection/`). Each says hello with `Protocol.VERSION` (see `HostServerConnection.open` in `src/lib/hostServerConnection.main.ts`). Of this folder, the app's code imports only types, which Node removes as it loads it, `Protocol`, for that version, `PairingCode`, which checks a host's proof of a pairing code, `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), `Git`, which it asks about the commits that Claude made there, `FloqixFolder`, which writes the `.floqix` folder of a project there (see "The .floqix folder"), `ProjectScope`, which finds the skills and MCP servers that a project there has of its own, `Folder`, which deletes a folder that can have links in it, `TextFiles`, which reads a file that Claude asks to write on the local machine, and `EventBus`, `BusEvent` and `BusEventStore`, for an event bus of the app's own (see "The app's event bus" in its `src/lib/CLAUDE.md`), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/test-host-server/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more. One at work when the app last quit isn't among them, as the app takes it up again as it opens, from its record (see `HostClaudeRecords` in the app's `src/components/claude-input/lib/`), reading its events from the first (see `HostProcessNames` in the app's `src/lib/host-clients/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - The app says which of what it writes is a message to Claude (`message`), and the server puts that on its event bus, to be dispatched to claude from there (see "How a message gets to Claude"). A server from before that ignores `message` and writes the message straight to claude, so `Protocol.VERSION` didn't change for it.
@@ -74,7 +84,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `run/`: `host-server run`, which runs a program with the user's own environment, as you can on an SSH host to run claude as the app does.
   - `install-service/`: `host-server install-service`, which gives an SSH host's systemd service the unit of the server's files, as the server updates itself.
 - `host/`: a host, which is set up for an app by the same steps, whichever kind it is (`host.ts`, the base class), with what can go wrong, said for the person who ran `setup` (`setupProblem.ts`), and what differs from one kind to the other:
-  - `container/`: the app's container (`appContainer.ts`), which it starts, or recreates from a newer image, and in which it authorizes an app's key, with the classes only it uses:
+  - `container/`: the app's container (`appContainer.ts`), which it starts, or recreates from a newer image or with another folder mounted, and in which it authorizes an app's key, with the classes only it uses:
+    - `mountedFolder.ts`: the folder of the host's that the container can have mounted, where it is there, and which path `setup` takes, as the app's page does too (see "A folder of the host's").
     - `setupContainer.ts`: the container that `setup` itself runs in, whose image the app's container is made from.
     - `docker/`: the calls of Docker's API it makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
       - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
@@ -121,9 +132,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `project-scope/`: the skills and MCP servers that a project has of its own, which Claude Code finds by itself (`projectScope.ts`, see "What claude loads from it").
 - `mcp-config/`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json` (`mcpConfig.ts`).
 - `text-files/`: what a file that Claude asks to write holds (`textFiles.ts`), as `readTextFile` answers.
-- `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`:
-  - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
-  - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
+- `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`.
+- `refusal/`: the error a request is rejected with, saying why (`refusal.ts`), which the request handlers, `processes.ts` and `worktrees.ts`, among others, throw.
 - `git/`: running git, and what it says of a repository (`git.ts`), with its errors (`gitError.ts`). Run git through it alone, never with a `spawn` of your own in a project's folder: Windows would run a `git.exe` that the project brought along in place of Git, so it starts git in the home folder, and has it go to the project itself (`-C`).
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
@@ -147,7 +157,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `sshPidFile.ts`: its PID file, which is there while it listens on its port.
   - `tcpPort.ts`: whether a port of the host is free for it.
   - `testHostKey.ts`: the host key that the tests of pairing give it.
-- `pairing-codes/`: the one-time pairing codes that apps' commands leave, and proving one, as `pair` asks (`pairingCodes.ts`), with what's a code, and its proof, which the app works out too (`pairing-code/pairingCode.ts`).
+- `pairing-code/`: a one-time pairing code, such as an app's command has: what's one, and the proof that a host knows it, which the app works out too, to check it (`pairingCode.ts`).
+- `pairing-codes/`: those that apps' commands leave on this host, and proving one, as `pair` asks (`pairingCodes.ts`).
 
 ## The event bus
 
@@ -291,6 +302,7 @@ What differs, and why it can't be shared (where each is in the code is in "Where
 - **What keeps it running.** Docker's restart policy, or a systemd service of the user's. Each kind is a class that extends `Host`, which has the steps that both take: `AppContainer` and `SshHost`.
 - **Whose user, files and environment Claude has.** The container's own, or yours, with what a login of yours sets (`LoginEnvironment`). `floqix`, the user the app logs in as on both, is a second name for the `claude` user in the image, and on an SSH host for you, which takes `sudo` to add.
 - **Which ports it can listen on.** Docker publishes any. On an SSH host the SSH server runs as you, so it takes none below 1024.
+- **Which of the host's folders Claude can reach.** A container has only what's mounted in it, so Add a container takes a folder to mount (see "A folder of the host's"). On an SSH host, Claude works in the host's own folders, so there's nothing to mount, and Add a host doesn't ask.
 - **Claude Code's updates.** The host server updates it in the container. On an SSH host it's the user's own, so it leaves it alone.
 
 When you design or change anything here:
@@ -300,7 +312,7 @@ When you design or change anything here:
 
 ## Setting a host up
 
-This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/host-kind/`):
+This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/host-kind/container-kind/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -311,7 +323,8 @@ echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
 It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, Docker runs through `sudo` in it, and it installs Docker first if it isn't installed. It needs nothing of the host but Docker: no administrator rights on a Windows host, and nothing on the host's own system changes but its containers. On the local machine there's nothing to run: the app creates the container itself, as the `docker run` in "Building and starting it" does (see `LocalContainer` in the app's `src/lib/local-container/`).
 
 - `setup` runs in a container of its own, from the latest image, which `--pull always` downloads each time, as root, with Docker's socket, which it runs Docker through as the `docker` command would.
-- It starts the `floqix` container as the `docker run` in "Building and starting it" does, with its SSH server published on port 2222, or on the port the app was given, which the command sets with `-e FLOQIX_PORT`. A `floqix` container that's there already stays as it is, if it's from this image with the port published; otherwise it's recreated, keeping its volumes and what it was given with `-e`, such as a token for Claude. The new container starts before the old one goes, so when it can't, as when the port is already in use, the old one starts again as it was, and setup says what to do.
+- It starts the `floqix` container as the `docker run` in "Building and starting it" does, with its SSH server published on port 2222, or on the port the app was given, which the command sets with `-e FLOQIX_PORT`. A `floqix` container that's there already stays as it is, if it's from this image with the port published; otherwise it's recreated, keeping its volumes, the folder it has mounted, and what it was given with `-e`, such as a token for Claude. The new container is created before the old one stops, and starts before that goes, so when it can't be created, as when there's no folder to mount, the old one never stops, and when it can't start, as when the port is already in use, the old one starts again as it was. Setup then says what to do.
+- `setup "<key>" --mount "<folder>"` has the container mount that folder of the host's (see "A folder of the host's"), and recreates one that has another or none. With nothing after `--mount`, it has none, and without `--mount`, it keeps the one it has, as the commands of apps from before it do. It's an argument, where the port and the container's name are environment variables, so that an image from before it refuses the command, rather than set the container up without the folder.
 - It authorizes the app's key, with `host-server authorize` in the container, which keeps the keys authorized before, one for each machine whose app adds the host, and says the container is ready, and which port the app connects to the Floqix server on. As the user asked, it doesn't call that an SSH port, which reads as port 22. The app then connects by itself, at the address and port it was given, which setup doesn't guess: behind NAT or a firewall, only the user knows what reaches the host.
 - The pairing code comes in on setup's stdin, which `docker run -i` hands it, rather than as an argument, which anyone on a Linux host could read as the command runs. Setup hands it to `host-server authorize` in an environment variable (`FLOQIX_PAIRING`), which no one else on the host can read either, and authorize keeps it for the app's key, beside the SSH server's keys, before it authorizes the key. The first time the app logs in, trusting the host key the server shows, it asks the host server to prove the code (`pair`), for a nonce of the app's own: an HMAC of the nonce and the server's host key, keyed with the code (`src/pairing-codes/`). The app checks the proof against the host key ssh showed it, and only then trusts that key, and it alone there. Something answering in the server's place has neither the code nor the server's host key, so it can't make the proof. The server spends the code as it proves it, and the code expires 15 minutes after it kept it, so a code read later, as from a shell's history, is of no use.
 - The commands of apps from before pairing pipe setup no code, and run it with `-e "FLOQIX_NAME=$(hostname)"`, the host's hostname, which a container can't see. For them, setup prints the line they take back, as it did: `claude@<hostname>:2222,<public IP address>:2222` and the SSH server's host key, the address from `https://checkip.amazonaws.com`.
@@ -328,7 +341,7 @@ The SSH server (`sshd_config`, `src/ssh-server/`):
 
 ## On an SSH host
 
-New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/host-kind/`):
+New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/host-kind/ssh-host-kind/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -395,7 +408,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `packaging/ssh-host/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
-- The app finds the words of `src/protocol/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/`), so change the two together.
+- The app finds the words of `Protocol.wrongHostKind`, in `src/protocol/protocol.ts`, in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/connect-failures/`), so change the two together.
 - An SSH server that hasn't authorized the app's key refuses it before any of this, so the app then says only that.
 
 ## Working on the server
@@ -463,7 +476,7 @@ Each time:
 - A newer run on `main` cancels one still in progress, so the newest one's image is the one left as `latest`.
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a container sets up a new host with `latest`, the newest (see "Setting a host up"), so its command needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, so the app goes on waiting there, saying that the host hasn't authorized its key yet.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a container sets up a new host with `latest`, the newest (see "Setting a host up"), so its command needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, so the app goes on waiting there, saying that the host hasn't authorized its key yet. And a folder to mount needs one published after v1.11.0, as `setup` in those before it refuses the command that has one.
 
 The images of v1.5.0, the versions before it and the first few after it have Claude Code in them, and newer ones don't. The app of v1.5.0 can't install it, so in a container from a newer image, a chat there says that it couldn't find the claude command, until the user updates the app or installs Claude Code there themselves (see "Building and starting it").
 
@@ -513,6 +526,7 @@ On an SSH host, Claude runs as the user, so if they've signed in to Claude Code 
 - Anything that runs as `claude` in the container can reach the host server's socket, the commands claude runs included, and so could write to or end any session's claude. That's no more than it could do already, as `claude` owns every file there, including each session's history.
 - The same goes for the SSH server's keys, in the `floqix-server` volume: what runs as `claude` could authorize another key. An app's key already runs claude with any arguments, so it gives no more than that.
 - With `sudo`, anything that runs as `claude` can be root in the container. It's root there alone: the container isn't privileged and has no Docker socket, so on the host it can do no more than root in any container Docker creates, which is what a container's main program runs as by default.
+- A folder of the host's that the container has mounted is the exception (see "A folder of the host's"): what runs as `claude` can read, change and delete everything in it, on a Linux host as root, and so can every session in the container, whichever project it's in.
 - In the container, the SSH server is Debian's OpenSSH as of the image's build, and a package install doesn't update itself: a host gets its fixes when its container is recreated from a newer image, which running the app's command again does, and the host server's update of itself doesn't. On an SSH host it's the host's own OpenSSH, which the host's updates cover, once the service has restarted.
 - On an SSH host, all of this is as you: an app's key, though it can only connect to the host server, has it run claude as you, with any arguments. So the key is worth as much as your own login there, less `sudo`'s password.
 - On a host that the internet can reach, anyone can try to log in on port 2222, and only the authorized app keys can. Its log has a line for each attempt, so `setup` keeps the container's log to 30 MB.
@@ -540,6 +554,8 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - setup run again keeps the container, and authorizes a second app's key beside the first;
 - setup piped a pairing code, as the app's command pipes it, authorizes a third app's key and prints no line, and that app, logging in for the first time, gets the proof of the code for the key ssh showed it, once;
 - setup recreates a container from before, keeping its volumes and what it was given with `-e`, and when the port is already in use, says so and leaves the one before as it was;
+- setup given a folder to mount that isn't there says so, and leaves the container running as it was;
+- setup mounts a folder that is there, in which git works in another user's repository, keeps the container and the folder when it's run again without one, and unmounts it when it's told to;
 - `docker stop` takes a moment, as the server ends each claude itself;
 - the host server updates itself in place when the app asks, here to a version packed from your copy, keeping the container, and what was installed in it with `sudo`;
 - once the container is recreated with the same volumes, Claude Code, Claude's sign-in file, git's settings in the home folder and the server's records are still there;

@@ -5,14 +5,16 @@
 // address, and keep how the app reaches it (reach): localhost, for the app's container on the
 // local machine, or a line with the user to log in as, the host's address and port, and its
 // host key (see HostLine), which the app wrote as it paired with the host, or an older
-// version's command printed. A container added before the app kept it has none. An SSH host
-// has linux too: the user Claude runs as, and the port of the app's SSH server there, or for
-// one added before the app had one there, of the host's own. One added before the app could
-// set one up has linux alone, until it's added again.
+// version's command printed. A container added before the app kept it has none. A container
+// with a folder of its host's mounted has the folder's path there (mount). An SSH host has
+// linux too: the user Claude runs as, and the port of the app's SSH server there, or for one
+// added before the app had one there, of the host's own. One added before the app could set one
+// up has linux alone, until it's added again.
 export interface Host {
   id: number;
   name: string;
   address: string;
   reach?: string;
+  mount?: string;
   linux?: { user: string; port: number };
 }

@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
-import { Icons } from '../icons/icons.ts';
+import { Icons } from '../icons.ts';
 import { Pages } from '../pages/pages.ts';
-import { Repository } from '../repository/repository.ts';
+import { Repository } from '../repository.ts';
 import { PageRenderer } from './pageRenderer.ts';
 
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
@@ -19,9 +19,9 @@ function html(t: TestContext, body: string) {
   const folder = new TempFolder(t)
     .write('pages/index.md', '# Docs\n\nAll.\n\n## Pages\n\n- [Tasks](tasks.md)\n')
     .write('pages/tasks.md', `# Tasks\n\nWork.\n\n${body}\n`)
-    .write('images/tasks.webp', WIDE)
-    .write('images/window.webp', WIDE)
-    .write('images/window-narrow.webp', NARROW);
+    .writeBytes('images/tasks.webp', WIDE)
+    .writeBytes('images/window.webp', WIDE)
+    .writeBytes('images/window-narrow.webp', NARROW);
   for (const name of ['check', 'dots-vertical', 'info', 'warning', 'task-statuses/done']) folder.write(`icons/${name}.svg`, ICON);
   const pages = new Pages(join(folder.path, 'pages'));
   const icons = new Icons(join(folder.path, 'icons'), folder.path);

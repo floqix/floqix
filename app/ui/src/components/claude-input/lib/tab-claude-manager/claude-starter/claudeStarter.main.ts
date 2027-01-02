@@ -12,12 +12,12 @@ import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
-import { PickedEffort } from '../../pickedEffort.main.ts';
-import type { ClaudeWorkplace } from '../ClaudeWorkplace.main.ts';
-import type { SessionAdditions } from '../SessionAdditions.main.ts';
+import { PickedEffort } from '../pickedEffort.main.ts';
+import type { ClaudeWorkplace } from '../interfaces/ClaudeWorkplace.main.ts';
+import type { SessionAdditions } from '../interfaces/SessionAdditions.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
-import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
+import type { SessionSkillsFolder } from '../session-skills/session-skills-folder/sessionSkillsFolder.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
 import { SettingsFlag } from './settingsFlag.main.ts';
 
@@ -54,26 +54,25 @@ export class ClaudeStarter {
   }
 
   // Starts a claude only to say which models it offers and what Claude Code's settings give
-  // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
-  // host when the session is on one, or else on the local machine; with the model picked for
-  // the chat (model), when it's to say what it works with then. It calls no model, as it's sent
-  // no message.
-  static startForModels(cwd?: string, host?: HostClient, model?: string) {
+  // (see ModelSettings.options), where a chat's claude would work (workplace); with the model
+  // picked for the chat (model), when it's to say what it works with then. It calls no model, as
+  // it's sent no message.
+  static startForModels({ cwd, host }: ClaudeWorkplace, model?: string) {
     return ClaudeCliProvider.forModels([...ClaudeStarter.MODELS_ARGS, ...ModelPicks.args({ model })], cwd, host);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
   // itself: on the local machine, the chat's skills folder, which it loads the skills
-  // installed in the chat's session from (see SessionSkills in sessionSkills.main.ts), and the
-  // app's own plugin, so every session has the skills that come with the app (see AppPlugin in
+  // installed in the chat's session from (see SessionSkillsFolder), and the app's own plugin,
+  // so every session has the skills that come with the app (see AppPlugin in
   // src/lib/appPlugin.main.ts). On a host, none: claude there finds the project's own skills
   // and those on the host itself, and gets the app's own plugin from the files startCli sends,
   // but can't reach the local machine's skills. Everywhere, what's on in the session's project
   // comes from the copies there (see startCli), and what's off is taken away by the settings
   // it starts with (see SessionSettings).
-  private static skillArgs(skillsFolder: string, host?: HostClient) {
+  private static skillArgs(skillsFolder: SessionSkillsFolder, host?: HostClient) {
     if (host) return [];
-    return ['--add-dir', SessionSkills.prepare(skillsFolder), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
+    return ['--add-dir', skillsFolder.prepare(), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
   }
 
   // The arguments claude starts with: those that have it talk to the app (see

@@ -8,9 +8,9 @@ import type { Host } from '../../bridge.ts';
 import { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
-import { TestHostServer } from '../../testHostServer.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { TestHostServer } from '../../test-host-server/testHostServer.main.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
 
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
@@ -38,7 +38,7 @@ async function installWith(t: TestContext, installer: MockClaudeInstaller) {
 
 // The same on host, whose host server is from before it could install Claude Code.
 function installOnOutdated(t: TestContext, host: Host) {
-  return installOn(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true }), host.linux ? 'ssh-host' : 'container'));
+  return installOn(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockClaudeAccount(), old: true }), host.linux ? 'ssh-host' : 'container'));
 }
 
 test('has no problem to tell once the installer has installed Claude Code', async (t) => {

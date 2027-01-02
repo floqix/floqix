@@ -12,6 +12,7 @@ import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.
 import { TestClaudeProcess } from '../claude-client/testClaudeProcess.main.ts';
 import { MockSavedTabs } from '../../services/session-store/mockSavedTabs.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
+import type { AppMcpServerOptions } from './interfaces/AppMcpServerOptions.main.ts';
 
 // How long claude has to connect to the server and say so, as it reads its settings
 // first.
@@ -45,7 +46,7 @@ function onTask() {
 
 // The answer to message, sent under the name server, from the server of session, or of one
 // that works on no task, with the artifacts it handed on.
-function send(message: JsonRpcMessage, session: ConstructorParameters<typeof AppMcpServer>[1] = onNoTask(), server = AppMcpServer.NAME) {
+function send(message: JsonRpcMessage, session: AppMcpServerOptions = onNoTask(), server = AppMcpServer.NAME) {
   const reported: Artifact[] = [];
   // The server's own answer, which the test only reads.
   const reply = new AppMcpServer((artifact) => reported.push(artifact), session).answer(message, server) as Reply;

@@ -2,7 +2,7 @@
 // to allow or deny something (PermissionAnsweredEvent), or its questions
 // (QuestionsAnsweredEvent). MessageSender publishes it on the app's event bus, the session's
 // reader reads it once the session is active, and MessageDispatcher gives claude the answer.
-import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { SessionInputEvent } from './sessionInputEvent.main.ts';
 
 export abstract class AnswerGivenEvent extends SessionInputEvent {

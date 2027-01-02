@@ -8,8 +8,8 @@ import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.t
 import type { Plugin } from '../../../bridge.ts';
 import type { HostClient } from '../../../host-clients/host-client/hostClient.main.ts';
 import { TestHostClient } from '../../../host-clients/host-client/testHostClient.main.ts';
-import { MockAccount } from '../../../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../../mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../../../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../../mock-host-server/mockHostServer.main.ts';
 import { ProjectSwitches } from '../../../projectSwitches.ts';
 import { SkillFolders } from '../../../skill-folders/skillFolders.main.ts';
 import { MockClaudeMcpServers } from '../../claude-mcp-servers/mockClaudeMcpServers.main.ts';
@@ -17,7 +17,7 @@ import { MockClaudePlugins } from '../../claude-plugins/mockClaudePlugins.main.t
 import { AddedCustomizations } from '../addedCustomizations.main.ts';
 import { SkillCustomization } from '../customization/skillCustomization.main.ts';
 import { ListedPlugins } from '../listedPlugins.main.ts';
-import { ProjectFloqixFolder } from '../projectFloqixFolder.main.ts';
+import { ProjectFloqixFolder } from '../project-floqix-folder/projectFloqixFolder.main.ts';
 import { SessionCopies } from './sessionCopies.main.ts';
 
 // How long claude waits for its copies at most, and a project's folder on a host.
@@ -72,7 +72,7 @@ function unlistablePlugins(t: TestContext) {
 
 // The app's client of a host, whose host server is a mock, once it's connected.
 async function connected(t: TestContext) {
-  const client = new TestHostClient(async () => new MockHostServer({ account: new MockAccount() }));
+  const client = new TestHostClient(async () => new MockHostServer({ account: new MockClaudeAccount() }));
   t.after(() => client.close());
   await client.connected();
   return client;

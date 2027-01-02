@@ -19,10 +19,10 @@ import { ProjectNotes } from './components/ProjectNotes';
 import { SearchField } from './components/SearchField';
 import { SwitchRow } from './components/SwitchRow';
 import { SwitchSection } from './components/SwitchSection';
-import { LastAnswers } from './lib/lastAnswers';
 import { ProjectSkillsWords } from './lib/projectSkillsWords';
 import type { SwitchableCustomization } from './lib/SwitchableCustomization';
 import { SwitchableCustomizations } from './lib/switchableCustomizations';
+import { KnownCustomizations } from './services/knownCustomizations';
 
 // The Skills tab of a project's page (project, on host unless that's the local machine), as the user
 // picked in a design review: a switch for each of your skills, MCP servers and plugins, which gives
@@ -33,11 +33,11 @@ import { SwitchableCustomizations } from './lib/switchableCustomizations';
 //
 // The skills are read as the page opens and as you come back to the window, and claude is asked for
 // the plugins then too, and for the MCP servers as the page opens, which takes a few seconds. Until
-// they're known, those known last are listed (LastAnswers), or that claude is being asked. With no
-// skills yet, the tab says where to add some (NoSkills, onOpenSkills). Under it all are what Claude
-// has there besides these, and that the host is offline (ProjectNotes). On a host whose host server
-// has to be updated before Claude there has any of them, the line over the switches says that instead
-// of what turning one on does.
+// they're known, those known last are listed (KnownCustomizations), or that claude is being asked.
+// With no skills yet, the tab says where to add some (NoSkills, onOpenSkills). Under it all are what
+// Claude has there besides these, and that the host is offline (ProjectNotes). On a host whose host
+// server has to be updated before Claude there has any of them, the line over the switches says that
+// instead of what turning one on does.
 //
 // Its look: 20px between its parts, the line at its top in 13px grey.
 interface ProjectSkillsTabProps {
@@ -54,9 +54,9 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
   const statuses = HostStatuses.useHostStatuses();
   const versions = HostVersions.useHostVersions();
   const customizations = CustomizationStore.useCustomizationStore(project).state();
-  const skills = LastAnswers.useSkills(lists.skills());
-  const servers = LastAnswers.useMcpServers(mcp.servers());
-  const installed = LastAnswers.usePlugins(plugins.yours());
+  const skills = KnownCustomizations.useSkills(lists.skills());
+  const servers = KnownCustomizations.useMcpServers(mcp.servers());
+  const installed = KnownCustomizations.usePlugins(plugins.yours());
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   // What the last resync came to, in words, for screen readers.

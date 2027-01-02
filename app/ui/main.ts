@@ -44,7 +44,7 @@ import './src/lib/host-clients/hostClients.main.ts';
 import './src/lib/host-healths/hostHealths.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/latest-host-version/latestHostVersion.main.ts';
-import './src/components/sidebar/lib/forks/forks.main.ts';
+import './src/components/sidebar/lib/forks.main.ts';
 import './src/components/sidebar/services/sessions/notifications/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';
 import './src/lib/early-development/earlyDevelopment.main.ts';

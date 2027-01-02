@@ -104,3 +104,14 @@ test('an install seen to finish stays done while claude is asked whether it is s
   // Then
   assert.equal(installed, true);
 });
+
+test('every step waits again once the app is no longer connected to the host, even after an install there', () => {
+  // Given
+  const ran = true;
+
+  // When
+  const states = InstallSteps.of(ran).map((step) => step.state.text);
+
+  // Then
+  assert.deepEqual(states, ['pending', 'pending', 'pending', 'pending']);
+});

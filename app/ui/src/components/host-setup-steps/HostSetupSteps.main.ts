@@ -8,6 +8,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { LocalContainerProvider } from '../../lib/local-container/localContainerProvider.main.ts';
 import { SetupProblems } from '../../lib/setupProblems.main.ts';
 import { SshClientProvider } from '../../lib/ssh-client/sshClientProvider.main.ts';
+import { LocalSetupRequests } from './lib/localSetupRequests.main.ts';
 import { PairingRequests } from './lib/pairingRequests.main.ts';
 import { RemoteHostProvider } from './lib/remote-host/remoteHostProvider.main.ts';
 import { SetupRuns } from './lib/setupRuns.main.ts';
@@ -23,11 +24,13 @@ Bridge.handle('hosts:app-key', async (): Promise<AppKeyResult> => {
   }
 });
 
-// Gets the container running on the local machine.
-Bridge.handle('hosts:start-local-setup', (event, name) => {
-  if (typeof name !== 'string') return;
+// Gets the container running on the local machine, as the page asks, unless what it sent asks
+// for nothing that can be.
+Bridge.handle('hosts:start-local-setup', (event, name, sent) => {
+  const request = LocalSetupRequests.read(sent);
+  if (typeof name !== 'string' || !request) return;
   const tell = (state: LocalSetupState) => Bridge.send(event.sender, 'hosts:local-setup', name, state);
-  SetupRuns.start(name, event.sender, tell, (run) => LocalContainerProvider.get().setUp(run));
+  SetupRuns.start(name, event.sender, tell, (run) => LocalContainerProvider.get().setUp(run, request));
 });
 
 // Updates the container on the local machine, telling where that has got to as setting it up

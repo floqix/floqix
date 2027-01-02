@@ -1,6 +1,6 @@
-import { Answer } from '../web-server/answer.ts';
-import type { SiteRequest } from '../web-server/siteRequest.ts';
-import { DownloadMirror } from './downloadMirror.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
+import type { SiteRequest } from '../siteRequest.ts';
+import { DownloadMirror } from './download-mirror/downloadMirror.ts';
 
 // downloads.claude.ai, which Anthropic's installer downloads Claude Code from: the real files,
 // but that each release channel's version is the one the tests were last changed for (VERSION),
@@ -18,6 +18,6 @@ export class ClaudeCodeSite extends DownloadMirror {
 
   override async answer(request: SiteRequest) {
     const real = process.env.NEWEST_CLAUDE_CODE === 'true' || !ClaudeCodeSite.CHANNEL.test(request.url.pathname);
-    return real ? super.answer(request) : Answer.text(200, { 'content-type': 'text/plain' }, ClaudeCodeSite.VERSION);
+    return real ? super.answer(request) : SiteAnswer.text(200, { 'content-type': 'text/plain' }, ClaudeCodeSite.VERSION);
   }
 }

@@ -65,6 +65,7 @@ export class SessionStatePublisher {
   private static messageIn(line: string) {
     if (!line.includes('session_state_changed') && !line.includes('background_tasks_changed')) return undefined;
     try {
+      // What reads the message checks each field before it uses it.
       return JSON.parse(line) as StateMessage;
     } catch {
       return undefined;

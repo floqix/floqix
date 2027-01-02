@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ChatRollback, Host, RollbackPreview } from '@/lib/bridge';
 import { BridgeRequest } from '../bridgeRequest';
-import type { AskedRollback } from './interfaces/AskedRollback';
+import type { AskedRollback } from './AskedRollback';
 import { LatestAsk } from './latestAsk';
 
 // The confirmation of a chat's rollback (see RollbackDialog, which shows it), from when you
@@ -16,16 +16,16 @@ export class RollbackConfirmation {
   // you closed goes nowhere.
   private readonly asks: LatestAsk;
 
-  private constructor(asked: RollbackConfirmation['asked'], setAsked: RollbackConfirmation['setAsked'], asks: LatestAsk) {
-    this.asked = asked;
+  private constructor(setAsked: RollbackConfirmation['setAsked'], asks: LatestAsk, asked?: AskedRollback) {
     this.setAsked = setAsked;
     this.asks = asks;
+    this.asked = asked;
   }
 
   // The confirmation of the chat that calls it, as it is in this render.
   static useRollbackConfirmation() {
     const [asked, setAsked] = useState<AskedRollback>();
-    return new RollbackConfirmation(asked, setAsked, LatestAsk.useLatestAsk());
+    return new RollbackConfirmation(setAsked, LatestAsk.useLatestAsk(), asked);
   }
 
   isOpen() {

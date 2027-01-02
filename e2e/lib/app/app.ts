@@ -1,10 +1,11 @@
 import { AppCoverage } from './appCoverage.ts';
 import type { AppFolders } from '../app-folders/appFolders.ts';
 import { AppProcess } from './app-process/appProcess.ts';
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
-import type { Box, Crop } from '../interfaces/Crop.ts';
+import type { Crop } from '../interfaces/Crop.ts';
+import type { PageBox } from '../interfaces/PageBox.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { PictureFrame } from './interfaces/PictureFrame.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
@@ -15,7 +16,6 @@ import type { Target } from './interfaces/Target.ts';
 import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
-import { ComponentCrops } from '../screenshots/componentCrops.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from '../wait.ts';
 
@@ -26,7 +26,7 @@ import { Wait, type Check } from '../wait.ts';
 // its waits times out after a minute, saying what it waited for, and leaves what the page
 // showed then in results/.
 export class App {
-  // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
+  // When the app's clock says it is as it starts, in every run, in UTC (see AppClock).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
   // The narrowest the app's window gets (minWidth in app/ui/main.ts).
@@ -105,8 +105,7 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
-    // Measured only where they're cut (see ComponentCrops).
-    const measure = ComponentCrops.cutHere();
+    const measure = Screenshots.cutsCrops();
     const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, ...(measure ? { box: await this.boxAround(of) } : {}) })));
     const { width, height } = this.size;
     if (width === App.NARROWEST) return { png, problems, crops };
@@ -147,7 +146,7 @@ export class App {
   // The smallest box that holds all that targets point at, as the page shows it now.
   // Fails when one of them doesn't show, as a crop of it would show something else, or a ring
   // be around nothing.
-  private async boxAround(targets: Target[]): Promise<Box> {
+  private async boxAround(targets: Target[]): Promise<PageBox> {
     const found = await Promise.all(
       targets.map(async (target) => {
         const element = await this.elements.locate(target);
@@ -163,9 +162,15 @@ export class App {
   }
 
   // Waits until target shows on the page, for up to limit ms, or as long as any wait, and says
-  // where it is.
-  async find(target: Target, { limit }: { limit?: number } = {}) {
-    return this.waitFor(`${PageElements.describe(target)} to show`, 100, () => this.elements.locate(target), limit);
+  // where it is. Each time retry shows in the meantime, it clicks that, such as the button that
+  // tries again what the app gave up on, as it may on a busy machine.
+  async find(target: Target, { limit, retry }: { limit?: number; retry?: Target } = {}) {
+    const look = async () => {
+      const found = await this.elements.locate(target);
+      if (!found && retry && (await this.elements.locate(retry))) await this.click(retry);
+      return found;
+    };
+    return this.waitFor(`${PageElements.describe(target)} to show`, 100, look, limit);
   }
 
   // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
@@ -322,6 +327,19 @@ export class App {
       const wait = window.setTimeout;
       window.setTimeout = (done, ms, ...args) => wait(done, ms >= ${App.LONG_WAIT_MS} ? ms / ${App.SHORTENED} : ms, ...args);
     })()`);
+  }
+
+  // Has the page's clock stand still from now on, so that what counts up each second, such as how
+  // long Claude has worked, says the same for as long as the test takes, on a slow machine too. Only
+  // advanceClock moves it on then. The page's timers run as before, and so does the main process's
+  // clock, by which the mock claude prints a turn.
+  async pauseClock() {
+    await this.page.evaluate('(() => { const now = Date.now(); Date.now = () => now; })()');
+  }
+
+  // Moves the page's clock on by ms, as if that long had passed.
+  async advanceClock(ms: number) {
+    await this.page.evaluate(`(() => { const now = Date.now; Date.now = () => now() + ${ms}; })()`);
   }
 
   // Has the page's animations run a hundred times slower from now on, for what a user can do

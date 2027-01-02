@@ -2,9 +2,9 @@
 // asked of it as the test says, and keeps what it was asked, in order.
 import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
-import type { PullLine } from './PullLine.main.ts';
-import { MockAccount } from '../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../mock-hosts/mock-host-server/mockHostServer.main.ts';
+import type { PullLine } from './interfaces/PullLine.main.ts';
+import { MockClaudeAccount } from '../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
 import { LocalContainer } from './localContainer.main.ts';
 
 export class ScriptedLocalContainer extends LocalContainer {
@@ -15,6 +15,10 @@ export class ScriptedLocalContainer extends LocalContainer {
   // for every one after it.
   looks: (() => ContainerState)[] = [() => ContainerStates.RUNNING];
   connects: (() => void)[] = [() => {}];
+  // The folder that the container has mounted when it's looked for, if any, and whether there's
+  // a folder where the app looks for one to mount.
+  mount?: string;
+  folderIsThere = true;
   // What it says of the download, and then when it ends, once it's let to, and what it fails
   // with then, if anything.
   lines: PullLine[] = [];
@@ -35,7 +39,12 @@ export class ScriptedLocalContainer extends LocalContainer {
     this.asked.push('find');
     const look = ScriptedLocalContainer.next(this.looks);
     if (!look) throw new Error('Nothing to answer.');
-    return look();
+    return { state: look(), mount: this.mount };
+  }
+
+  protected async hasFolder(path: string) {
+    this.asked.push(`look for ${path}`);
+    return this.folderIsThere;
   }
 
   protected async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
@@ -46,13 +55,9 @@ export class ScriptedLocalContainer extends LocalContainer {
     if (this.downloadError) throw this.downloadError;
   }
 
-  protected async create(_signal: AbortSignal) {
-    this.asked.push('create');
+  protected async create(_signal: AbortSignal, mount?: string) {
+    this.asked.push(mount === undefined ? 'create' : `create with ${mount}`);
     if (this.createError) throw this.createError;
-  }
-
-  protected async remove(_signal: AbortSignal) {
-    this.asked.push('remove');
   }
 
   protected async start(_signal: AbortSignal) {
@@ -63,7 +68,7 @@ export class ScriptedLocalContainer extends LocalContainer {
   async connect() {
     this.asked.push('connect');
     ScriptedLocalContainer.next(this.connects)?.();
-    return new MockHostServer({ account: new MockAccount(), port: 0 });
+    return new MockHostServer({ account: new MockClaudeAccount(), port: 0 });
   }
 
   // The next of answers, or the last again once it's the only one left.

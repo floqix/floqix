@@ -112,7 +112,7 @@ What people read there: the README, the guide, the issue form, pull requests and
 
 ## Release notes
 
-A version's notes are on its GitHub release and on the website, and both start with its summary (see "Versions" in the repository's `CLAUDE.md` and "Release notes" in `site/CLAUDE.md`).
+A version's notes are on its GitHub release and on the website, and both start with its summary (see "Write the summary" in the `release` skill and "Release notes" in `site/CLAUDE.md`).
 
 - **The summary** goes in `site/releases/summaries.json`: one or two sentences that start "Floqix v1.9.0" and say what someone using the app gets, in the words they'd search with. Lead with what's most useful, name each feature as the app names it, and say only what the version's pull requests did.
 - **Say what changes for the reader,** not what changed in the code: "lets a project limit how many Claude Code sessions run at once", not "adds a concurrency limiter".

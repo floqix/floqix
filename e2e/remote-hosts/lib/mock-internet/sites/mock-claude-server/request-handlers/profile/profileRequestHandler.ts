@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import { ClaudeAccount } from '../../claudeAccount.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 
@@ -10,7 +10,7 @@ export class ProfileRequestHandler extends ClaudeRequestHandler {
   }
 
   async handle() {
-    return Answer.json({
+    return SiteAnswer.json({
       account: { uuid: ClaudeAccount.ID, full_name: 'Test', display_name: 'Test', email: ClaudeAccount.EMAIL, has_claude_max: true, has_claude_pro: false },
       organization: {
         ...ClaudeAccount.ORGANIZATION,

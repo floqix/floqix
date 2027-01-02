@@ -9,7 +9,7 @@ import { MockClaudeMcpServers } from '../../claude-mcp-servers/mockClaudeMcpServ
 import { MockClaudePlugins } from '../../claude-plugins/mockClaudePlugins.main.ts';
 import { AddedCustomizations } from '../addedCustomizations.main.ts';
 import { ListedPlugins } from '../listedPlugins.main.ts';
-import { ProjectFloqixFolder } from '../projectFloqixFolder.main.ts';
+import { ProjectFloqixFolder } from '../project-floqix-folder/projectFloqixFolder.main.ts';
 import { HostSessionCustomizations } from './hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './localSessionCustomizations.main.ts';
 import { SessionCopies } from './sessionCopies.main.ts';

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
-import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
+import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claude-models/claudeModels';
+import { KnownCustomizations } from '@/components/project-page/components/project-skills-tab/services/knownCustomizations';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostHealths } from '@/services/hostHealths';
 import { HostStatuses } from '@/services/hostStatuses';
@@ -10,6 +11,7 @@ import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostSignIns } from '@/services/hostSignIns';
+import { KnownProjectCustomizations } from '@/services/knownProjectCustomizations';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
@@ -23,7 +25,9 @@ import './styles/app.css';
 // the Performance page, is made before anything else, so it watches from the moment the
 // page loads. The sessions (Sessions) are made later, once they're
 // read, for the main page alone. The models claude offers (ClaudeModels) are asked for
-// only once a chat's text box shows. Which features in development are on
+// only once a chat's text box shows, and what Claude would have in each project
+// (KnownProjectCustomizations) and what you've added to it yourself (KnownCustomizations)
+// are kept from when a page first reads them. Which features in development are on
 // (FeaturesInDevelopment) is known from the start, so a feature that's on shows as the
 // page first draws.
 const pagePerformance = new PagePerformance();
@@ -33,6 +37,8 @@ const hostVersions = new HostVersions();
 const hostSignIns = new HostSignIns();
 const accountUsage = new AccountUsage();
 const claudeModels = new ClaudeModels();
+const knownCustomizations = new KnownCustomizations();
+const knownProjectCustomizations = new KnownProjectCustomizations();
 const sessionStore = new SessionStore();
 const newProjectOpener = new NewProjectOpener();
 const featuresInDevelopment = new FeaturesInDevelopment();
@@ -54,13 +60,17 @@ function draw(page: ReactNode) {
             <HostSignIns.Context value={hostSignIns}>
               <AccountUsage.Context value={accountUsage}>
                 <ClaudeModels.Context value={claudeModels}>
-                  <SessionStore.Context value={sessionStore}>
-                    <FeaturesInDevelopment.Context value={featuresInDevelopment}>
-                      <NewProjectOpener.Context value={newProjectOpener}>
-                        <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
-                      </NewProjectOpener.Context>
-                    </FeaturesInDevelopment.Context>
-                  </SessionStore.Context>
+                  <KnownCustomizations.Context value={knownCustomizations}>
+                    <KnownProjectCustomizations.Context value={knownProjectCustomizations}>
+                      <SessionStore.Context value={sessionStore}>
+                        <FeaturesInDevelopment.Context value={featuresInDevelopment}>
+                          <NewProjectOpener.Context value={newProjectOpener}>
+                            <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                          </NewProjectOpener.Context>
+                        </FeaturesInDevelopment.Context>
+                      </SessionStore.Context>
+                    </KnownProjectCustomizations.Context>
+                  </KnownCustomizations.Context>
                 </ClaudeModels.Context>
               </AccountUsage.Context>
             </HostSignIns.Context>

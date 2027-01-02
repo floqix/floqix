@@ -81,8 +81,8 @@ export class HostServerConnection {
   // A connection through command, once the host server has answered hello, or a rejection
   // with what went wrong: the command ending first, as when the host can't be reached or
   // its container isn't running, the server running on another kind of host than kind (see
-  // WrongHostKind) or speaking another version of the protocol, or no answer within HELLO_MS.
-  // kind is one of the server's names for them (Protocol.HOST_KINDS).
+  // Protocol.wrongHostKind) or speaking another version of the protocol, or no answer within
+  // HELLO_MS. kind is one of the server's names for them (Protocol.HOST_KINDS).
   static async open(command: ConnectCommand, kind: string): Promise<HostServerConnection> {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);

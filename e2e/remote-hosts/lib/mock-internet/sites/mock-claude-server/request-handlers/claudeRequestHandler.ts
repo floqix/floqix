@@ -1,10 +1,10 @@
-import type { Answer } from '../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../web-server/siteRequest.ts';
+import type { SiteAnswer } from '../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../siteRequest.ts';
 
 // One of the things that the mock Claude server answers (see MockClaudeServer): whether a
 // request is for it, and what it answers.
 export abstract class ClaudeRequestHandler {
   abstract isMatch(request: SiteRequest): boolean;
 
-  abstract handle(request: SiteRequest): Promise<Answer>;
+  abstract handle(request: SiteRequest): Promise<SiteAnswer>;
 }

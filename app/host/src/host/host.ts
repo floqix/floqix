@@ -18,14 +18,14 @@ export abstract class Host {
   // its SSH server, with the app's pairing code, if it gave one. Gives where the app then
   // reaches that server, once it accepts connections.
   async setUp(options: SetupOptions): Promise<SshEndpoint> {
-    await this.startServer(options.port);
+    await this.startServer(options);
     const hostKey = Host.hostKeyFrom(await this.authorize(options));
     return { port: await this.sshPort(options.port), hostKey };
   }
 
-  // Gets the host server running, with its SSH server on port, leaving one that already runs
-  // so as it is.
-  protected abstract startServer(port: number): Promise<void>;
+  // Gets the host server running as options say, with its SSH server on their port, leaving one
+  // that already runs so as it is.
+  protected abstract startServer(options: SetupOptions): Promise<void>;
 
   // Runs host-server authorize where the host server runs, for the app's key, with its pairing
   // code, if there is one, in its environment, where no one else on the host can see it.

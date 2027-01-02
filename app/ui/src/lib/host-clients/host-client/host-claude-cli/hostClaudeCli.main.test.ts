@@ -1,8 +1,7 @@
-// HostClaudeCli, against a real host server in the test's process, joined through
-// host-server connect, as docker exec and ssh join one on a host (see TestHostServer),
-// whose processes run the mock claude that the host server's own tests run (see
-// MockClaudeProgram): it prints how it was started, then echoes each line it's
-// written, and says bye once its input ends.
+// HostClaudeCli, against a real host server in the test's process (see TestHostServer), whose
+// processes run the mock claude that the host server's own tests run (see MockClaudeProgram):
+// it prints how it was started, then echoes each line it's written, and says bye once its input
+// ends.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -13,6 +12,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import { MockClaudeCli } from '../../../../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import type { CopiesToLoad } from '../../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
 import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
@@ -22,7 +22,7 @@ import { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { JsonLines } from '../../../jsonLines.main.ts';
-import { TestHostServer } from '../../../testHostServer.main.ts';
+import { TestHostServer } from '../../../test-host-server/testHostServer.main.ts';
 import { HostClaudeCli } from './hostClaudeCli.main.ts';
 import type { FileTexts } from '../../../../../../host/src/protocol/interfaces/FileTexts.ts';
 
@@ -121,8 +121,7 @@ test('starts claude on the host, with its arguments, in its folder there', async
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  // The mock claude prints how it was started first.
-  const [started] = recording.lines as [{ args: string[]; cwd: string }];
+  const started = MockClaudeCli.readStart(recording.lines);
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
 });
@@ -136,7 +135,7 @@ test('starts claude with the app’s plugin, whose files the host server keeps',
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  const [{ args }] = recording.lines as [{ args: string[] }];
+  const { args } = MockClaudeCli.readStart(recording.lines);
   const [folder] = args.slice(args.indexOf('--plugin-dir') + 1);
   assert.equal(fs.readFileSync(path.join(folder, 'skills', 'hello', 'SKILL.md'), 'utf8'), 'Say hi.');
 });
@@ -152,7 +151,7 @@ test('starts claude with the copies in its project that it is to load, once they
 
   // Then
   // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
-  const [{ args }] = recording.lines as [{ args: string[] }];
+  const { args } = MockClaudeCli.readStart(recording.lines);
   assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [SKILL]]);
 });
 
@@ -179,17 +178,13 @@ test('a claude that is stopped before its copies are there never starts', async 
 test('a connection that drops before the copies are there has the next one start claude, once', async (t) => {
   // Given
   const written = Promise.withResolvers<CopiesToLoad>();
-  let asked = 0;
-  const copies = () => {
-    asked += 1;
-    return written.promise;
-  };
+  const copies = t.mock.fn(() => written.promise);
   const { server, recording } = await hostClaude(t, { copies });
-  await Wait.until(() => asked === 1);
+  await Wait.until(() => copies.mock.callCount() === 1);
 
   // When
   await server.dropConnections();
-  await Wait.until(() => asked === 2);
+  await Wait.until(() => copies.mock.callCount() === 2);
   written.resolve(await projectWithCopy());
   await Wait.until(() => recording.lines.length > 0);
 
@@ -205,8 +200,8 @@ test('starts claude in the home folder there when it’s given no folder', async
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  const [started] = recording.lines as [{ cwd: string }];
-  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+  const { cwd } = MockClaudeCli.readStart(recording.lines);
+  assert.equal(fs.realpathSync(cwd), fs.realpathSync(os.homedir()));
 });
 
 test('writes claude what the chat writes', async (t) => {

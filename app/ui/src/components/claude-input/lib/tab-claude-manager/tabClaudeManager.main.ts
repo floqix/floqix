@@ -8,7 +8,8 @@
 // such as what Claude is doing there, asks this rather than that session's claude.
 //
 // It also answers what's asked of a tab's claude before it has one, such as the slash commands its
-// text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
+// text box offers (commandsOf) and the models it can pick from (modelOptions), and of a session on a
+// task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
 import type { ArtifactRunEvent, BusyRunEvent, SlashCommandsLookup } from '../../../../lib/bridge.ts';
@@ -19,16 +20,17 @@ import { SessionStore } from '../../../../services/session-store/sessionStore.ma
 import { Customizations } from '../../../../lib/customizations/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../chat-runs/claude-run/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../sent-message/sentMessage.main.ts';
 import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
-import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
+import type { ClaudeWorkplace } from './interfaces/ClaudeWorkplace.main.ts';
 import { ClaudeCustomizations } from './claude-customizations/claudeCustomizations.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
+import { ModelSettings } from './modelSettings.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
-import type { SessionAdditions } from './SessionAdditions.main.ts';
+import type { SessionAdditions } from './interfaces/SessionAdditions.main.ts';
 import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 import { ClaudeSlashCommands } from './claudeSlashCommands.main.ts';
@@ -56,6 +58,9 @@ export class TabClaudeManager {
   // running when it last quit have been taken up.
   private static keptRecords?: HostClaudeRecords;
   private static tookUp = false;
+
+  // The skills installed in each session, kept in the app's data folder too (see skills).
+  private static keptSkills?: SessionSkills;
 
   // Has the claude that the chat of run works with answer the run's message (message): now,
   // while it works on nothing, or else once it has done with the runs before it.
@@ -93,7 +98,7 @@ export class TabClaudeManager {
     claude?.end();
     SessionPermissions.forget(tabId);
     ReportedArtifacts.forget(tabId);
-    void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaudeManager.skillsFolderOf(tabId)));
+    void (claude?.closed ?? Promise.resolve()).then(() => TabClaudeManager.skills().forget(tabId));
   }
 
   // Tells page, whose chat has started over, all it may not have of the chat's claude beyond the
@@ -116,7 +121,7 @@ export class TabClaudeManager {
   // them with the chat, installed in its session (see SessionSkills): its claude, if one is
   // running, loads or drops the ones that changed at once, and is given their folders to read.
   static installSkills(tabId: number, folders: unknown) {
-    if (SessionSkills.sync(TabClaudeManager.skillsFolderOf(tabId), folders)) TabClaudeManager.of(tabId)?.reloadSkills();
+    if (TabClaudeManager.skills().of(tabId).sync(folders)) TabClaudeManager.of(tabId)?.reloadSkills();
   }
 
   // Takes up each claude that the app left at work on a host when it last quit (see the top
@@ -162,13 +167,21 @@ export class TabClaudeManager {
     return commands ? { commands } : {};
   }
 
+  // The model and effort level that Claude Code's settings give, and the models claude offers, for
+  // the pickers of a chat that works at workplace, before its claude has started, which says them
+  // itself once it has: with the model picked for the chat (model), those claude works with then.
+  // No options when claude couldn't say (see ModelSettings).
+  static modelOptions(workplace: ClaudeWorkplace, model?: string) {
+    return ModelSettings.options(ClaudeStarter.startForModels(workplace, model));
+  }
+
   // What Claude would have in a session that works on a task, for the task's page (see
   // TaskEditor), working at workplace, in the project with the ID projectId, when the task has
   // one, with no skills installed in the session, as a new one has none (see
   // TaskCustomizations). undefined when claude couldn't say.
   static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
     const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
-    const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
+    const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.skills().ofTask(), customizations }, workplace);
     return ClaudeCustomizations.read(claude, customizations);
   }
 
@@ -201,7 +214,7 @@ export class TabClaudeManager {
 
   // What the app adds to the session of the tab with the ID tabId, as it is now.
   private static additionsOf(tabId: number): SessionAdditions {
-    return { skillsFolder: TabClaudeManager.skillsFolderOf(tabId), customizations: TabClaudeManager.customizationsOf(tabId) };
+    return { skillsFolder: TabClaudeManager.skills().of(tabId), customizations: TabClaudeManager.customizationsOf(tabId) };
   }
 
   // What the session of the tab with the ID tabId has of what you've added to Claude, by the
@@ -221,6 +234,11 @@ export class TabClaudeManager {
     return TabClaudeManager.keptRecords;
   };
 
+  private static readonly skills = () => {
+    TabClaudeManager.keptSkills ??= new SessionSkills(path.join(app.getPath('userData'), 'chat-skills'));
+    return TabClaudeManager.keptSkills;
+  };
+
   // What Claude is doing in the chat of the tab with the ID tabId (see ClaudeActivity):
   // whether it works on a message of yours or on a turn it started by itself, whether it only
   // has work in the background there, and whether it waits on you.
@@ -232,17 +250,4 @@ export class TabClaudeManager {
 
   // What has been said in the chat of the tab with the ID tabId, as it is now.
   private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
-
-  // The folder a task's page reads its skills with (see customizationsForTask), which has no
-  // skills linked into it, as a new session has none installed.
-  private static taskSkillsFolder() {
-    return path.join(app.getPath('userData'), 'chat-skills', 'task');
-  }
-
-  // The folder the app keeps in its data folder for the chat of the tab with the ID
-  // tabId, which the skills installed in the chat's session are linked into for its
-  // claude to load (see SessionSkills in sessionSkills.main.ts).
-  private static skillsFolderOf(tabId: number) {
-    return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
-  }
 }
