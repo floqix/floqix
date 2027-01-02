@@ -422,10 +422,10 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 }
 
 /* On a phone, the home page has the picture for narrow screens, of which it shows the foot, where
-   Claude asks whether to make an edit. */
+   Claude asks whether to make an edit: the last 570 of its 1136 pixels, from the empty space above. */
 @media (width <= 37.5rem) {
-  .hero figure { display: grid; align-content: end; height: 14.375rem; padding: 0 .875rem .875rem; }
-  .hero img { border-radius: 0 0 9px 9px; }
+  .hero figure { padding: 0 .875rem .875rem; }
+  .hero img { aspect-ratio: 864 / 570; object-fit: cover; object-position: bottom; border-radius: 0 0 9px 9px; }
 
   /* What the search finds takes the window's width, as the field has only part of it. */
   .search { position: static; }
