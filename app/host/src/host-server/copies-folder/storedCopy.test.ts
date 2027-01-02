@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { CacheFolder } from '../../cache-folder/cacheFolder.ts';
 import { CopyHash } from '../../copy-hash/copyHash.ts';
 import type { CopiedFile } from '../../protocol/interfaces/CopiedFile.ts';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
@@ -17,7 +18,7 @@ const FILES = [file('SKILL.md', '# Deploy'), file('scripts/run.sh', '#!/bin/sh')
 
 // The copy of the skill deploy with files, in a folder of the test's own, before it's written.
 function copyOf(files: CopiedFile[]) {
-  return new StoredCopy(TempFolder.make(), { name: 'deploy', hash: CopyHash.ofFiles(files) });
+  return new StoredCopy(new CacheFolder(TempFolder.make()), { name: 'deploy', hash: CopyHash.ofFiles(files) });
 }
 
 // The same, written.
@@ -102,7 +103,7 @@ test('a copy written again is as it was before it was changed', async () => {
 
 test('another version of a copy has a folder of its own', async () => {
   // Given
-  const versions = TempFolder.make();
+  const versions = new CacheFolder(TempFolder.make());
   const newer = [file('SKILL.md', '# Deploy, again')];
 
   // When

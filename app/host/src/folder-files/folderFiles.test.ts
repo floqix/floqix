@@ -152,14 +152,48 @@ test('files are refused, all of them, when one would go outside their folder', a
   assert.deepEqual({ problem, isThere: fs.existsSync(folder) }, { problem: 'A copy can\'t have a file at "../escaped.md".', isThere: false });
 });
 
-test('files of more than 20 MB are refused', async () => {
+test('files of more than 20 MB are refused, before any is read', async () => {
   // Given
   const folder = folderWith(['SKILL.md', '# Deploy']);
   fs.writeFileSync(path.join(folder, 'model.bin'), Buffer.alloc(20 * 1024 * 1024));
 
   // When
-  const reading = FolderFiles.read(folder);
+  const problems = await Promise.all([FolderFiles.read(folder), FolderFiles.stamp(folder)].map((each) => each.then(String, String)));
 
   // Then
-  await assert.rejects(reading, /more than 20 MB/);
+  const problem = 'Error: Its files come to more than 20 MB, the most Floqix copies.';
+  assert.deepEqual(problems, [problem, problem]);
+});
+
+test("a folder's stamp stays as it is until one of its files changes, comes or goes", async () => {
+  // Given
+  const folder = folderWith(['SKILL.md', '# Deploy'], ['scripts/run.sh', 'run']);
+  const stamps = [await FolderFiles.stamp(folder)];
+  const stampOnce = async (change: () => void) => {
+    change();
+    stamps.push(await FolderFiles.stamp(folder));
+  };
+
+  // When
+  await stampOnce(() => {});
+  await stampOnce(() => fs.appendFileSync(path.join(folder, 'scripts', 'run.sh'), ' it'));
+  await stampOnce(() => fs.writeFileSync(path.join(folder, 'notes.md'), ''));
+  await stampOnce(() => fs.rmSync(path.join(folder, 'notes.md')));
+  await stampOnce(() => fs.utimesSync(path.join(folder, 'SKILL.md'), 1, 1));
+
+  // Then
+  assert.deepEqual(stamps.map((stamp) => stamps.indexOf(stamp)), [0, 0, 2, 3, 2, 5]);
+});
+
+test("what's left out of a copy doesn't change its folder's stamp", async () => {
+  // Given
+  const folder = folderWith(['SKILL.md', '# Deploy'], ['.git/HEAD', 'main']);
+  const before = await FolderFiles.stamp(folder);
+  fs.writeFileSync(path.join(folder, '.git', 'HEAD'), 'another branch');
+
+  // When
+  const after = await FolderFiles.stamp(folder);
+
+  // Then
+  assert.equal(after, before);
 });

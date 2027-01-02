@@ -8,9 +8,10 @@
 // What it runs can leave more in its folder than it came with, such as the packages that a script of it
 // installs, and that has to stay, as a claude that runs uses it. So only its own files say whether it's
 // still as it was written, which .files.json lists.
-import { lstatSync, utimesSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { CacheFolder } from '../../cache-folder/cacheFolder.ts';
 import { CopyHash } from '../../copy-hash/copyHash.ts';
 import { FolderFiles } from '../../folder-files/folderFiles.ts';
 import type { CopiedFile } from '../../protocol/interfaces/CopiedFile.ts';
@@ -25,13 +26,15 @@ export class StoredCopy {
 
   // The copy itself.
   readonly folder: string;
+  private readonly versions: CacheFolder;
   private readonly version: string;
   private readonly list: string;
   private readonly hash: string;
 
   // That of copy, in the folder versions.
-  constructor(versions: string, { name, hash }: CopyVersion) {
-    this.version = path.join(versions, hash.slice(0, StoredCopy.NAME_LENGTH));
+  constructor(versions: CacheFolder, { name, hash }: CopyVersion) {
+    this.versions = versions;
+    this.version = path.join(versions.root, StoredCopy.folderName(hash));
     this.list = path.join(this.version, '.files.json');
     this.folder = path.join(this.version, name);
     this.hash = hash;
@@ -59,10 +62,9 @@ export class StoredCopy {
     await Replacement.at(this.folder, (to) => FolderFiles.write(to, files));
   }
 
-  // Has it count as used now (see CopiesFolder.deleteUnused), which the time on its folder says.
+  // Has it count as used now (see CopiesFolder.deleteUnused).
   markUsed() {
-    const now = new Date();
-    utimesSync(this.version, now, now);
+    this.versions.markUsed(StoredCopy.folderName(this.hash));
   }
 
   // Its own files, as they are now.
@@ -73,5 +75,10 @@ export class StoredCopy {
     // One at a time, as a system limits how many files a program has open at once.
     for (const file of paths) files.push({ path: file, data: await fs.readFile(path.join(this.folder, ...file.split('/')), 'base64') });
     return files;
+  }
+
+  // What the folder of the version with this hash is called.
+  private static folderName(hash: string) {
+    return hash.slice(0, StoredCopy.NAME_LENGTH);
   }
 }

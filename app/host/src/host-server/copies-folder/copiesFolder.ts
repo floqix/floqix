@@ -16,17 +16,15 @@
 // deleted as the server starts (deleteUnused).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { CacheFolder } from '../../cache-folder/cacheFolder.ts';
 import { CopyHash } from '../../copy-hash/copyHash.ts';
 import { FolderLocks } from '../../folder-locks/folderLocks.ts';
+import { LinkedSkills } from '../../linked-skills/linkedSkills.ts';
 import type { CopyVersion } from '../../protocol/interfaces/CopyVersion.ts';
 import type { FolderCopy } from '../../protocol/interfaces/FolderCopy.ts';
-import { LinkedSkills } from './linkedSkills.ts';
 import { StoredCopy } from './storedCopy.ts';
 
 export class CopiesFolder {
-  // How long a copy stays once the last claude has started with it, in ms: 30 days.
-  private static readonly KEPT_MS = 30 * 24 * 60 * 60 * 1000;
-
   // What its CLAUDE.md says, for whoever opens the folder.
   private static readonly NOTE = `# DO NOT modify this directory
 
@@ -36,16 +34,14 @@ It holds copies of your skills and plugins.
 `;
 
   private readonly root: string;
-  private readonly versions: string;
+  private readonly versions: CacheFolder;
   private readonly links: LinkedSkills;
-  private readonly log: (message: string) => void;
 
   // The one at root, which is made once there's a copy to write in it. log is told what goes wrong.
-  constructor(root: string, log: (message: string) => void = () => {}) {
+  constructor(root: string, log?: (message: string) => void) {
     this.root = root;
-    this.versions = path.join(root, 'versions');
-    this.links = new LinkedSkills(path.join(root, 'links'));
-    this.log = log;
+    this.versions = new CacheFolder(path.join(root, 'versions'), log);
+    this.links = new LinkedSkills(path.join(root, 'links'), log);
   }
 
   // Those of copies that the folder doesn't have, or not as they were written.
@@ -83,19 +79,8 @@ It holds copies of your skills and plugins.
   // Deletes the copies, and the links to them, that no claude has started with for a while. Only for
   // while no claude runs, as one that has run for that long may still use what it started with.
   async deleteUnused() {
-    const before = Date.now() - CopiesFolder.KEPT_MS;
-    for (const folder of [this.versions, this.links.root]) {
-      for (const name of await fs.readdir(folder).catch(() => [])) await this.deleteIfUnused(path.join(folder, name), before);
-    }
-  }
-
-  private async deleteIfUnused(place: string, before: number) {
-    try {
-      const { mtimeMs } = await fs.lstat(place);
-      if (mtimeMs < before) await fs.rm(place, { recursive: true, force: true });
-    } catch (error) {
-      this.log(`couldn't delete ${place}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    await this.versions.deleteUnused();
+    await this.links.deleteUnused();
   }
 
   private stored(copy: CopyVersion) {
@@ -112,7 +97,7 @@ It holds copies of your skills and plugins.
 
   // Makes the folder, which only the user can open, with its note, unless it's there.
   private async make() {
-    await fs.mkdir(this.versions, { recursive: true, mode: 0o700 });
+    await fs.mkdir(this.versions.root, { recursive: true, mode: 0o700 });
     await fs.writeFile(path.join(this.root, 'CLAUDE.md'), CopiesFolder.NOTE, { flag: 'wx' }).catch(() => {});
   }
 }

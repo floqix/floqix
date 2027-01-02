@@ -1,5 +1,6 @@
 // The files of a skill's or a plugin's folder, each as it is: the app reads yours, to copy them to a
 // host (see FolderCopy), and the host server writes them there (see CopiesFolder).
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { FolderPaths } from '../folder-paths/folderPaths.ts';
@@ -28,13 +29,18 @@ export class FolderFiles {
   // why, rather than have a copy arrive with a part of it missing.
   static async read(folder: string): Promise<CopiedFile[]> {
     const root = await fs.realpath(folder);
-    const paths = await FolderFiles.pathsIn(root, root);
-    const sizes = await Promise.all(paths.map(async (file) => (await fs.stat(file)).size));
-    if (sizes.reduce((total, size) => total + size, 0) > FolderFiles.MAX_BYTES) throw new Error('Its files come to more than 20 MB, the most Floqix copies.');
     const files: CopiedFile[] = [];
     // One at a time, as a system limits how many files an app has open at once.
-    for (const file of paths) files.push(await FolderFiles.readFile(file, root));
+    for (const { file } of await FolderFiles.filesIn(root)) files.push(await FolderFiles.readFile(file, root));
     return files;
+  }
+
+  // What tells whether any of those files has changed since, as reading them all to find out takes a
+  // while: a hash of each one's path, its size, and when it was last written to. Rejects as read does.
+  static async stamp(folder: string) {
+    const root = await fs.realpath(folder);
+    const files = (await FolderFiles.filesIn(root)).toSorted((a, b) => (a.file < b.file ? -1 : 1));
+    return createHash('sha256').update(JSON.stringify(files.map(({ file, stats }) => [path.relative(root, file), stats.size, stats.mtimeMs]))).digest('hex');
   }
 
   // Writes files in folder, which it makes. Refuses them all when one would go outside it.
@@ -56,6 +62,14 @@ export class FolderFiles {
     const [data, { mode }] = await Promise.all([fs.readFile(file), fs.stat(file)]);
     const executable = (mode & 0o111) !== 0 || data.subarray(0, 2).toString('latin1') === '#!';
     return { path: path.relative(root, file).split(path.sep).join('/'), data: data.toString('base64'), executable };
+  }
+
+  // The path of each file in the folder root, and in the folders in it, with what the system says of it.
+  // Rejects when they can't all be copied.
+  private static async filesIn(root: string) {
+    const files = await Promise.all((await FolderFiles.pathsIn(root, root)).map(async (file) => ({ file, stats: await fs.stat(file) })));
+    if (files.reduce((total, { stats }) => total + stats.size, 0) > FolderFiles.MAX_BYTES) throw new Error('Its files come to more than 20 MB, the most Floqix copies.');
+    return files;
   }
 
   // The paths of the files in folder, and in the folders in it. A link to a file in root counts

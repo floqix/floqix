@@ -37,7 +37,8 @@ export class StdioCommandHandler extends CommandHandler {
     server.serve(process.stdin, process.stdout);
     StopSignals.onStop(async () => {
       await server.stop();
-      fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10 });
+      // It can have links in it, which the recursive rmSync of the app's Node would follow (see Folder).
+      await fs.promises.rm(dataDir, { recursive: true, force: true, maxRetries: 10 });
     });
     for (const stream of [process.stdin, process.stdout]) finished(stream, () => StopSignals.stop());
     return new CommandOutput(0);

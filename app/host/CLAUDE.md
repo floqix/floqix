@@ -114,9 +114,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `sessionStatePublisher.ts`: the state of the session a claude works in, read from what it prints and published on the event bus (see "A session's state").
     - `recordingEventBus.ts`: the event bus that the tests here have events published on, which records each.
     - `interfaces/`: the interfaces only these use, such as `Process`.
-  - `copies-folder/`: the copies of the user's skills and plugins on the host (`copiesFolder.ts`, see "Copies of skills and plugins"), with the classes only it uses:
-    - `storedCopy.ts`: a version of a skill or a plugin there, and whether it's still as it was written.
-    - `linkedSkills.ts`: the links that have a claude load some of the skills, and no other.
+  - `copies-folder/`: the copies of the user's skills and plugins on the host (`copiesFolder.ts`, see "Copies of skills and plugins"), with a version of one there, and whether it's still as it was written (`storedCopy.ts`), which only it uses.
   - `messageDispatcher.ts`: dispatching each message to Claude that comes in, from the event bus to the claude it's for (see "How a message gets to Claude").
   - `hostHealth.ts`: how this host is, as `health` answers: when the health checks run, and what they last found (see "Health checks").
   - `claude-cli/`: claude, as the server starts it: the one that's installed (`realClaudeCli.ts`), and the mock of it that the tests run (`mock-claude-cli/`), with the base class they share.
@@ -141,8 +139,10 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
-- `folder-files/`: the files of a skill's or a plugin's folder, the user's own or a copy, read and written (`folderFiles.ts`).
+- `folder-files/`: the files of a skill's or a plugin's folder, the user's own or a copy, read and written, and what tells whether they've changed (`folderFiles.ts`).
 - `copy-hash/`: the hash of what a copy holds (`copyHash.ts`), which tells a version of it from the others.
+- `linked-skills/`: the links that have a claude load some skills, and no other, from where they are (`linkedSkills.ts`): the copies on a host, and on the local machine, where the app runs this itself, the user's own.
+- `cache-folder/`: a folder of what can be made again, such as those copies and links, which deletes what hasn't been used for 30 days (`cacheFolder.ts`).
 - `own-customizations/`: the skills and MCP servers that claude has in a project by itself (`ownCustomizations.ts`).
 - `floqix-folder/`: the `.floqix` folder in a project's folder, which versions 1.11.0 and 1.12.0 of the app fill (`floqixFolder.ts`, see "A project's .floqix folder"), with the classes only it uses:
   - `folderCopies.ts`: the copies of skills, or of plugins, a folder each.
