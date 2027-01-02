@@ -37,6 +37,9 @@ const GARDEN_ACTIONS = { selector: 'span:has(> [aria-label="New session in Garde
 // its own.
 const ADVANCED = { selector: ':is([role="dialog"], [role="tabpanel"]) form div:has(> button[aria-expanded])' };
 
+// What expands it, which says the limit at its end while it's collapsed over one.
+const ADVANCED_TOGGLE = { selector: ':is([role="dialog"], [role="tabpanel"]) form button[aria-expanded]' };
+
 // The Folder field in both: its label, the path, Browse… where there is one, and its hint or what is
 // wrong.
 const FOLDER_FIELD = { selector: 'form div:has(> label)', pattern: /^Folder/ };
@@ -264,6 +267,7 @@ test("Settings, on a project's page, has its name and its folder, with Advanced 
     { component: 'project-page', name: 'settings', of: [PAGE] },
     { component: 'project-page', name: 'project-settings-tab-advanced-collapsed', of: [TAB_PANEL] },
     { component: 'project-advanced-section', name: 'collapsed', of: [ADVANCED] },
+    { component: 'common', name: 'advanced-toggle-collapsed', of: [ADVANCED_TOGGLE] },
     { component: 'project-folder-field', name: 'folder-local', of: [FOLDER_FIELD] },
   ];
   Screenshots.check({ 'projects-settings': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
@@ -301,6 +305,7 @@ test("Advanced in a project's settings has the limit on its concurrent sessions,
   const crops = [
     { component: 'project-page', name: 'project-settings-tab-limit-typed', of: [TAB_PANEL] },
     { component: 'project-advanced-section', name: 'at-most', of: [ADVANCED] },
+    { component: 'common', name: 'advanced-toggle-expanded', of: [ADVANCED_TOGGLE] },
     { component: 'project-advanced-section/components/limit-radio-group', name: 'at-most', of: [LIMIT] },
     { component: 'common', name: 'radio-item', of: [LIMIT_RADIOS] },
   ];
@@ -327,6 +332,7 @@ test("once it's saved, a project's limit shows beside Advanced in its settings",
   const crops = [
     { component: 'project-page', name: 'project-settings-tab-limit-saved', of: [TAB_PANEL] },
     { component: 'project-advanced-section', name: 'collapsed-with-limit', of: [ADVANCED] },
+    { component: 'common', name: 'advanced-toggle-collapsed-with-setting', of: [ADVANCED_TOGGLE] },
   ];
   Screenshots.check({ 'projects-settings-limited': await app.screenshot({ mask: [FOLDER_LINE, FOLDER], crops }) });
 });
