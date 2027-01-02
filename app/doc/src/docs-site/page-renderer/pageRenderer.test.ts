@@ -80,6 +80,17 @@ test('keeps any other table, with the column each cell is in for narrow screens'
   assert.equal(written, `<table>${head}<tbody>${row}</tbody></table>\n`);
 });
 
+test("makes small print of where a setting is, which its name's cell ends with in italics", (t) => {
+  // Given
+  const body = '| Setting | Choices | Default |\n| --- | --- | --- |\n| **Show**<br>Which *statuses* show.<br>*Above the list* | On, off | On |';
+
+  // When
+  const written = html(t, body);
+
+  // Then
+  assert.match(written, /<th scope="row"><strong>Show<\/strong><br>Which <em>statuses<\/em> show\.<br><small>Above the list<\/small><\/th>/);
+});
+
 test('says where commands run, and leaves their quotes as they are', (t) => {
   // Given
   const body = '```sh On the server\nsudo sh -c "echo \'hi\'" > log\n```';

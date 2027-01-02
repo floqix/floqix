@@ -45,7 +45,7 @@ Most of it is what Markdown always makes of it. What the pages are built from lo
 | A numbered list where each item starts with `### Heading` | Steps, each with all that's under its heading, such as its picture. |
 | A list where each item has a checkbox, `- [x] **Name.** Why.` | What someone needs before they start. |
 | A table of two columns, where the first has only names in bold, each after its icon or without one | Names and what each means. The table's header row doesn't show. |
-| Any other table | A table, such as of settings. On a phone, each row is a block, with each cell after its column's header, so every column needs one. A setting's first cell is `**Name**<br>What it does.<br><small>Where it is</small>`. |
+| Any other table | A table, such as of settings. On a phone, each row is a block, with each cell after its column's header, so every column needs one. A setting's first cell is `**Name**<br>What it does.<br>*Where it is*`. |
 | A code block that starts ` ```sh On the server ` | Commands to copy, with where they run above them. Without words after the language, that's Terminal. |
 | A quote that starts with `[!NOTE]` or `[!WARNING]` | A note or a warning. Any other quote fails the build. |
 | A picture in a paragraph by itself | The picture in its panel, with its title, if it has one, as the caption. Without alt text, the build fails. |

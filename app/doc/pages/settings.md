@@ -10,10 +10,10 @@ These hold for the session you're in, from your next message. New sessions start
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| **Permission mode**<br>What Claude may do without asking you.<br><small>Beside the send button</small> | [Manual, Accept Edits, Auto, Don't Ask, Bypass Permissions](#permission-modes) | Manual |
-| **Model**<br>Which of Claude's models answers you.<br><small>Under the text box</small> | Default, which leaves it to Claude Code's settings, or any model that Claude Code offers | Default |
-| **Effort level**<br>How much Claude reasons. Some models have only some of the levels.<br><small>Under the text box</small> | [Low, Medium, High, Extra high, Max](#effort-levels) | Your default for new sessions |
-| **Default for new sessions**<br>The effort level that every new session starts with, wherever it runs.<br><small>At the foot of the effort menu</small> | Claude Code's default, or one of the levels | Claude Code's default |
+| **Permission mode**<br>What Claude may do without asking you.<br>*Beside the send button* | [Manual, Accept Edits, Auto, Don't Ask, Bypass Permissions](#permission-modes) | Manual |
+| **Model**<br>Which of Claude's models answers you.<br>*Under the text box* | Default, which leaves it to Claude Code's settings, or any model that Claude Code offers | Default |
+| **Effort level**<br>How much Claude reasons. Some models have only some of the levels.<br>*Under the text box* | [Low, Medium, High, Extra high, Max](#effort-levels) | Your default for new sessions |
+| **Default for new sessions**<br>The effort level that every new session starts with, wherever it runs.<br>*At the foot of the effort menu* | Claude Code's default, or one of the levels | Claude Code's default |
 
 ### Permission modes
 
@@ -53,10 +53,10 @@ In the sidebar, open the project's **⋮** menu and click **Project settings**. 
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| **Name**<br>What the project is called.<br><small>Settings tab</small> | Up to 100 characters | The name you created it with |
-| **Folder**<br>Where new sessions work. A session with a conversation stays in the folder it had, unless that's gone.<br><small>Settings tab</small> | Any folder that's already on the project's machine | The folder you created it with |
-| **Concurrent sessions**<br>[How many of its sessions run at once](guides/limit-concurrent-sessions.md). The rest wait their turn.<br><small>Settings tab, under Advanced</small> | Unlimited, or at most 1 to 99 | Unlimited |
-| **Each skill, MCP server, and plugin**<br>Whether Claude has it in the project's sessions. Turning it off deletes [its copy](../../../docs/guide.md#copies-in-each-project) from the project.<br><small>Skills tab</small> | On or off | On |
+| **Name**<br>What the project is called.<br>*Settings tab* | Up to 100 characters | The name you created it with |
+| **Folder**<br>Where new sessions work. A session with a conversation stays in the folder it had, unless that's gone.<br>*Settings tab* | Any folder that's already on the project's machine | The folder you created it with |
+| **Concurrent sessions**<br>[How many of its sessions run at once](guides/limit-concurrent-sessions.md). The rest wait their turn.<br>*Settings tab, under Advanced* | Unlimited, or at most 1 to 99 | Unlimited |
+| **Each skill, MCP server, and plugin**<br>Whether Claude has it in the project's sessions. Turning it off deletes [its copy](../../../docs/guide.md#copies-in-each-project) from the project.<br>*Skills tab* | On or off | On |
 
 ## On the Settings page
 
@@ -95,7 +95,7 @@ Features that are still being built. They may not fully work yet, so each stays 
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| **Projects page**<br>Shows All projects in the sidebar, which opens a page that lists every project with its host, its folder, and when it was last active.<br><small>Settings > In development</small> | On or off | Off |
+| **Projects page**<br>Shows All projects in the sidebar, which opens a page that lists every project with its host, its folder, and when it was last active.<br>*Settings > In development* | On or off | Off |
 
 ## On the Tasks page
 

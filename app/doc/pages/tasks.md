@@ -63,11 +63,11 @@ Claude sets Review and Done itself, or you do. Floqix sets In progress, User inp
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| **Status**<br>Where the task stands. Setting it to To do has Claude start on it.<br><small>The task's row or its page</small> | No status, To do, In progress, Blocked, User input, Review, Done | No status |
-| **Priority**<br>How much the task matters to you. It doesn't change which goes first.<br><small>The task's row or its page</small> | Urgent, High, Medium, Low, No priority | No priority |
-| **Project**<br>Where Claude works on the task.<br><small>The task's row or its page</small> | Any of your projects, No project | No project at first, then the one you chose last |
-| **Group by**<br>What the list is divided by.<br><small>Above the list</small> | None, Status, Project | None |
-| **Show**<br>Which statuses are in the list.<br><small>Above the list</small> | Each status, on or off | All but Done |
+| **Status**<br>Where the task stands. Setting it to To do has Claude start on it.<br>*The task's row or its page* | No status, To do, In progress, Blocked, User input, Review, Done | No status |
+| **Priority**<br>How much the task matters to you. It doesn't change which goes first.<br>*The task's row or its page* | Urgent, High, Medium, Low, No priority | No priority |
+| **Project**<br>Where Claude works on the task.<br>*The task's row or its page* | Any of your projects, No project | No project at first, then the one you chose last |
+| **Group by**<br>What the list is divided by.<br>*Above the list* | None, Status, Project | None |
+| **Show**<br>Which statuses are in the list.<br>*Above the list* | Each status, on or off | All but Done |
 
 ## Ask Claude about your tasks
 

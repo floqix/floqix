@@ -85,9 +85,17 @@ export class PageRenderer extends Renderer {
   private settings({ header, rows }: Tokens.Table) {
     const head = header.map(({ tokens }) => `<th scope="col">${this.line(tokens)}</th>`).join('');
     const cell = ({ tokens }: Tokens.TableCell, column: number) =>
-      column === 0 ? `<th scope="row">${this.line(tokens)}</th>` : `<td data-column="${Html.escape(header[column].text)}">${this.line(tokens)}</td>`;
+      column === 0 ? `<th scope="row">${this.setting(tokens)}</th>` : `<td data-column="${Html.escape(header[column].text)}">${this.line(tokens)}</td>`;
     const body = rows.map((cells) => `<tr>${cells.map(cell).join('')}</tr>`).join('');
     return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>\n`;
+  }
+
+  // A setting's name and what it does, then where it is, in small print. In the Markdown that last is
+  // in italics, which GitHub shows too, as it leaves out <small>.
+  private setting(tokens: Token[]) {
+    const where = tokens.at(-1);
+    if (where?.type !== 'em') return this.line(tokens);
+    return `${this.line(tokens.slice(0, -1))}<small>${this.line(where.tokens ?? [])}</small>`;
   }
 
   // Commands to copy. What's after the language says where they run, such as "sh On the server".
