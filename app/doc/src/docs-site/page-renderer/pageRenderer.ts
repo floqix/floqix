@@ -1,10 +1,10 @@
 import { Parser, Renderer } from 'marked';
 import type { Token, Tokens } from 'marked';
-import { Html } from '../html/html.ts';
-import type { Icons } from '../icons/icons.ts';
+import { Html } from '../html.ts';
+import type { Icons } from '../icons.ts';
 import type { Page } from '../pages/page/page.ts';
 import type { Pages } from '../pages/pages.ts';
-import type { Repository } from '../repository/repository.ts';
+import type { Repository } from '../repository.ts';
 import { PageLinks } from './pageLinks.ts';
 import { Picture } from './picture/picture.ts';
 

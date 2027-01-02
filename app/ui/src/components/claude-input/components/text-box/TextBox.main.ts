@@ -6,9 +6,7 @@
 import path from 'node:path';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
-import { ModelSettings } from '../../lib/modelSettings.main.ts';
 import { ModelPicks } from '../../lib/modelPicks.main.ts';
-import { ClaudeStarter } from '../../lib/tab-claude-manager/claude-starter/claudeStarter.main.ts';
 import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
 import { SpeechRecognizerProvider } from './lib/speech-recognizer/speechRecognizerProvider.main.ts';
@@ -57,5 +55,5 @@ Bridge.handle('claude:slash-commands', async (_event, tabId, folder, hostId) => 
 Bridge.handle('claude:settings', async (_event, folder, hostId, model) => {
   const host = hostId === undefined ? undefined : HostClients.of(hostId);
   if ((hostId !== undefined && !host) || ModelPicks.problemWith({ model })) return {};
-  return ModelSettings.options(ClaudeStarter.startForModels(folder, host, model));
+  return TabClaudeManager.modelOptions({ cwd: folder, host }, model);
 });

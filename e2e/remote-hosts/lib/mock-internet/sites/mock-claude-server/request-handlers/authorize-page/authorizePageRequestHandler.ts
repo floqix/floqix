@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import type { ClaudeAccount } from '../../claudeAccount.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 
@@ -26,7 +26,7 @@ export class AuthorizePageRequestHandler extends ClaudeRequestHandler {
     const redirect = new URL(redirectUri);
     redirect.searchParams.set('code', this.account.newCode({ challenge, redirectUri }));
     redirect.searchParams.set('state', state);
-    return Answer.page('Claude', `<h1>Claude Code would like to connect to your Claude account</h1><a href="${redirect.href.replaceAll('&', '&amp;')}">Authorize</a>`);
+    return SiteAnswer.page('Claude', `<h1>Claude Code would like to connect to your Claude account</h1><a href="${redirect.href.replaceAll('&', '&amp;')}">Authorize</a>`);
   }
 
   // What claude's link to the page, url, says of the sign-in. claude takes any state with a

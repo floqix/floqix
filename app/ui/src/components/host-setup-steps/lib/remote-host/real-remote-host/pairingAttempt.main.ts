@@ -9,7 +9,7 @@
 // refused or failed, as any attempt at connecting may (see ConnectFailure). What doesn't know
 // the code counts as refused too, as when the command hasn't run there yet.
 import crypto from 'node:crypto';
-import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../../../../../../host/src/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
@@ -19,7 +19,7 @@ import type { ConnectOutcome } from '../connect-outcome/connectOutcome.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { ProvedOutcome } from '../connect-outcome/provedOutcome.main.ts';
 import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
-import { ConnectFailures } from './connectFailures.main.ts';
+import { ConnectFailures } from './connect-failures/connectFailures.main.ts';
 
 export class PairingAttempt {
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept

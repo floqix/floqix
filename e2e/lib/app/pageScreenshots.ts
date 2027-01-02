@@ -1,6 +1,6 @@
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import type { Target } from './interfaces/Target.ts';
-import type { Box } from '../interfaces/Crop.ts';
+import type { PageBox } from '../interfaces/PageBox.ts';
 import type { PageElements } from './pageElements.ts';
 import { Png } from '../png/png.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
@@ -87,7 +87,7 @@ export class PageScreenshots {
   }
 
   // Draws a ring on the page, gap from what box holds, in front of everything.
-  private static drawRing({ left, top, width, height }: Box, gap: number) {
+  private static drawRing({ left, top, width, height }: PageBox, gap: number) {
     const style = `${PageScreenshots.RING}; left: ${left - gap}px; top: ${top - gap}px; width: ${width + 2 * gap}px; height: ${height + 2 * gap}px`;
     return `document.body.appendChild(Object.assign(document.createElement('div'), { id: 'e2e-ring', style: '${style}' })) !== null`;
   }
@@ -101,7 +101,7 @@ export class PageScreenshots {
 
   // What box holds of the page now, as a picture for the documentation, with a ring around what
   // ring holds, when there's one, ringGap from it.
-  async picture({ left, top, width, height }: Box, ring?: Box, ringGap = PageScreenshots.RING_GAP) {
+  async picture({ left, top, width, height }: PageBox, ring?: PageBox, ringGap = PageScreenshots.RING_GAP) {
     if (ring) await this.page.evaluate(PageScreenshots.drawRing(ring, ringGap));
     const clip = { x: left, y: top, width, height, scale: PageScreenshots.PICTURE_SCALE };
     // As the protocol says Page.captureScreenshot answers.

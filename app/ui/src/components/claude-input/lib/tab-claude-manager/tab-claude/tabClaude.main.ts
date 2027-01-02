@@ -141,10 +141,10 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { ChatPage } from '../../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
-import { ModelSettings } from '../../modelSettings.main.ts';
+import { ModelSettings } from '../modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
@@ -162,7 +162,7 @@ import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
 import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
-import type { TabClaudeSetup } from '../TabClaudeSetup.main.ts';
+import type { TabClaudeSetup } from '../interfaces/TabClaudeSetup.main.ts';
 
 // A run waiting its turn (see take), with its message (content), the permission mode it goes
 // in (wanted), and the model and effort level it goes with (pick).
@@ -299,7 +299,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
         : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
-    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels(cwd, host, model));
+    const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels({ cwd, host }, model));
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
     this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());

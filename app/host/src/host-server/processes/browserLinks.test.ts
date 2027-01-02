@@ -4,7 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { BrowserLinks } from './browserLinks.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 import { ThrownError } from '../../test-helpers/thrownError.ts';
 
 // A process that waits for an OAuth callback on localhost, as claude does while it's

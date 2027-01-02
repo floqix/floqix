@@ -8,9 +8,9 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { TempFolder } from '../../../../../../../../host/src/test-helpers/tempFolder.ts';
 import { TestHostClient } from '../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
-import type { MockHost } from '../../../../../../lib/mock-hosts/mock-host-server/interfaces/MockHost.main.ts';
-import { MockAccount } from '../../../../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../../../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
+import type { MockHost } from '../../../../../../lib/mock-host-server/interfaces/MockHost.main.ts';
+import { MockClaudeAccount } from '../../../../../../lib/mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../../../../../lib/mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../../../../../lib/test-host-server/testHostServer.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 
@@ -51,7 +51,7 @@ test('a file on a host is read by its host server, and one that is not there is 
 
 test("a file that hasn't come in time is taken as one that can't be read", async (t) => {
   // Given
-  const host: MockHost = { account: new MockAccount() };
+  const host: MockHost = { account: new MockClaudeAccount() };
   const client = await connectedTo(t, async () => new MockHostServer(host));
   host.paceMs = 200;
   t.mock.timers.enable({ apis: ['setTimeout'] });

@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import { ClaudeAccount } from '../../claudeAccount.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 
@@ -11,6 +11,6 @@ export class RolesRequestHandler extends ClaudeRequestHandler {
 
   async handle() {
     const { uuid, name } = ClaudeAccount.ORGANIZATION;
-    return Answer.json({ organization_uuid: uuid, organization_name: name, organization_role: 'admin', workspace_uuid: null, workspace_name: null, workspace_role: null });
+    return SiteAnswer.json({ organization_uuid: uuid, organization_name: name, organization_role: 'admin', workspace_uuid: null, workspace_name: null, workspace_role: null });
   }
 }

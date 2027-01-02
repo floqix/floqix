@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { ModelPick } from '../../../../../lib/bridge.ts';
 import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from '../../../../../lib/claude-client/interfaces/SettingsReply.main.ts';
-import { PickedEffort } from '../../pickedEffort.main.ts';
+import { PickedEffort } from '../pickedEffort.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 
 // A claude that offers two models, keeps what it's asked to switch to, in order (asked), whose

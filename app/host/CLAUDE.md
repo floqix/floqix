@@ -19,7 +19,7 @@ When something else has to differ, follow the same pattern. When it may, and wha
 - Put it in its kind's folder, in the folder for what it's about. If there's none, add one, named for what differs rather than for a kind, at the top of `src/`, or of this folder when it isn't TypeScript, and add it to the table. Do so even when only one kind has anything there, or only one class uses it.
 - Keep what both use out of the two folders: beside them, as `scripts/lib/` and `packaging/pack.sh` are, or where it would go anyway, as `sshd_config` is. Nothing in one kind's folder uses what's in the other's.
 - Where each kind does the same thing in its own way, an abstract class beside the two folders says what it is, a class in each extends it, and one place picks between them, as `SetupCommandHandler` does for `Host`. Where only one kind does something, a setting that its files in `packaging/` make turns it on, as `HOST_SERVER_LOGIN` does (see `ServerSettings`). What any host could do, such as updating Claude Code (`HOST_SERVER_UPDATE_CLAUDE`), then stays in the class it belongs to, `ClaudeCli`, rather than in a kind's folder. The rest of the code asks which of the two it runs on only to tell the app (see "Which kind of host it is").
-- A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as in `WrongHostKind`. Neither needs a folder.
+- A value that differs, such as a path, is one of those settings, and words that differ go in a table by kind, as what `Protocol.wrongHostKind` says does. Neither needs a folder.
 
 To the code, the local machine is a third kind (`Protocol.HOST_KINDS` in `src/protocol/protocol.ts`). Little is only its own, such as its command, `stdio` (see "On the local machine"), so it has no folder in these. If it comes to need one, name it `local-machine/`, as `Protocol.HOST_KINDS` does.
 
@@ -121,9 +121,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `project-scope/`: the skills and MCP servers that a project has of its own, which Claude Code finds by itself (`projectScope.ts`, see "What claude loads from it").
 - `mcp-config/`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json` (`mcpConfig.ts`).
 - `text-files/`: what a file that Claude asks to write holds (`textFiles.ts`), as `readTextFile` answers.
-- `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`:
-  - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
-  - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
+- `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`.
+- `refusal/`: the error a request is rejected with, saying why (`refusal.ts`), which the request handlers, `processes.ts` and `worktrees.ts`, among others, throw.
 - `git/`: running git, and what it says of a repository (`git.ts`), with its errors (`gitError.ts`). Run git through it alone, never with a `spawn` of your own in a project's folder: Windows would run a `git.exe` that the project brought along in place of Git, so it starts git in the home folder, and has it go to the project itself (`-C`).
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
@@ -147,7 +146,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `sshPidFile.ts`: its PID file, which is there while it listens on its port.
   - `tcpPort.ts`: whether a port of the host is free for it.
   - `testHostKey.ts`: the host key that the tests of pairing give it.
-- `pairing-codes/`: the one-time pairing codes that apps' commands leave, and proving one, as `pair` asks (`pairingCodes.ts`), with what's a code, and its proof, which the app works out too (`pairing-code/pairingCode.ts`).
+- `pairing-code/`: a one-time pairing code, such as an app's command has: what's one, and the proof that a host knows it, which the app works out too, to check it (`pairingCode.ts`).
+- `pairing-codes/`: those that apps' commands leave on this host, and proving one, as `pair` asks (`pairingCodes.ts`).
 
 ## The event bus
 
@@ -300,7 +300,7 @@ When you design or change anything here:
 
 ## Setting a host up
 
-This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/host-kind/`):
+This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/host-kind/container-kind/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -328,7 +328,7 @@ The SSH server (`sshd_config`, `src/ssh-server/`):
 
 ## On an SSH host
 
-New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/host-kind/`):
+New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/host-kind/ssh-host-kind/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -395,7 +395,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `packaging/ssh-host/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
-- The app finds the words of `src/protocol/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/`), so change the two together.
+- The app finds the words of `Protocol.wrongHostKind`, in `src/protocol/protocol.ts`, in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/connect-failures/`), so change the two together.
 - An SSH server that hasn't authorized the app's key refuses it before any of this, so the app then says only that.
 
 ## Working on the server

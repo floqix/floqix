@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../src/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol/protocol.ts';
 import type { ProcessEvent } from '../../src/protocol/interfaces/ProcessEvent.ts';
 import { Wait } from '../../src/test-helpers/wait.ts';

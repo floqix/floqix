@@ -41,8 +41,27 @@ export class Protocol {
   // is sent and kept as text.
   static readonly HOST_KINDS: string[] = ['container', 'ssh-host', 'local-machine'];
 
+  // What a host server in the app's container says to an app that expected another kind of host,
+  // such as one adding an SSH host that reached the container. One on a kind it doesn't know says
+  // it too, as it takes that for the container (see ServerSettings.KIND).
+  private static readonly CONTAINER_INSTEAD = "This is Floqix's container, not an SSH host.";
+
+  // What one says then, by the kind of host it runs on. The app finds these words in what the
+  // server says (see WrongHostKind in app/ui/src/components/host-setup-steps/lib/remote-host/), so
+  // change the two together.
+  private static readonly WRONG_HOST_KINDS = new Map([
+    ['container', Protocol.CONTAINER_INSTEAD],
+    ['ssh-host', "This is an SSH host, not Floqix's container."],
+    ['local-machine', 'This is the local machine, not a container or an SSH host.'],
+  ]);
+
   // The signals kill sends, as Node names them.
   static readonly SIGNALS: NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGKILL'];
+
+  // What a host server that runs on kind says to an app that expected another.
+  static wrongHostKind(kind: string) {
+    return Protocol.WRONG_HOST_KINDS.get(kind) ?? Protocol.CONTAINER_INSTEAD;
+  }
 
   // Whether event, of a process (see ProcessEventBody), is what it wrote to stdout or stderr.
   static isOutput<Event extends ProcessEventBody>(event: Event): event is Event & OutputEventBody {

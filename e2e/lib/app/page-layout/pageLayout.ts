@@ -1,4 +1,4 @@
-import type { DevTools } from '../dev-tools/devTools.ts';
+import type { DevTools } from '../../dev-tools/devTools.ts';
 import { Boxes } from './boxes.ts';
 import { Clipping } from './clipping.ts';
 import { ElementStyles } from './elementStyles.ts';

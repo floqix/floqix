@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { ClaudeCli } from '../claudeCli.main.ts';
 import type { JsonObject } from '../../interfaces/JsonObject.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
@@ -70,7 +70,7 @@ export class MockClaudeCli extends ClaudeCli {
   private static readonly OPENING = 2;
 
   private readonly turns: MockTurns;
-  private readonly account: MockAccount;
+  private readonly account: MockClaudeAccount;
   // The model and effort level it applies.
   private readonly modelSettings: MockModelSettings;
   private readonly requests: ControlRequestHandlers;
@@ -96,7 +96,7 @@ export class MockClaudeCli extends ClaudeCli {
     args: string[],
     cwd?: string,
     script: MockScript = { turns: [RecordedTurns.MESSAGES], outputs: {} },
-    account: MockAccount = MockAccount.signedIn(),
+    account: MockClaudeAccount = MockClaudeAccount.signedIn(),
   ) {
     super();
     this.turns = new MockTurns(script.turns);

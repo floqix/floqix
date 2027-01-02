@@ -1,4 +1,4 @@
-import type { Answer } from '../web-server/answer.ts';
+import type { SiteAnswer } from '../siteAnswer.ts';
 
 // What's wrong with a site while a test has it so (see MockInternet.breakDown), as it can
 // be on the real internet. Whoever asks for the site meets it over DNS and HTTPS, as it is,
@@ -8,5 +8,5 @@ export abstract class Fault {
   readonly resolves: boolean = true;
 
   // What a request gets in place of the site's own answer, which ask gets.
-  abstract answer(ask: () => Promise<Answer>): Promise<Answer>;
+  abstract answer(ask: () => Promise<SiteAnswer>): Promise<SiteAnswer>;
 }

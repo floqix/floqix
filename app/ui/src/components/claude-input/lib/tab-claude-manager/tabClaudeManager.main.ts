@@ -8,7 +8,8 @@
 // such as what Claude is doing there, asks this rather than that session's claude.
 //
 // It also answers what's asked of a tab's claude before it has one, such as the slash commands its
-// text box offers (commandsOf), and of a session on a task that has none yet (customizationsForTask).
+// text box offers (commandsOf) and the models it can pick from (modelOptions), and of a session on a
+// task that has none yet (customizationsForTask).
 import path from 'node:path';
 import { app } from 'electron';
 import type { ArtifactRunEvent, BusyRunEvent, SlashCommandsLookup } from '../../../../lib/bridge.ts';
@@ -19,16 +20,17 @@ import { SessionStore } from '../../../../services/session-store/sessionStore.ma
 import { Customizations } from '../../../../lib/customizations/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../chat-runs/claude-run/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../sent-message/sentMessage.main.ts';
 import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
-import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
+import type { ClaudeWorkplace } from './interfaces/ClaudeWorkplace.main.ts';
 import { ClaudeCustomizations } from './claude-customizations/claudeCustomizations.main.ts';
 import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
+import { ModelSettings } from './modelSettings.main.ts';
 import { ReportedArtifacts } from './reportedArtifacts.main.ts';
-import type { SessionAdditions } from './SessionAdditions.main.ts';
+import type { SessionAdditions } from './interfaces/SessionAdditions.main.ts';
 import { SessionPermissions } from './session-permissions/sessionPermissions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 import { ClaudeSlashCommands } from './claudeSlashCommands.main.ts';
@@ -160,6 +162,14 @@ export class TabClaudeManager {
     const known = claude?.hasSame(additions.customizations) ? claude.commands() : undefined;
     const commands = known ?? (await ClaudeSlashCommands.list(`commands${tabId}`, additions, workplace));
     return commands ? { commands } : {};
+  }
+
+  // The model and effort level that Claude Code's settings give, and the models claude offers, for
+  // the pickers of a chat that works at workplace, before its claude has started, which says them
+  // itself once it has: with the model picked for the chat (model), those claude works with then.
+  // No options when claude couldn't say (see ModelSettings).
+  static modelOptions(workplace: ClaudeWorkplace, model?: string) {
+    return ModelSettings.options(ClaudeStarter.startForModels(workplace, model));
   }
 
   // What Claude would have in a session that works on a task, for the task's page (see

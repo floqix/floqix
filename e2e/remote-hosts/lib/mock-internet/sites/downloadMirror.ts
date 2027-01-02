@@ -3,8 +3,8 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import timers from 'node:timers/promises';
 import { PreparedFiles } from '../../preparedFiles.ts';
-import { Answer } from '../web-server/answer.ts';
-import type { SiteRequest } from '../web-server/siteRequest.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
+import type { SiteRequest } from '../siteRequest.ts';
 import { Site } from './site.ts';
 
 // A mirror of a real site that hosts download something big from, such as nodejs.org: its own
@@ -32,7 +32,7 @@ export class DownloadMirror extends Site {
   async answer({ url }: SiteRequest) {
     const file = path.join(DownloadMirror.FOLDER, url.hostname, url.pathname);
     const status = fs.existsSync(file) ? 200 : await DownloadMirror.downloadOnce(url, file);
-    return status === 200 ? Answer.file(file, 'application/octet-stream') : Answer.page('Not there', `<h1>${status}</h1>`, status);
+    return status === 200 ? SiteAnswer.file(file, 'application/octet-stream') : SiteAnswer.page('Not there', `<h1>${status}</h1>`, status);
   }
 
   // Downloads url to file, once, however many hosts ask for it meanwhile, and resolves with the
