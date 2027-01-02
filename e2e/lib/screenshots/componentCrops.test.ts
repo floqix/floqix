@@ -9,10 +9,8 @@ import type { Image } from '../png/png.ts';
 // An image as wide and as high as size, each of whose pixels has its row in red and its
 // column in green, so a crop's pixels say where they were.
 function placed(size: number): Image {
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let row = 0; row < size; row += 1) {
-    for (let column = 0; column < size; column += 1) pixels.set([row, column, 0, 255], (row * size + column) * 4);
-  }
+  const places = [...Array(size).keys()];
+  const pixels = Buffer.from(places.flatMap((row) => places.flatMap((column) => [row, column, 0, 255])));
   return { width: size, height: size, pixels };
 }
 

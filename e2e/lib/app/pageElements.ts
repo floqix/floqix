@@ -14,10 +14,10 @@ export class PageElements {
   // Finds what a query points at on the page (see Target), and says where it is
   // (FoundElement), in a list of one, or an empty list when nothing that shows has it; or,
   // for count, how many things it points at. Brought into view first when scroll asks and
-  // it's out of the window, or when there's a revealMargin and it, or that much around it, is
-  // out of view in what it scrolls in, such as a dialog. It runs in the page, so it's sent as
-  // its source, and uses nothing from outside itself. What it leaves undefined, the page leaves
-  // out of what it sends back.
+  // it's out of the window or scrolled out of sight in what holds it, or when there's a
+  // revealMargin and it, or that much around it, is out of view in what it scrolls in, such as
+  // a dialog. It runs in the page, so it's sent as its source, and uses nothing from outside
+  // itself. What it leaves undefined, the page leaves out of what it sends back.
   private static readonly PAGE_FIND = (query: PageQuery, { scroll = false, revealMargin, count = false }: PageFindOptions) => {
     // The styles of element, and of each element that holds it.
     const stylesOf = (element: Element) => {
@@ -64,6 +64,19 @@ export class PageElements {
       const element = elements.at(nth);
       return element ? [element] : [];
     };
+    // Whether the middle of element, whose box is box, is scrolled out of sight in something
+    // that holds it, as a button low in a dialog's steps can be, behind the dialog's own.
+    const isScrolledAway = (element: Element, box: DOMRect) => {
+      const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      for (let node = element.parentElement; node; node = node.parentElement) {
+        const { overflowX, overflowY } = getComputedStyle(node);
+        const { left, right, top, bottom } = node.getBoundingClientRect();
+        if ((scrolls(overflowX) && (x < left || x > right)) || (scrolls(overflowY) && (y < top || y > bottom))) return true;
+      }
+      return false;
+    };
     if (count) return all(query, document).length;
     const [element] = pick(all(query, document), query.nth);
     if (!element) return [];
@@ -73,7 +86,7 @@ export class PageElements {
       element.style.scrollMargin = '';
     }
     let box = element.getBoundingClientRect();
-    if (scroll && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth)) {
+    if (scroll && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth || isScrolledAway(element, box))) {
       element.scrollIntoView({ block: 'center', inline: 'nearest' });
       box = element.getBoundingClientRect();
     }

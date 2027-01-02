@@ -7,7 +7,7 @@
 // - sitemap.xml: the site's pages, the release notes dated by the newest version;
 // - index.html: the newest version, its date and a link to its notes in the downloads, and
 //   its softwareVersion and releaseNotes in the page's SoftwareApplication markup, so that
-//   crawlers that run no JavaScript see them too, as page.js fills them in only in a browser.
+//   crawlers that run no JavaScript see them too, as downloads.js fills them in only in a browser.
 //
 // Run it with Node: node site/scripts/releaseNotes.mjs <copy of site/>. It reads the
 // releases and pull requests from GitHub's API, with GITHUB_TOKEN or GH_TOKEN if one is set.
@@ -166,7 +166,7 @@ ${versions.map((version, i) => NotesPage.version(version, i === 0)).join('\n')}
               <button class="copy-link" type="button" data-version="${version.tag}" hidden>Copy link</button>
             </div>
             ${version.summary ? `<p class="release-summary">${Text.html(version.summary)}</p>` : ''}
-            ${groups}${under.length ? `<details class="release-under">
+            ${groups}${under.length ? `<details class="release-under-the-hood">
               <summary>${UNDER_THE_HOOD.title} <span>${under.length}</span></summary>
               <ul>${under.map(NotesPage.pull).join('')}</ul>
               <p><a href="${version.url}">${version.tag} on GitHub</a></p>

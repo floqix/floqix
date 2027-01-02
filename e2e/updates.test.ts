@@ -6,8 +6,8 @@
 // of electron-updater, as an installed copy does where its release carries the update
 // files that takes (see app/ui/src/components/settings-page/,
 // app/ui/src/components/update-banner/ and app/ui/src/components/UpdateButton.tsx). GitHub's
-// latest release and its releases are the mocks' (see lib/mocks.cts): RELEASE or the
-// latest of RELEASES, with RELEASES, or none.
+// latest release and its releases are the mock's (see AppInternet, in lib/main-process/lib/):
+// RELEASE or the latest of RELEASES, with RELEASES, or none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';

@@ -10,9 +10,9 @@ function render(code: string) {
 }
 
 // Each line in a diff's HTML, in order: its kind, its indicator and its text.
-function rowsOf(html: ReturnType<typeof render>) {
+function rowsOf(html: string) {
   const row = /data-diff-line="(\w+)"><span data-diff-indicator="" aria-hidden="true">(.)<\/span><span data-diff-text="">([^<]*)</g;
-  return [...(html ?? '').matchAll(row)].map(([, kind, indicator, text]) => [kind, indicator, text]);
+  return [...html.matchAll(row)].map(([, kind, indicator, text]) => [kind, indicator, text]);
 }
 
 test('a file line that git diff prints is no change', () => {
@@ -67,7 +67,7 @@ test('each line gets its indicator, and an unchanged line loses its leading spac
   const html = render(code);
 
   // Then
-  assert.deepEqual(rowsOf(html), [
+  assert.deepEqual(rowsOf(html ?? ''), [
     ['context', ' ', 'kept'],
     ['remove', '-', 'gone'],
     ['add', '+', 'new'],

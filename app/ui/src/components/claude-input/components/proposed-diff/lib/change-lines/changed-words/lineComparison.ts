@@ -49,15 +49,15 @@ export class LineComparison {
       else if (text !== '') parts.push({ text, changed: isChanged });
     };
 
-    let next = 0;
-    for (const [start, end] of changed) {
-      if (start === end) continue;
-      const between = words.slice(next, start).join('');
-      add(between, next > 0 && between.trim() === '');
+    const ranges = changed.filter(([start, end]) => start < end);
+    for (const [i, [start, end]] of ranges.entries()) {
+      const [, before] = ranges[i - 1] ?? [0, 0];
+      const between = words.slice(before, start).join('');
+      add(between, i > 0 && between.trim() === '');
       add(words.slice(start, end).join(''), true);
-      next = end;
     }
-    add(words.slice(next).join(''), false);
+    const [, last] = ranges.at(-1) ?? [0, 0];
+    add(words.slice(last).join(''), false);
     return parts;
   }
 }

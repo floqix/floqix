@@ -28,6 +28,7 @@ export class Disk {
       const stats = await fs.statfs(folder);
       return stats.blocks > 0 ? new Disk(folder, stats) : undefined;
     } catch (error) {
+      // Node's file functions reject with this kind of error.
       const { code, message } = error as NodeJS.ErrnoException;
       if (code === 'ENOENT') return undefined;
       throw new Error(`couldn't read how much is free in ${folder}: ${code ?? message}`);

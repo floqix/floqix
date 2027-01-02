@@ -154,10 +154,10 @@ test('is refreshing for as long as the answer takes', async (t) => {
 
 test('passes over a press of Refresh while it refreshes', async (t) => {
   // Given
-  let asked = 0;
-  const readings = readingsOf(t, async ({ limit }) => {
-    asked += 1;
-    return { reading: reading(5, limit) };
+  const asked: BusEventsRequest[] = [];
+  const readings = readingsOf(t, async (request) => {
+    asked.push(request);
+    return { reading: reading(5, request.limit) };
   });
   await open(t, readings);
   readings.refresh();
@@ -166,7 +166,7 @@ test('passes over a press of Refresh while it refreshes', async (t) => {
   readings.refresh();
 
   // Then
-  assert.equal(asked, 2);
+  assert.equal(asked.length, 2);
 });
 
 test('says how many events are new after a Refresh', async (t) => {

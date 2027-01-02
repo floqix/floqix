@@ -6,6 +6,52 @@ import { SetupCommandInput } from './setupCommandInput.ts';
 import { SetupProblem } from '../../host/setupProblem.ts';
 import { ThrownError } from '../../test-helpers/thrownError.ts';
 
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
+
+test('takes the app’s key from before the folder to mount, if there’s one, in quotes or not', () => {
+  // Given
+  const given = [[KEY], KEY.split(' '), [KEY, '--mount', '/srv/data']];
+
+  // When
+  const keys = given.map(SetupCommandInput.keyOf);
+
+  // Then
+  assert.deepEqual(keys, [KEY, KEY, KEY]);
+});
+
+test('refuses an option it doesn’t know, as one from a newer app', () => {
+  // Given
+  const args = [KEY, '--network', 'host'];
+
+  // When
+  const reading = () => SetupCommandInput.keyOf(args);
+
+  // Then
+  assert.throws(reading, SetupProblem);
+});
+
+test('takes the folder to mount, its spaces kept, none when nothing comes after --mount, or nothing when it isn’t told', () => {
+  // Given
+  const given = [[KEY, '--mount', 'C:\\Users\\me\\My Code'], [KEY, '--mount', '/srv/my', 'data/'], [KEY, '--mount', ''], [KEY, '--mount'], [KEY]];
+
+  // When
+  const folders = given.map(SetupCommandInput.mountOf);
+
+  // Then
+  assert.deepEqual(folders, ['C:\\Users\\me\\My Code', '/srv/my data', '', '', undefined]);
+});
+
+test('refuses a folder to mount that isn’t given by an absolute path', () => {
+  // Given
+  const args = [KEY, '--mount', '~/data'];
+
+  // When
+  const reading = () => SetupCommandInput.mountOf(args);
+
+  // Then
+  assert.throws(reading, SetupProblem);
+});
+
 test('publishes the server on 2222 unless it’s told another port, or 0 for any', () => {
   // Given
   const texts = [undefined, '', '2223', '0'];

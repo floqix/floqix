@@ -31,11 +31,9 @@
 // and TabClaude hands it each of its messages (see answer). The Skills page lists the server
 // as one that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
 // rather than with TabClaude.
-import type { AllSessions } from '../allSessions.main.ts';
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { JsonRpcMessage } from '../claude-client/interfaces/JsonRpcMessage.main.ts';
-import type { SavedProjectAccess } from '../../services/session-store/savedProjectAccess.main.ts';
-import type { SavedTasks } from '../../services/session-store/savedTasks.main.ts';
+import type { AppMcpServerOptions } from './interfaces/AppMcpServerOptions.main.ts';
 import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { CreateTaskTool } from './createTaskTool.main.ts';
 import { DeleteTasksTool } from './delete-tasks-tool/deleteTasksTool.main.ts';
@@ -125,16 +123,7 @@ export class AppMcpServer {
   // gives Claude the tools for the tasks on the Tasks page (tasks), which are for the one the
   // session works on unless Claude names another, and the instructions for that one, when it
   // works on one, and for a session on a host, when it's on one (onHost).
-  constructor(
-    report: (artifact: Artifact) => void,
-    {
-      tabId,
-      sessions,
-      access,
-      tasks,
-      onHost = false,
-    }: { tabId: number; sessions: AllSessions; access: SavedProjectAccess; tasks: SavedTasks; onHost?: boolean },
-  ) {
+  constructor(report: (artifact: Artifact) => void, { tabId, sessions, access, tasks, onHost = false }: AppMcpServerOptions) {
     const task = SessionTask.of(tabId, tasks);
     this.tools = [
       new ReportArtifactTool(report),

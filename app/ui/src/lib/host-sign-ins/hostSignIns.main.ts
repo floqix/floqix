@@ -2,8 +2,8 @@
 // has (ClaudeSignIn), by the host's ID, as the steps that set one up and a chat that finds
 // Claude signed out there ask, with Claude Code installed there first. It answers what the
 // page asks through window.hosts (see preload.ts): where each sign-in has got to (signIns),
-// checking one, installing Claude Code, signing in, and giving claude the code its page
-// showed; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
+// checking one, installing Claude Code, signing in, giving claude the code its page showed, and
+// stopping either; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
 // shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
 // says it isn't signed in (signedOut), when there's none (notInstalled), and through the
 // sign-in itself (of), when Anthropic refuses the sign-in there, and when Claude has answered
@@ -40,6 +40,7 @@ export class HostSignIns {
     Bridge.handle('hosts:sign-ins', () => [...HostSignIns.signIns].map(([id, signIn]): [number, SignInState] => [id, signIn.state()]));
     Bridge.handle('hosts:check-sign-in', (_event, id) => HostSignIns.of(id)?.check());
     Bridge.handle('hosts:install-claude', (_event, id) => void HostSignIns.of(id)?.install());
+    Bridge.handle('hosts:stop-sign-in', (_event, id) => HostSignIns.of(id)?.stop());
     Bridge.handle('hosts:sign-in', (_event, id, way) => {
       if (way === 'browser' || way === 'code') HostSignIns.of(id)?.signIn(way);
     });

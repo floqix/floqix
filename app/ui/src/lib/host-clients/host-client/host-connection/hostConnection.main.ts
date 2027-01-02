@@ -48,7 +48,7 @@ export class HostConnection {
   // The last attempt, which resolves once it has ended, however it did.
   private attempt?: Promise<void>;
   // The next attempt, while one waits its time.
-  private retry?: ReturnType<typeof setTimeout>;
+  private retry?: NodeJS.Timeout;
   // Set once the app no longer has the host (see close).
   private closed = false;
   // The status last told (see onStatus).

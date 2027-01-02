@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "monocart-coverage-reports": "^3.3.2",
+    "monocart-coverage-reports": "^3.3.3",
     "typescript": "~7.1.2"
   }
 }

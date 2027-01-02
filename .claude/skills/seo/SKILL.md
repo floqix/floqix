@@ -59,9 +59,9 @@ Technical work, which is done once and then checked:
   - `SoftwareApplication` with `name`, `applicationCategory: "DeveloperApplication"`, `operatingSystem` "Windows, macOS, Linux", `offers` at `price: 0`, `url`, `downloadUrl`, `license`, `codeRepository` (via `sameAs`), `description`, `image`. Google's rich result for software also needs `aggregateRating` or `review`. Floqix has neither, so it won't get a rich result, and that's fine: never invent one. The markup still says exactly what Floqix is to every crawler that reads it.
   - `Organization` with `name`, `url`, `logo`, and `sameAs` linking to the GitHub organization and repository.
   - `Article` and `BreadcrumbList` on each page of the documentation but its home page, which its build writes from the page (`StructuredData` in `app/doc/src/docs-site/page-layout/`). Google no longer has rich results for how-tos or lists of questions, so leave those types out.
-  - Check it with the Rich Results Test and the Schema Markup Validator, then with URL Inspection in Search Console.
+  - Check it with the Schema Markup Validator, which also answers a request from a shell, `curl -s https://validator.schema.org/validate --data-urlencode url=<the page's URL>`. The Rich Results Test, and URL Inspection in Search Console, ask for a Google sign-in, so the user does those.
 - **Speed**: Core Web Vitals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile). The WebGL field and the web fonts are the risks: keep the canvas out of LCP, which should be the hero's text or screenshot, keep `font-display: swap`, and reserve space for images with `width` and `height`.
-- **Crawlable text**: everything that matters is in the HTML, not drawn by JavaScript. `page.js` fills in the release links, so the static HTML still needs to say what Floqix is and link to the releases page, as it does now.
+- **Crawlable text**: everything that matters is in the HTML, not drawn by JavaScript. `downloads.js` fills in the release links, so the static HTML still needs to say what Floqix is and link to the releases page, as it does now.
 
 Words on the page:
 
@@ -73,7 +73,7 @@ Words on the page:
 
 Adding pages: one page can rank for its brand and a few phrases. Ranking for many more phrases takes pages written for them. Each of these is a real page only if the user wants it, and only with true, first-hand content:
 
-- **The documentation,** at https://floqix.com/docs/, has a page for each feature, and a how-to guide for each thing that people search for how to do, titled in their words: "Run Claude Code on a remote server over SSH". Ten pages are written, and `app/doc/CLAUDE.md` lists those still to come and says how to write one. Each is a Markdown file, and the build gives it its title, description, canonical link, structured data and place in the sitemap. A setting gets a page of its own only where people search for it.
+- **The documentation,** at https://floqix.com/docs/, has a page for each feature, and a how-to guide for each thing that people search for how to do, titled in their words: "Run Claude Code on a remote server over SSH". `app/doc/CLAUDE.md` lists those still to come, and says how to write one. Each is a Markdown file, and the build gives it its title, description, canonical link, structured data and place in the sitemap. A setting gets a page of its own only where people search for it.
 - **The release notes,** at `/releases/`, mirror the releases, which gives the site fresh dates.
 - **A comparison page,** which the site doesn't have, would be fair and dated, and say where the other is better.
 

@@ -1,4 +1,4 @@
-// Tests for IdSource (idSource.ts), with what server.test.ts doesn't check through the
+// Tests for IdSource (idSource.ts), with what hostServer.test.ts doesn't check through the
 // connections it makes, which tell their answers apart by them: which ids they are.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

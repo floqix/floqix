@@ -59,11 +59,8 @@ test("a commit that isn't pushed is asked about again once its answer is 3 secon
 test("a commit that's pushed isn't asked about again", async (t) => {
   // Given
   t.mock.timers.enable({ apis: ['Date'] });
-  let asked = 0;
-  const finder = new CommitPageFinder(async () => {
-    asked += 1;
-    return PUSHED;
-  });
+  const find = t.mock.fn(async () => PUSHED);
+  const finder = new CommitPageFinder(find);
   finder.refresh(FIRST);
   await taken();
 
@@ -72,7 +69,7 @@ test("a commit that's pushed isn't asked about again", async (t) => {
   finder.refresh(FIRST);
 
   // Then
-  assert.equal(asked, 1);
+  assert.equal(find.mock.callCount(), 1);
 });
 
 test("a commit pushed since it was last asked about is found where it is", async (t) => {
@@ -134,13 +131,11 @@ test("a commit being asked about gives its own page once it's found, not the las
   assert.deepEqual(page, PUSHED_TOO);
 });
 
-test('when asking about a commit fails, the next time asks again', async () => {
+test('when asking about a commit fails, the next time asks again', async (t) => {
   // Given
-  let asked = 0;
-  const finder = new CommitPageFinder(() => {
-    asked += 1;
-    return asked === 1 ? Promise.reject(new Error('no answer')) : Promise.resolve(PUSHED);
-  });
+  const find = t.mock.fn(async () => PUSHED);
+  find.mock.mockImplementationOnce(() => Promise.reject(new Error('no answer')));
+  const finder = new CommitPageFinder(find);
   finder.refresh(FIRST);
   await taken();
 

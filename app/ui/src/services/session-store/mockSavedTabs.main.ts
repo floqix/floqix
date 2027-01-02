@@ -4,9 +4,11 @@
 // (ON_TASK), which is the only task until a test adds others.
 import { AllSessions } from '../../lib/allSessions.main.ts';
 import type { Host, Project, ProjectAccess, SavedTab, SavedTabs, SavedTask, Task, TaskContents } from '../../lib/bridge.ts';
+import type { HostConnectionStatus } from '../../lib/interfaces/HostConnectionStatus.main.ts';
 import type { NamedProject } from '../../lib/interfaces/NamedProject.ts';
 import type { NamedTask } from '../../lib/interfaces/NamedTask.ts';
 import type { ConversationNow } from '../../lib/interfaces/ConversationNow.main.ts';
+import { TestHostConnectionStatus } from '../../lib/testHostConnectionStatus.main.ts';
 import { SavedProjectAccess } from './savedProjectAccess.main.ts';
 import { SavedTasks } from './savedTasks.main.ts';
 
@@ -26,7 +28,7 @@ export class MockSavedTabs {
   withBackgroundWork: number[] = [];
   asking: number[] = [];
   readonly conversations = new Map<number, ConversationNow>();
-  private readonly connections = new Map<number, ReturnType<AllSessions['connectionTo']>>();
+  private readonly connections = new Map<number, HostConnectionStatus>();
 
   // T-12 is in progress, with a name, a description, a project and a priority, unless a
   // test gives it others (task).
@@ -66,7 +68,7 @@ export class MockSavedTabs {
   // dropped (offlineSince), if it did. The app keeps none to a host for the status 'none'.
   addHost(host: Host, status = 'connected', offlineSince?: number) {
     this.saved = { ...this.saved, hosts: [...(this.saved.hosts ?? []), host] };
-    if (status !== 'none') this.connections.set(host.id, { status: () => status, offlineSince: () => offlineSince });
+    if (status !== 'none') this.connections.set(host.id, new TestHostConnectionStatus(status, offlineSince));
   }
 
   // Every session, as any session has them.

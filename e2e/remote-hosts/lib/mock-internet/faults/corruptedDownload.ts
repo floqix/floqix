@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { SiteAnswer } from '../siteAnswer.ts';
+import { DownloadOffset } from './downloadOffset.ts';
 import { Fault } from './fault.ts';
 
 // Each of the site's downloads comes whole, but with one byte of it changed, as a faulty
@@ -24,12 +25,12 @@ export class CorruptedDownload extends Fault {
   }
 
   private async *changed(body: Readable, after: number) {
-    let left = after;
+    const offset = new DownloadOffset(after);
     for await (const chunk of body) {
       // What a stream of a site's answer reads is bytes, and the copy is this one's to change.
       const bytes = Buffer.from(chunk as Buffer);
-      if (left >= 0 && left < bytes.length) bytes[left] ^= 0xff;
-      left -= bytes.length;
+      const at = offset.nextIndex(bytes);
+      if (at !== undefined) bytes[at] ^= 0xff;
       yield bytes;
     }
   }

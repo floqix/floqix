@@ -107,8 +107,11 @@ test("the copies of your skills in the project are among the skills, but aren't 
 });
 
 test("answers that aren't as claude gives them say that Claude has nothing", () => {
+  // Given
+  const replies = { settings: { sources: 3 }, mcpServers: [{}, { name: 3, scope: 'project' }], loaded: { plugins: {} } };
+
   // When
-  const customizations = CustomizationReplies.customizations({}, noCopies, { settings: { sources: 3 }, mcpServers: [{}, { name: 3, scope: 'project' }], loaded: { plugins: {} } });
+  const customizations = CustomizationReplies.customizations({}, noCopies, replies);
 
   // Then
   assert.deepEqual(customizations, { skills: [], project: { skills: [], mcpServers: [], plugins: [] } });

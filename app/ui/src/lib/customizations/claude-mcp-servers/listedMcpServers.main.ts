@@ -147,7 +147,7 @@ export class ListedMcpServers {
 
   // How claude reaches a server, by its config: its kind, or, when claude names none, a
   // program when it has a command and the web otherwise.
-  private static transportOf(config: ClaudeMcpServer['config']) {
+  private static transportOf(config?: ClaudeMcpServer['config']) {
     const named = typeof config?.type === 'string' ? ListedMcpServers.TRANSPORTS.get(config.type) : undefined;
     return named ?? (typeof config?.command === 'string' ? 'stdio' : 'web');
   }

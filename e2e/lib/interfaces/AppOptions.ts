@@ -13,7 +13,7 @@ import type { CommandOutputs } from './CommandOutputs.ts';
 //   they show from a chat's first message on, once its claude says what it works with.
 // - args: more of the app's command line, such as --mock-hosts.
 // - release: the repository's latest release, as GitHub's API gives it, for the app's
-//   look for a new version (see mocks.cts); without it, GitHub has none.
+//   look for a new version (see AppInternet); without it, GitHub has none.
 // - releases: the repository's releases, as GitHub's API lists them, for the recent
 //   versions Settings lists; without them, GitHub has none.
 // - hostServer: the latest version of the host server, as floqix.com says it, for the app's

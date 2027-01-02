@@ -10,14 +10,11 @@ import { TextPiece } from './textPiece.ts';
 export class ChipPieces {
   // The pieces of text, with each skill it names that skills has as a chip.
   static fromText(text: string, skills: SlashCommand[]): ChipPiece[] {
-    const pieces: ChipPiece[] = [];
-    let from = 0;
-    for (const reference of SkillReferences.in(text, skills).filter((each) => each.skill)) {
-      pieces.push(new TextPiece(text.slice(from, reference.start)), new SkillPiece(reference.name));
-      from = reference.end;
-    }
-    pieces.push(new TextPiece(text.slice(from)));
-    return pieces.filter((piece) => piece.toText() !== '');
+    const references = SkillReferences.in(text, skills).filter((each) => each.skill);
+    // Each skill, after the text between it and the one before, and then the text that's left.
+    const pieces = references.flatMap(({ name, start }, i): ChipPiece[] => [new TextPiece(text.slice(references[i - 1]?.end ?? 0, start)), new SkillPiece(name)]);
+    const rest = new TextPiece(text.slice(references.at(-1)?.end ?? 0));
+    return [...pieces, rest].filter((piece) => piece.toText() !== '');
   }
 
   // pieces, with each skill their text names that skills has as a chip, and their chips as

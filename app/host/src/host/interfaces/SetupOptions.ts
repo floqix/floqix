@@ -7,6 +7,11 @@ export interface SetupOptions {
   // free.
   port: number;
 
+  // The folder of the host's for its container to have mounted (see MountedFolder), or '' for
+  // none. Left out, a container that's there keeps the one it has. An SSH host takes none, as
+  // Claude works in the host's own folders there.
+  mount?: string;
+
   // The app's one-time pairing code (see PairingCode), which the command of an app from before
   // pairing doesn't give.
   code?: string;

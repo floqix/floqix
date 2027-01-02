@@ -59,6 +59,9 @@ export class TabClaudeManager {
   private static keptRecords?: HostClaudeRecords;
   private static tookUp = false;
 
+  // The skills installed in each session, kept in the app's data folder too (see skills).
+  private static keptSkills?: SessionSkills;
+
   // Has the claude that the chat of run works with answer the run's message (message): now,
   // while it works on nothing, or else once it has done with the runs before it.
   //
@@ -95,7 +98,7 @@ export class TabClaudeManager {
     claude?.end();
     SessionPermissions.forget(tabId);
     ReportedArtifacts.forget(tabId);
-    void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaudeManager.skillsFolderOf(tabId)));
+    void (claude?.closed ?? Promise.resolve()).then(() => TabClaudeManager.skills().forget(tabId));
   }
 
   // Tells page, whose chat has started over, all it may not have of the chat's claude beyond the
@@ -118,7 +121,7 @@ export class TabClaudeManager {
   // them with the chat, installed in its session (see SessionSkills): its claude, if one is
   // running, loads or drops the ones that changed at once, and is given their folders to read.
   static installSkills(tabId: number, folders: unknown) {
-    if (SessionSkills.sync(TabClaudeManager.skillsFolderOf(tabId), folders)) TabClaudeManager.of(tabId)?.reloadSkills();
+    if (TabClaudeManager.skills().of(tabId).sync(folders)) TabClaudeManager.of(tabId)?.reloadSkills();
   }
 
   // Takes up each claude that the app left at work on a host when it last quit (see the top
@@ -178,7 +181,7 @@ export class TabClaudeManager {
   // TaskCustomizations). undefined when claude couldn't say.
   static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
     const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
-    const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.taskSkillsFolder(), customizations }, workplace);
+    const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.skills().ofTask(), customizations }, workplace);
     return ClaudeCustomizations.read(claude, customizations);
   }
 
@@ -211,7 +214,7 @@ export class TabClaudeManager {
 
   // What the app adds to the session of the tab with the ID tabId, as it is now.
   private static additionsOf(tabId: number): SessionAdditions {
-    return { skillsFolder: TabClaudeManager.skillsFolderOf(tabId), customizations: TabClaudeManager.customizationsOf(tabId) };
+    return { skillsFolder: TabClaudeManager.skills().of(tabId), customizations: TabClaudeManager.customizationsOf(tabId) };
   }
 
   // What the session of the tab with the ID tabId has of what you've added to Claude, by the
@@ -231,6 +234,11 @@ export class TabClaudeManager {
     return TabClaudeManager.keptRecords;
   };
 
+  private static readonly skills = () => {
+    TabClaudeManager.keptSkills ??= new SessionSkills(path.join(app.getPath('userData'), 'chat-skills'));
+    return TabClaudeManager.keptSkills;
+  };
+
   // What Claude is doing in the chat of the tab with the ID tabId (see ClaudeActivity):
   // whether it works on a message of yours or on a turn it started by itself, whether it only
   // has work in the background there, and whether it waits on you.
@@ -242,17 +250,4 @@ export class TabClaudeManager {
 
   // What has been said in the chat of the tab with the ID tabId, as it is now.
   private static readonly conversationOf = (tabId: number) => ChatRuns.conversationNow(tabId, SessionStore.savedChat(tabId)?.messages ?? []);
-
-  // The folder a task's page reads its skills with (see customizationsForTask), which has no
-  // skills linked into it, as a new session has none installed.
-  private static taskSkillsFolder() {
-    return path.join(app.getPath('userData'), 'chat-skills', 'task');
-  }
-
-  // The folder the app keeps in its data folder for the chat of the tab with the ID
-  // tabId, which the skills installed in the chat's session are linked into for its
-  // claude to load (see SessionSkills in sessionSkills.main.ts).
-  private static skillsFolderOf(tabId: number) {
-    return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
-  }
 }

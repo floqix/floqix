@@ -3,26 +3,9 @@
 // app's: one that's asked about its sign-in (MockClaudeAuth), or how much of the plan is used
 // (MockClaudeUsage), or one that crashes (MockCrashingClaude), each of which says what it does.
 import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
-import type { ProcessEvent } from '../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
-import type { ProcessEventBody } from '../../../../../host/src/protocol/interfaces/ProcessEventBody.ts';
-import type { MockHost } from '../interfaces/MockHost.main.ts';
-import type { MockHostProcess } from '../interfaces/MockHostProcess.main.ts';
+import { MockHostProcess } from '../mockHostProcess.main.ts';
 
-export abstract class MockHostClaude implements MockHostProcess {
-  protected readonly host: MockHost;
-  private readonly name: string;
-  private readonly onEvent: (event: ProcessEvent) => void;
-  // How many events it has had.
-  private events = 0;
-
-  // The claude the app started on host as the process named name. onEvent is told each thing
-  // it does.
-  constructor(name: string, host: MockHost, onEvent: (event: ProcessEvent) => void) {
-    this.name = name;
-    this.host = host;
-    this.onEvent = onEvent;
-  }
-
+export abstract class MockHostClaude extends MockHostProcess {
   // Does what claude does with args. With links, it hands on the pages it opens in a
   // browser.
   abstract start(args: string[], links: boolean): void;
@@ -43,9 +26,5 @@ export abstract class MockHostClaude implements MockHostProcess {
 
   kill() {
     this.tell({ type: 'exit', signal: 'SIGTERM' });
-  }
-
-  protected tell<Body extends ProcessEventBody>(body: Body) {
-    this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 }

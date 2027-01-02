@@ -68,31 +68,31 @@ test('a stop before claude has the message holds, and interrupts nothing', () =>
   assert.deepEqual({ stopped, stopping: run.isStopping(), events: page.events }, { stopped: true, stopping: true, events: [] });
 });
 
-test('stopping a run that waits its turn drops it', () => {
+test('stopping a run that waits its turn drops it', (t) => {
   // Given
   const { run } = newRun();
-  let dropped = 0;
-  run.waitsInLine(() => (dropped += 1));
+  const drop = t.mock.fn();
+  run.waitsInLine(drop);
 
   // When
   run.stop();
 
   // Then
-  assert.equal(dropped, 1);
+  assert.equal(drop.mock.callCount(), 1);
 });
 
-test('a stop once claude is about to start on a run that waited drops nothing', () => {
+test('a stop once claude is about to start on a run that waited drops nothing', (t) => {
   // Given
   const { run } = newRun();
-  let dropped = 0;
-  run.waitsInLine(() => (dropped += 1));
+  const drop = t.mock.fn();
+  run.waitsInLine(drop);
   run.leavesLine();
 
   // When
   run.stop();
 
   // Then
-  assert.deepEqual({ dropped, stopping: run.isStopping() }, { dropped: 0, stopping: true });
+  assert.deepEqual({ dropped: drop.mock.callCount(), stopping: run.isStopping() }, { dropped: 0, stopping: true });
 });
 
 test('stopping a run that claude works on interrupts claude', () => {

@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import http, { type RequestListener } from 'node:http';
 import net, { type AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
-import type { PullLine } from '../PullLine.main.ts';
+import type { PullLine } from '../interfaces/PullLine.main.ts';
 import { DockerImage } from './dockerImage.main.ts';
 
 // A connection to a mock of Docker's API, which answers each request with answer, and goes

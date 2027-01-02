@@ -7,8 +7,8 @@
 // Each artifact Claude reports goes to the chat's page as a run event of type artifact,
 // with when (see RunEvent in bridge.ts), which the chat keeps with its conversation and
 // its side panel shows, and is kept for a chat that starts over (see ReportedArtifacts in
-// claude-input's lib/tab-claude-manager/tab-claude/). The app's own skill, harness, tells Claude when to report
-// (see plugin/CLAUDE.md in the app's folder).
+// claude-input's lib/tab-claude-manager/). The app's own skill, harness, tells Claude when
+// to report (see plugin/CLAUDE.md in the app's folder).
 import type { Artifact } from '../../bridge.ts';
 import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import { ArtifactReport } from './artifactReport.main.ts';
