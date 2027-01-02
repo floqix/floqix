@@ -22,7 +22,7 @@ function html(t: TestContext, body: string) {
     .write('images/tasks.webp', WIDE)
     .write('images/window.webp', WIDE)
     .write('images/window-narrow.webp', NARROW);
-  for (const name of ['check', 'info', 'warning', 'task-statuses/done']) folder.write(`icons/${name}.svg`, ICON);
+  for (const name of ['check', 'dots-vertical', 'info', 'warning', 'task-statuses/done']) folder.write(`icons/${name}.svg`, ICON);
   const pages = new Pages(join(folder.path, 'pages'));
   const icons = new Icons(join(folder.path, 'icons'), folder.path);
   return new PageRenderer(pages.find('tasks.md') ?? pages.home, pages, new Repository(folder.path), icons, folder.path).render();
@@ -40,7 +40,7 @@ test('makes steps of a numbered list whose items start with a heading', (t) => {
   const written = html(t, body);
 
   // Then
-  const steps = '<li><h3 id="click-new-task">Click New task</h3>\n<p>It opens a page.</p>\n</li><li><h3 id="name-it">Name it</h3>\n</li>';
+  const steps = '<li><h3 id="click-new-task"><a href="#click-new-task">Click New task</a></h3>\n<p>It opens a page.</p>\n</li><li><h3 id="name-it"><a href="#name-it">Name it</a></h3>\n</li>';
   assert.equal(written, `<ol class="steps" role="list">${steps}</ol>\n`);
 });
 
@@ -64,7 +64,19 @@ test('makes a table of names, with their icons, a list of what each means', (t) 
   const written = html(t, body);
 
   // Then
-  assert.equal(written, `<dl class="names"><div><dt>${icon('done')} <strong>Done</strong></dt><dd>Nothing is left.</dd></div></dl>\n`);
+  assert.equal(written, `<dl class="names with-icons"><div><dt>${icon('done')} <strong>Done</strong></dt><dd>Nothing is left.</dd></div></dl>\n`);
+});
+
+test('draws an icon that is part of a name or a sentence where it is', (t) => {
+  // Given
+  const body = '| Part | What it does |\n| --- | --- |\n| **![Actions](../icons/dots-vertical.svg) menu** | Deletes the task. |\n\nOpen its ![actions](../icons/dots-vertical.svg) menu.';
+
+  // When
+  const written = html(t, body);
+
+  // Then
+  const names = `<dl class="names"><div><dt><strong>${icon('dots-vertical', 'Actions')} menu</strong></dt><dd>Deletes the task.</dd></div></dl>\n`;
+  assert.equal(written, `${names}<p>Open its ${icon('dots-vertical', 'actions')} menu.</p>\n`);
 });
 
 test('keeps any other table, with the column each cell is in for narrow screens', (t) => {
@@ -101,6 +113,18 @@ test('says where commands run, and leaves their quotes as they are', (t) => {
   // Then
   const head = '<div class="code-head"><span>On the container’s machine</span><button class="copy" type="button">Copy</button></div>';
   assert.equal(written, `<div class="code">${head}<pre><code>sudo sh -c &quot;echo 'hi'&quot; &gt; log</code></pre></div>\n`);
+});
+
+test("has no Copy over commands with something to fill in, as they wouldn't run as they are", (t) => {
+  // Given
+  const body = '```sh\necho <pairing code> | sudo sh\n```\n\n```sh\nsort < names > sorted\n```';
+
+  // When
+  const written = html(t, body);
+
+  // Then
+  const copies = written.split('<div class="code">').slice(1).map((block) => block.includes('class="copy"'));
+  assert.deepEqual(copies, [false, true]);
 });
 
 test('keeps each option of a command in a sentence on one line, as it would break at its hyphens', (t) => {

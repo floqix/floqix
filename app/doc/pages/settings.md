@@ -47,7 +47,7 @@ If your organization sets the level for you, the menu says so, and you can't cha
 
 ## In a project
 
-In the sidebar, open the project's **⋮** menu and click **Project settings**. The page has two tabs, **Skills** and **Settings**.
+In the sidebar, open the project's ![actions](../icons/dots-vertical.svg) menu and click **Project settings**. The page has two tabs, **Skills** and **Settings**.
 
 ![A project's Settings tab, with its name, its folder, and under Advanced, how many of its sessions may run at once.](../images/project-settings.webp)
 

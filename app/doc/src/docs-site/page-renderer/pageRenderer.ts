@@ -31,9 +31,11 @@ export class PageRenderer extends Renderer {
     return new Parser({ renderer: this }).parse(tokens);
   }
 
+  // A heading links to itself, for someone to copy the URL of what's under it.
   heading(heading: Tokens.Heading) {
     const { depth, tokens } = heading;
-    return `<h${depth} id="${this.page.anchorOf(heading)}">${this.line(tokens)}</h${depth}>\n`;
+    const anchor = this.page.anchorOf(heading);
+    return `<h${depth} id="${anchor}"><a href="#${anchor}">${this.line(tokens)}</a></h${depth}>\n`;
   }
 
   // A picture on a line of its own gets the panel that every picture of the app has, with its title,
@@ -77,7 +79,8 @@ export class PageRenderer extends Renderer {
 
   private names({ rows }: Tokens.Table) {
     const entries = rows.map(([name, meaning]) => `<div><dt>${this.line(name.tokens)}</dt><dd>${this.line(meaning.tokens)}</dd></div>`);
-    return `<dl class="names">${entries.join('')}</dl>\n`;
+    const haveIcons = rows.every(([name]) => name.tokens[0]?.type === 'image');
+    return `<dl class="names${haveIcons ? ' with-icons' : ''}">${entries.join('')}</dl>\n`;
   }
 
   // On a narrow screen each row is a block of its own, where the stylesheet puts a cell's column
@@ -98,10 +101,11 @@ export class PageRenderer extends Renderer {
     return `${this.line(tokens.slice(0, -1))}<small>${this.line(where.tokens ?? [])}</small>`;
   }
 
-  // Commands to copy. What's after the language says where they run, such as "sh On the server".
+  // Commands to copy. What's after the language says where they run, such as "sh On the server". Those
+  // with something to fill in, such as <pairing code>, have no Copy, as they wouldn't run as they are.
   code({ text, lang = '' }: Tokens.Code) {
     const where = lang.replace(/^\S+\s*/, '') || 'Terminal';
-    const copy = '<button class="copy" type="button">Copy</button>';
+    const copy = /<\w[^<>]*>/.test(text) ? '' : '<button class="copy" type="button">Copy</button>';
     return `<div class="code"><div class="code-head"><span>${Html.escape(where)}</span>${copy}</div><pre><code>${Html.escape(text)}</code></pre></div>\n`;
   }
 

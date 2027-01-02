@@ -20,7 +20,7 @@
 
   --ground: light-dark(#fff, #12141c);
   --ink: light-dark(#191c27, #e8eaf2);
-  /* What explains the words in ink: a lead, a step, what a setting does. */
+  /* What explains the words in ink: a lead, what a setting does. */
   --text: light-dark(#3d4252, #c3c8d7);
   --muted: light-dark(#585d6e, #9ba1b4);
   --accent: light-dark(#37489b, #aab7f3);
@@ -190,13 +190,15 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .sections a:hover { color: var(--ink); }
 .sections a[aria-current] { color: var(--accent); font-weight: 550; }
 
-/* What a page is written with. */
+/* What a page is written with. Its tables go by how wide it is, as the list of pages takes some of the
+   window's width, or none. */
 
+.body { container: body / inline-size; }
 .body > h2:first-child { margin-top: 2.75rem; }
 .body > p:first-child { margin-top: 1rem; }
 .body > p, .body > ul, .body > ol:not(.steps) { max-width: var(--measure); }
 .body p + p, .body p + ul, .body p + ol, .body ul + p, .body ol + p, .body dl + p { margin-top: .75rem; }
-.body figure + p, .body .code + p, .body .note + p, .body table + p, .body table + ul, .body .names:has(dt .icon) + p { margin-top: 1.25rem; }
+.body figure + p, .body .code + p, .body .note + p, .body table + p, .body table + ul, .body .with-icons + p { margin-top: 1.25rem; }
 .body p + .steps { margin-top: 1.5rem; }
 .body .steps + p { margin-top: 2rem; }
 .body h2 + figure, .body h2 + .names, .body h2 + table { margin-top: 1.25rem; }
@@ -232,7 +234,7 @@ figcaption { margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: v
 .steps > li { position: relative; padding-left: 3rem; counter-increment: step; }
 .steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; }
 .steps h3 { margin: 0; line-height: 1.875rem; }
-.steps p { max-width: var(--measure); color: var(--text); }
+.steps p { max-width: var(--measure); }
 .steps h3 + p { margin-top: .125rem; }
 .steps figure { margin-top: 1rem; padding: 1.25rem; }
 
@@ -248,10 +250,10 @@ figcaption { margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: v
 .names > div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 1.25rem; padding: .75rem 0; border-top: 1px solid var(--line); }
 .names > div:first-child { border-top: 0; }
 .names dd { max-width: var(--measure); color: var(--text); }
-.names:has(dt .icon) { border: 1px solid var(--line); border-radius: 12px; }
-.names:has(dt .icon) > div { grid-template-columns: 9.25rem minmax(0, 1fr); gap: .75rem; padding: .75rem 1rem; }
-.names dt:has(.icon) { display: flex; gap: .75rem; }
-.names dt .icon { margin-top: .1875rem; stroke-width: 1.7; }
+.with-icons { border: 1px solid var(--line); border-radius: 12px; }
+.with-icons > div { grid-template-columns: 9.25rem minmax(0, 1fr); gap: .75rem; padding: .75rem 1rem; }
+.with-icons dt { display: flex; gap: .75rem; }
+.with-icons dt > .icon { margin-top: .1875rem; stroke-width: 1.7; }
 
 .icon-no-status, .icon-to-do { color: light-dark(#6f6f6f, #a3a7b5); }
 .icon-in-progress { color: light-dark(#1d5ad6, #8fb2ff); }
@@ -272,6 +274,19 @@ table code { white-space: nowrap; }
 tbody th > strong:first-child { display: block; }
 tbody th > strong:first-child + br, br:has(+ small) { display: none; }
 small { display: block; margin-top: .1875rem; font-size: .84375rem; line-height: 1.45; color: var(--muted); }
+
+/* Where a page is too narrow for columns, each row is a block, with a cell's column header before it. */
+@container body (width < 36rem) {
+  .names > div, .with-icons > div { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .with-icons dd { padding-left: 2rem; }
+
+  table, tbody, tr, tbody th, table:has(small) tbody th, td { display: block; width: auto; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tr { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  tbody th, td { padding: 0; border: 0; }
+  td { margin-top: .5rem; }
+  td::before { content: attr(data-column) ": "; color: var(--muted); }
+}
 
 /* Commands for a terminal. */
 
@@ -315,18 +330,25 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 .home li a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home li:hover a { color: var(--accent); }
 
-.start { display: grid; gap: 1.125rem 2.5rem; margin-top: 1.75rem; counter-reset: start; }
-.start li { padding: .25rem 0 .25rem 2.75rem; counter-increment: start; }
-.start li::before { content: counter(start); position: absolute; left: 0; top: .25rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; }
+.start { display: grid; gap: 1.25rem 2.5rem; margin-top: 1.5rem; counter-reset: start; }
+.start li { padding-left: 2.75rem; counter-increment: start; }
+.start li::before { content: counter(start); position: absolute; left: 0; top: .1875rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; }
 .start a, .topics a { font-weight: 600; }
+.start a { display: inline-flex; align-items: center; gap: .125rem; min-height: 2.25rem; }
+/* The one thing to do first is the page's one button. */
+.start li:first-child a { padding: 0 .625rem 0 1rem; border-radius: 9px; background: var(--accent); color: var(--ground); }
+.start li:first-child:hover a { background: light-dark(#2a3570, #c8d1fb); color: var(--ground); }
 .start span, .topics span { display: block; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
+.start span { margin-top: .25rem; }
+.home li .icon { width: 1.125rem; height: 1.125rem; color: var(--bullet); }
+.start li:first-child .icon { color: inherit; }
+.topics .icon { display: inline-block; margin-left: .125rem; vertical-align: -.1875rem; }
 
 .topics { display: grid; gap: 1.375rem 2.5rem; margin-top: 1.25rem; }
 .topics span { margin-top: .125rem; }
 .home section > p { max-width: var(--measure); margin-top: 1.5rem; font-size: .9375rem; line-height: 1.55; color: var(--muted); }
 .titles li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .titles a { line-height: 1.4; font-weight: 550; }
-.titles .icon { width: 1.125rem; height: 1.125rem; color: var(--bullet); }
 
 /* Its columns go by the room it has, as the list of pages takes some of the window's. */
 @container (width >= 30rem) {
@@ -387,17 +409,6 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
   .steps figure, .steps .code { margin-left: -2.75rem; }
   .steps figure { padding: .75rem; }
 
-  .names > div { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
-  .names:has(dt .icon) > div { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
-  .names:has(dt .icon) dd { padding-left: 2rem; }
-
-  table, tbody, tr, tbody th, table:has(small) tbody th, td { display: block; width: auto; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  tr { padding: 1rem 0; border-bottom: 1px solid var(--line); }
-  tbody th, td { padding: 0; border: 0; }
-  td { margin-top: .5rem; }
-  td::before { content: attr(data-column) ": "; color: var(--muted); }
-
   .home { padding: 0 1.25rem 3rem; }
   .hero { padding-top: 2rem; }
   .hero h1 { font-size: 2.375rem; }
@@ -422,6 +433,6 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 /* The system's own high-contrast colours leave out backgrounds and shadows, so what only those set
    apart gets a line. */
 @media (forced-colors: active) {
-  .search label, .search-results, .code, .note, figure img { border: 1px solid; }
+  .search label, .search-results, .code, .note, figure img, .start li:first-child a { border: 1px solid; }
   .search label:focus-within, .search-results [aria-selected="true"] a, .pages li a[aria-current] { outline: 2px solid Highlight; }
 }

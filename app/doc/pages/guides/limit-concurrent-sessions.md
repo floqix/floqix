@@ -8,7 +8,7 @@ A limit of 1 keeps two sessions from changing the same files at the same time. A
 
 1. ### Open the project's settings
 
-   In the sidebar, open the project's **⋮** menu and click **Project settings**.
+   In the sidebar, open the project's ![actions](../../icons/dots-vertical.svg) menu and click **Project settings**.
 
    ![A project in the sidebar with its menu open: Rename, Project settings, and Delete project.](../../images/project-menu.webp)
 

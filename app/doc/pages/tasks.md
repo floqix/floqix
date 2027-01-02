@@ -15,7 +15,7 @@ Tasks are work for Claude that you write down once. Start one, and Claude works 
 | **Priority** | How much the task matters, from Urgent to Low. |
 | **Open** | Opens the session that works on the task. |
 | **Start** | Has Claude start on a task that has no status yet. Setting its status to To do does the same. |
-| **⋮ menu** | Edits the task, marks it as done, or deletes it. |
+| **![Actions](../icons/dots-vertical.svg) menu** | Edits the task, marks it as done, or deletes it. |
 | **Add a task by name** | Saves a task for later. Type its name and press Enter. |
 
 ### Work faster in the list
