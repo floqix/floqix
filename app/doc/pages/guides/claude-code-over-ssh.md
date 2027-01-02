@@ -34,7 +34,7 @@ Floqix can run Claude Code on a Linux server and show its sessions beside your l
 
    ![The command in the Add a host dialog, with the button Copy. Under it, Floqix waits for its host server to answer on port 2222.](../../images/ssh-command.webp)
 
-   Log in to the server as the user that Claude should work as, and run the command there. It looks like this, with the code and the key filled in:
+   Log in to the server as the user that Claude should work as, and run the command there. It looks like this, but with the code and the key filled in:
 
    ```sh On the server
    echo <pairing code> | sudo sh -c "$(curl -fsSL https://floqix.com/host.sh)" floqix '<Floqix's public key>'
