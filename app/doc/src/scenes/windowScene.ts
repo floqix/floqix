@@ -29,7 +29,7 @@ export class WindowScene extends Scene {
     .thinking()
     .call('read-1', 'Read', { file_path: WindowScene.FILE })
     .result('read-1', WindowScene.CODE)
-    .text("`total()` only adds up the items, so I'll take the gift card off there. The card keeps what it doesn't need to pay.")
+    .text("`total()` only adds up the items, so I'll take the gift card off there. The card keeps what it doesn't need to pay, for the next order.")
     .call('edit-1', 'Edit', WindowScene.EDIT)
     .ask('ask-1', { tool_name: 'Edit', input: WindowScene.EDIT, description: WindowScene.FILE, tool_use_id: 'edit-1' })
     .wait(600_000)
@@ -48,7 +48,7 @@ export class WindowScene extends Scene {
       { title: 'Speed up reindexing', projectId: Shop.SEARCH },
       { title: 'Tune the ranking', projectId: Shop.SEARCH },
     ]);
-    const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [WindowScene.ASKING] }, 800, 560);
+    const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [WindowScene.ASKING] }, Scene.SESSION_WINDOW_WIDTH, 620);
     await Shop.connect(app);
     await app.click(Scene.row('Speed up reindexing'));
     await app.send('A full reindex takes 40 minutes. Get it under 10.');
@@ -58,6 +58,7 @@ export class WindowScene extends Scene {
     await app.click(Scene.row('Accept gift cards'));
     await app.send('Let customers pay with a gift card.');
     await app.find(WindowScene.ALLOW);
+    await app.resize(Scene.SESSION_WINDOW_WIDTH, 560);
     await this.picture(app, 'window');
     await app.resize(900, 760);
     await this.picture(app, 'permission-prompt', WindowScene.PROMPT);

@@ -356,12 +356,15 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 }
 
 @container (width >= 44rem) {
-  .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem; align-items: center; }
-  /* The picture is flush with the panel's foot and its right, which cuts it off where it would be too
-     small to read. */
-  .hero figure { padding: 1.5rem 0 0 1.5rem; }
-  .hero img { width: max(31rem, 100%); max-width: none; border-radius: 10px 0 0; }
   .columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 4rem; }
+}
+
+/* Beside the lead, the app's window runs off its panel, which is flush with its foot and cuts it off
+   just past the chat, 648px along its 688, so that what shows of it is large enough to read. */
+@container (width >= 54rem) {
+  .hero { grid-template-columns: minmax(16.5rem, 1fr) minmax(0, 36.25rem); gap: 2.5rem; align-items: center; }
+  .hero figure { padding: 1.5rem 0 0 1.5rem; }
+  .hero img { width: calc(100% * 688 / 648); max-width: none; border-radius: 10px 0 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
