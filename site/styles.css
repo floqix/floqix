@@ -239,11 +239,14 @@ picture { display: block; }
 .release-under p { padding: 12px 0; font-size: 14px; color: var(--soft); }
 
 /* Narrower screens */
-@media (max-width: 1180px) {
-  /* 20px fits its five links beside the mark down to 901px, where they go */
-  .top nav { gap: 20px; }
+/* No room is left for a line between "For Claude Code" and the menu. */
+@media (max-width: 1260px) {
   .for, .rule { display: none; }
   .top { justify-content: space-between; }
+}
+@media (max-width: 1180px) {
+  /* 20px fits its six links beside the mark down to 942px, and they go a little above that */
+  .top nav { gap: 20px; }
   .hero-in { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); padding-top: 150px; }
   .moment { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); column-gap: 44px; }
   /* Beside the heading, the two columns of Also in Floqix would be under 160px each, and the clone
@@ -252,9 +255,12 @@ picture { display: block; }
   .more .wrap, .src { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .more dl > div:last-child { border-bottom: 0; }
 }
+/* The menu's links no longer fit beside the mark. The footer has those to the other pages. */
+@media (max-width: 950px) {
+  .top nav a:not(.round) { display: none; }
+}
 @media (max-width: 900px) {
   .top { padding: 24px var(--pad) 0; }
-  .top nav a:not(.round) { display: none; }
   /* The label hangs below the window by a share of its height, so the room for it and the status line
      under it grows with the window. */
   .hero-in { grid-template-columns: minmax(0, 1fr); padding: 112px var(--pad) max(200px, 16.5vw + 111px); }
