@@ -23,7 +23,7 @@ export const review: Review = {
     },
     {
       name: 'Cloudscape',
-      what: "Amazon's design system puts everything about one resource on one page, in sections, but advises against a section for a list of more than ten items. So A lists only the ten newest events at first.",
+      what: "Amazon's design system puts everything about one resource on one page, in sections. For a list of more than ten items, the section has the first five and a link to a page with all of them: A and C in one. A stays on one page instead, with ten events at first and Show older for more.",
       url: 'https://cloudscape.design/patterns/resource-management/details/details-page/',
     },
     {
@@ -48,7 +48,7 @@ export const review: Review = {
     },
     {
       name: 'Home Assistant',
-      what: "A device's page shows what the device did in the last 24 hours, with a link to a page that has all of it. C has the link, and only the time of the last event.",
+      what: "A device's page shows what the device did in the last 24 hours, with a link to a page that goes back further. C has the link, and only the time of the last event.",
       url: 'https://github.com/home-assistant/frontend/blob/dev/src/panels/config/devices/ha-config-device-page.ts',
     },
     {
