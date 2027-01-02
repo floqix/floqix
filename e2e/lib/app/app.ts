@@ -5,7 +5,7 @@ import type { DevTools } from '../dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Crop } from '../interfaces/Crop.ts';
-import type { CropBox } from '../interfaces/CropBox.ts';
+import type { PageBox } from '../interfaces/PageBox.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { PictureFrame } from './interfaces/PictureFrame.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
@@ -146,7 +146,7 @@ export class App {
   // The smallest box that holds all that targets point at, as the page shows it now.
   // Fails when one of them doesn't show, as a crop of it would show something else, or a ring
   // be around nothing.
-  private async boxAround(targets: Target[]): Promise<CropBox> {
+  private async boxAround(targets: Target[]): Promise<PageBox> {
     const found = await Promise.all(
       targets.map(async (target) => {
         const element = await this.elements.locate(target);
