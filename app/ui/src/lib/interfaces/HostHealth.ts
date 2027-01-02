@@ -14,8 +14,8 @@ export interface HostHealth {
   // - 'unknown': the app can reach it, which is all it knows, as its host server is from
   //   before the health checks. Updating the container or the SSH host puts that right.
   status: string;
-  // The health checks that fail there, by name (see HealthCheckName in
-  // app/host/src/protocol/protocol.ts), for what helps put the host right: none unless it's
+  // The health checks that fail there, by name (see HealthFindings in
+  // app/host/src/protocol/interfaces/), for what helps put the host right: none unless it's
   // unhealthy. A newer host server may name one that this app doesn't know.
   failed: string[];
   // What each health check found, while the host is healthy or unhealthy. A host server from

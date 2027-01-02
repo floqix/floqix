@@ -182,7 +182,7 @@
 }
 
 /* A diff, a code block marked diff, udiff or patch (diffRenderer.ts), takes a code
-   block's place, drawn as the diff of a file Claude changed (WriteStep.tsx), as the
+   block's place, drawn as the diff of a file Claude changed (Diff.tsx), as the
    user asked: each line in 12px mono after a 16px column for its + or -, an added line
    on a faint green band with a green +, and a removed one on a faint red band with a
    red -, in a box with a 1px border and 10px corners that scrolls once it's taller
