@@ -325,6 +325,9 @@ test('host-server still has the events that its event bus received before it res
   const where = place();
   const before = await serving(t, where, MOCK_CLAUDE);
   await answersTo(where, [REQUESTS[0], ...claudeGiven('chat', ['state running', 'exit 0'])], '"type":"exit"');
+  // The server stores that the session exited just after it sends the exit, and on Windows, kill()
+  // ends it at once, so first it answers something asked after that.
+  await answersTo(where, [REQUESTS[0], BUS_EVENTS], '"id":3');
   before.child.kill();
   await before.ended();
 

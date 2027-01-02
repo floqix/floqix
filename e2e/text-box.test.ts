@@ -142,6 +142,8 @@ test("files picked with the + menu's Files show as tiles above the text", { time
   await app.chooseFiles([files.plan, files.rota], async () => {
     await app.click({ name: 'Add files or skills' });
     await app.click({ name: 'Files' });
+    // The + gets the focus back once the menu has faded out, long before anyone has picked a file.
+    await app.waitForFocus({ name: 'Add files or skills' });
   });
   await app.find({ pattern: /rota\.md/ });
 
