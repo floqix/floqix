@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import net from 'node:net';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './test-helpers/hostServerCommand.ts';
 import type { Environment } from './protocol/interfaces/Environment.ts';
@@ -90,6 +91,15 @@ async function answersTo(where: { socket: string }, requests: object[], last: st
   return answers;
 }
 
+// The files that a program has loaded, each as its URL, from the coverage that Node wrote to folder
+// as the program ended, which NODE_V8_COVERAGE has it do.
+function filesLoaded(folder: string) {
+  const [coverage] = fs.readdirSync(folder);
+  // As V8 writes it.
+  const { result } = JSON.parse(fs.readFileSync(path.join(folder, coverage), 'utf8')) as { result: { url: string }[] };
+  return result.map(({ url }) => url);
+}
+
 test('host-server connect joins the app to the server, which answers it', async (t) => {
   // Given
   const where = place();
@@ -172,6 +182,19 @@ test('host-server connect says so when there’s no server to reach', async () =
 
   // Then
   assert.match(app.errors(), /can't reach the server/);
+});
+
+test('host-server connect starts without loading the host server, which it has no use for', async () => {
+  // Given
+  const coverage = TempFolder.make();
+
+  // When
+  await new HostServerCommand(['connect'], place(), { NODE_V8_COVERAGE: coverage }).ended();
+
+  // Then
+  const files = filesLoaded(coverage);
+  const loaded = { connect: files.some((url) => url.endsWith('/connectCommandHandler.ts')), hostServer: files.some((url) => url.includes('/src/host-server/')) };
+  assert.deepEqual(loaded, { connect: true, hostServer: false });
 });
 
 test('host-server connect, asked for a command over SSH, says it reached the container, not an SSH host', async () => {
