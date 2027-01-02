@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
-import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
+import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claude-models/claudeModels';
 import { KnownCustomizations } from '@/components/project-page/components/project-skills-tab/services/knownCustomizations';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostHealths } from '@/services/hostHealths';

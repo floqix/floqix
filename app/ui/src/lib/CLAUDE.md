@@ -50,7 +50,7 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 And these are in the `services/` folder of the component they're for:
 
 - `Sessions`, in the sidebar's, `src/components/sidebar/services/sessions/`: the open sessions, which the main page gets once they're read.
-- `ClaudeModels`, in the text box's, `src/components/claude-input/components/text-box/services/claudeModels.ts`: the models claude offers, and what each chat's claude works with.
+- `ClaudeModels`, in the text box's, `src/components/claude-input/components/text-box/services/claude-models/`: the models claude offers, and what each chat's claude works with.
 - `KnownCustomizations`, in `src/components/project-page/components/project-skills-tab/services/`: your skills, MCP servers and plugins, as they were last read, for a project's page to list as it opens.
 
 Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
