@@ -4,12 +4,13 @@ import { Pages } from '../pages/pages.ts';
 
 // What a page is, in the schema.org vocabulary that search engines read: an article about Floqix,
 // with the day it last changed, which is the one the page itself shows, and its place under the
-// documentation's home page.
+// documentation's home page. It's an Article, which Google says it reads, and not the narrower
+// TechArticle, which it doesn't name.
 export class StructuredData {
   static of(page: Page, history: PageHistory) {
     const floqix = { '@type': 'Organization', name: 'Floqix', url: Pages.absoluteUrl('../') };
     const article = {
-      '@type': 'TechArticle',
+      '@type': 'Article',
       headline: page.title,
       description: page.lead,
       url: Pages.absoluteUrl(page.url),
