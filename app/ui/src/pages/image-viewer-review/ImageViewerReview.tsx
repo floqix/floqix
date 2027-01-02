@@ -36,6 +36,26 @@ export const review: Review = {
       url: 'https://github.com/anthropics/claude-code/issues/119877',
     },
     {
+      name: 'VS Code',
+      what: "An image you click in its chat opens over the window. A click there zooms in, and so does the wheel with Ctrl held, or Alt on a Mac. The arrow keys go to the chat's other images.",
+      url: 'https://github.com/microsoft/vscode/blob/cf40ed424c152aefc68ebcbe8db2a853ec452584/src/vs/workbench/contrib/imageCarousel/AGENTS.md',
+    },
+    {
+      name: 'T3 Code',
+      what: 'This app for coding agents opens an image over the window too, as large as fits. A click zooms in, and the next click back out. The wheel scrolls, and zooms with Ctrl held.',
+      url: 'https://github.com/pingdotgg/t3code/blob/eaba97030405501b965684c0ce78d2994c0181e4/apps/web/src/components/chat/ZoomableImage.tsx#L211',
+    },
+    {
+      name: 'Orca',
+      what: 'Another app for coding agents. An image in its chat opens the same way, and a click takes it to its actual size.',
+      url: 'https://github.com/stablyai/orca/blob/7b8aa898204a90ccbd184c561b2050d13a9887c8/src/renderer/src/components/editor/viewer-viewport/use-pan-zoom-viewport.ts#L50',
+    },
+    {
+      name: 'Paseo',
+      what: 'In this app for coding agents, an image opens over the window too, but the wheel zooms by itself, and you move the image by dragging it.',
+      url: 'https://github.com/getpaseo/paseo/blob/6d28b781f22ab5cf5e819f750a71862ac337fe47/packages/app/src/components/zoomable-viewport/image.tsx#L43',
+    },
+    {
       name: 'Browsers',
       what: 'An image opened by itself fits the window. A click takes it to its actual size at that point, the wheel scrolls it, and the next click takes it back. B and C do the same.',
     },
@@ -96,7 +116,7 @@ export const review: Review = {
         'It has more buttons than a quick look needs.',
         "It's more to build than A.",
       ],
-      basis: 'the reports on Claude Code, browsers, and WCAG 2.5.7',
+      basis: 'the reports on Claude Code, how the other apps do it, browsers, and WCAG 2.5.7',
     },
     {
       letter: 'C',
@@ -118,5 +138,5 @@ export const review: Review = {
     },
   ],
   recommendation:
-    "B. I'd expect most images in a chat to be screenshots, and you open one to read something small in it. A can't take you close enough to a large one, which is what people say is missing in Claude Code. For a quick look, B is as quick as A: a click opens the image, and Escape closes it. Pick C if you'd rather write about an image while you look at it, and don't mind it opening smaller. A is ready, so it could also go in first, and B take its place later. In B and C, the wheel scrolls, and zooms with Ctrl held, as does a pinch. Two of the reports want the wheel to zoom by itself, but a very tall screenshot has to scroll, so I'd keep it this way. I left out enlarging an image where it is, as one in a reply can already be as wide as the chat, and opening it in your system's image viewer, which takes you out of Floqix.",
+    "B. I'd expect most images in a chat to be screenshots, and you open one to read something small in it. A can't take you close enough to a large one, which is what people say is missing in Claude Code. For a quick look, B is as quick as A: a click opens the image, and Escape closes it. It's also how VS Code, T3 Code, Orca, and Paseo open one. Pick C if you'd rather write about an image while you look at it, and don't mind it opening smaller. A is ready, so it could also go in first, and B take its place later. In B and C, the wheel scrolls, and zooms with Ctrl held, as does a pinch. Two of the reports want the wheel to zoom by itself, as it does in Paseo, but a very tall screenshot has to scroll, so I'd keep it this way. I left out enlarging an image where it is, as one in a reply can already be as wide as the chat, and opening it in your system's image viewer, which takes you out of Floqix.",
 };
