@@ -10,8 +10,8 @@
 //
 // Each line comes at its time by the clock, Date.now(), as that's what the app tells how long
 // Claude worked by. A timer alone wouldn't do: it goes on while the main process is held up,
-// when the e2e tests' clock stops (see leaveOutStalls in e2e/lib/mocks.cts), so where one
-// comes before its line is due, the line waits for the rest.
+// when the e2e tests' clock stops (see SteadyClock in e2e/lib/main-process/lib/app-clock/), so
+// where one comes before its line is due, the line waits for the rest.
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 
 type PrintingLine = MockMessage & { printed: boolean; due: number };

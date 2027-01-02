@@ -25,7 +25,7 @@ import { Wait, type Check } from '../wait.ts';
 // its waits times out after a minute, saying what it waited for, and leaves what the page
 // showed then in results/.
 export class App {
-  // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
+  // When the app's clock says it is as it starts, in every run, in UTC (see AppClock).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
   // The narrowest the app's window gets (minWidth in app/ui/main.ts).
