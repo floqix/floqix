@@ -71,8 +71,8 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}, refused
 }
 
 // An install of Claude Code that fails at the stage called failing, for the reason why.
-function installFailingAt(failing: InstallStage, why: string): MockHost['install'] {
-  return async (stage) => {
+function installFailingAt(failing: InstallStage, why: string) {
+  return async (stage: InstallStage) => {
     if (stage === failing) throw new Error(why);
   };
 }
