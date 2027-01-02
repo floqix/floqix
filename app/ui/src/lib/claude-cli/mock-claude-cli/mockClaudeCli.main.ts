@@ -1,11 +1,11 @@
 // Runs in the main process (see the top of main.ts): a mock claude that calls no model,
-// which each chat works with in an app started with --mock-claude (see ClaudeStarter in
-// claudeStarter.main.ts), so the chat can be tried and checked at no cost. It reads what
+// which each chat works with in an app started with --mock-claude (see ClaudeCliProvider), so
+// the chat can be tried and checked at no cost. It reads what
 // the app writes as claude does, and answers each message with a turn: it opens the turn
 // as claude does (see OPENING), then prints the turn's messages, each at its time and as
 // one whole line, as claude prints them. Its turns are RecordedTurns.MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see MockScriptFile), and while Claude isn't signed in where it runs, each says so
+// (see MockClaudeCliFeeder), and while Claude isn't signed in where it runs, each says so
 // instead (see RecordedTurns.SIGNED_OUT), as after a turn that says Anthropic has rejected
 // its sign-in, which claude then removes. Its messages come from the model it works with
 // (see byItsModel). It answers the app's control requests as claude does, such as with the
@@ -27,7 +27,6 @@ import { ControlRequestHandlers } from './control-request-handlers/controlReques
 import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
 import { MockModelSettings } from './mockModelSettings.main.ts';
 import { MockProject } from './mockProject.main.ts';
-import { MockScriptFile } from './mockScriptFile.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
 import { PrintingTurn } from './printingTurn.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
@@ -114,12 +113,6 @@ export class MockClaudeCli extends ClaudeCli {
     );
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
-  }
-
-  // What a mock claude is to do in place of its own turn, for the constructor's script, as
-  // file says. Throws when the file can't be read or doesn't say that (see MockScriptFile).
-  static scriptIn(file: string): MockScript {
-    return MockScriptFile.read(file);
   }
 
   write(text: string) {
@@ -291,7 +284,7 @@ export class MockClaudeCli extends ClaudeCli {
   // /effort low, or undefined for any other line.
   private static commandIn(message: object) {
     if (!('local_command_run' in message) || typeof message.local_command_run !== 'object' || message.local_command_run === null) return undefined;
-    // A turn comes in as JSON, from a file of the tests' (see MockScriptFile): each field is
+    // A turn comes in as JSON, from a file of a test's (see MockClaudeCliFeeder): each field is
     // checked before it's used.
     const { command, args } = message.local_command_run as JsonObject;
     return { ...(typeof command === 'string' ? { command } : {}), ...(typeof args === 'string' ? { args } : {}) };

@@ -4,11 +4,12 @@
 // program's input and output, which answers with the turns in the file its first argument
 // names. It's an entry point: Node runs this file, and nothing imports it.
 import { MockClaudeCli } from '../../../app/ui/src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
+import { MockClaudeCliFeeder } from '../../../app/ui/src/lib/claude-cli/mock-claude-cli/mockClaudeCliFeeder.main.ts';
 
 class ClaudeProgram {
   run() {
     const [script = '', ...args] = process.argv.slice(2);
-    const claude = new MockClaudeCli(args, undefined, MockClaudeCli.scriptIn(script));
+    const claude = new MockClaudeCli(args, undefined, MockClaudeCliFeeder.read(script));
     claude.on('stdout', (text) => process.stdout.write(text));
     claude.on('stderr', (text) => process.stderr.write(text));
     claude.on('close', (code) => process.exit(code ?? 1));

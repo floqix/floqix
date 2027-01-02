@@ -9,6 +9,8 @@
 // says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
 // SignInPage).
 import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
+import type { ClaudeCli } from '../../claude-cli/claudeCli.main.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.main.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { SignInPage } from './signInPage.main.ts';
 
@@ -16,7 +18,7 @@ export class ClaudeLogin {
   // What claude says before why it couldn't sign you in, as its last words.
   private static readonly COULD_NOT = /^couldn't log in:\s*/i;
 
-  private readonly claude: ReturnType<HostClient['startClaude']>;
+  private readonly claude: ClaudeCli;
   private readonly forBrowser = Promise.withResolvers<{ page?: SignInPage }>();
   private readonly forCode = Promise.withResolvers<SignInPage>();
   // How the sign-in came out: what went wrong, in words for you (problem), or nothing when
@@ -33,7 +35,7 @@ export class ClaudeLogin {
   // another.
   constructor(client: HostClient, onRejectedCode: (problem: string) => void) {
     this.onRejectedCode = onRejectedCode;
-    this.claude = client.startClaude('signin', ['auth', 'login'], { links: true });
+    this.claude = ClaudeCliProvider.forSignIn(client, 'signin', ['auth', 'login'], { links: true });
     this.claude.on('link', (url) => this.takePage(url, (page) => this.forBrowser.resolve({ page })));
     this.claude.on('noLinks', () => this.forBrowser.resolve({}));
     this.claude.on('stdout', (text) => this.readPrinted(text));

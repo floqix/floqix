@@ -5,8 +5,8 @@
 // a host server, the one the app runs for a chat on the local machine, or a host's for a chat
 // there and to sign Claude in there; ChildProcessClaudeCli (childProcessClaudeCli.main.ts) is
 // a process of the app's own, for a question or two; and MockClaudeCli (mockClaudeCli.main.ts)
-// mocks one, calling no model, in an app started with --mock-claude. It needs nothing of
-// Electron's, so the tests can load it.
+// mocks one, calling no model, in an app started with --mock-claude. ClaudeCliProvider says
+// which of them the app gets each time. It needs nothing of Electron's, so the tests can load it.
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import type { PageResponse } from '../../../../host/src/protocol/interfaces/PageResponse.ts';

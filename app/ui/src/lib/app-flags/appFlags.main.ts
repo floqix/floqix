@@ -17,7 +17,8 @@ export class AppFlags {
   static readonly PICK_FOLDER = new AppFlag('pick-folder');
 
   // --mock-claude has a mock of claude work in the chats, which calls no model (see
-  // MockClaudeCli), and --mock-claude=<file> has it answer with the turns in that file.
+  // MockClaudeCli), and --mock-claude=<file> has it answer with the turns in that file (see
+  // MockClaudeCliFeeder).
   static readonly MOCK_CLAUDE = new AppFlag('mock-claude');
 
   // --mock-hosts has mocks of containers and SSH hosts, so the app runs no docker and no ssh

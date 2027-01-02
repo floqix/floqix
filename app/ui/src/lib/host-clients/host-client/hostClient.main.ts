@@ -14,7 +14,6 @@
 // reach it now (status), so each answer takes a while, or is why there's none. And its host
 // server may be from before it could do what's asked, which each method here says what comes
 // of.
-import type { CopiesToLoad } from '../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
 import type { CustomizationCopies } from '../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
 import type { FoundCopies } from '../../../../../host/src/protocol/interfaces/FoundCopies.ts';
 import type { TextFile } from '../../../../../host/src/protocol/interfaces/TextFile.ts';
@@ -24,9 +23,9 @@ import { HostServerConnection } from '../../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../hostUpdateWords.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
+import type { HostClaudeOptions } from './host-claude-cli/interfaces/HostClaudeOptions.main.ts';
 import type { HostClaudeProgress } from './host-claude-cli/interfaces/HostClaudeProgress.main.ts';
 import type { HostConnection } from './host-connection/hostConnection.main.ts';
-import type { FileTexts } from '../../../../../host/src/protocol/interfaces/FileTexts.ts';
 import type { HostConnectionStatus } from '../../interfaces/HostConnectionStatus.main.ts';
 
 export class HostClient implements HostConnectionStatus {
@@ -234,12 +233,8 @@ export class HostClient implements HostConnectionStatus {
   // plugin, it has the app's own plugin, whose files these are (see AppPlugin). With copies, it
   // has the copies in its project's .floqix folder that copies resolves with, which claude waits
   // for each time the app is about to start it. A host server from before it could load them
-  // starts claude without.
-  startClaude(
-    purpose: string,
-    args: string[],
-    { cwd = this.ownFolder(), links, plugin, copies }: { cwd?: string; links?: boolean; plugin?: FileTexts; copies?: () => Promise<CopiesToLoad> } = {},
-  ) {
+  // starts claude without. ClaudeCliProvider alone asks for one, for the rest of the app.
+  startClaude(purpose: string, args: string[], { cwd = this.ownFolder(), links, plugin, copies }: HostClaudeOptions = {}) {
     const claude = this.isLocal() ? ClaudeCommand.forHostServer() : undefined;
     return new HostClaudeCli(this.connection, this.connection.newProcessName(purpose), args, cwd, { links, plugin, copies, claude });
   }
