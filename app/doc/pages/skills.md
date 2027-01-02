@@ -47,15 +47,7 @@ Floqix lists the skills that you add from a folder, such as `~/.claude/skills` o
 
    ![Three skills found in a folder, each with a checkbox and what it's for, and the button Add 3 skills.](../images/skills-found.webp)
 
-## Add MCP servers and plugins
-
-You add these in Claude Code. Floqix finds a new one when you open the Skills page, and it's on in all your projects from then on.
-
-| To add | What to do |
-| --- | --- |
-| **An MCP server** | In a terminal, run [`claude mcp add`](https://code.claude.com/docs/en/mcp) with `--scope user`. Without that, Claude Code sets the server up for one folder alone, and Floqix doesn't list it or copy it. |
-| **A plugin** | In a terminal, run [`claude plugin install`](https://code.claude.com/docs/en/plugins/install), or type `/plugin` in Claude Code. |
-| **A connector** | Add it to your claude.ai account. |
+You add [MCP servers](skills/mcp-servers.md#add-a-server) and [plugins](skills/plugins.md#install-a-plugin) in Claude Code, and Floqix finds them there.
 
 ## Resync your projects after a change
 
@@ -99,32 +91,16 @@ On your local machine, a session can have a skill that's off in its project. Cli
 
 In a container or on an SSH host, **Skills** opens the project's page instead, as Claude there can't read the folders on your local machine.
 
-## See or remove what you have
+## See or remove a skill
 
-**Skills**, in the sidebar, lists the skills you've added, and the MCP servers and plugins that Claude Code on your local machine has in every project. Click one to see more of it.
+Click **Skills** in the sidebar, then a skill, to read its instructions and see its files. **Remove**, on its page, takes it off the list. Its folder stays where it is.
 
-![The MCP servers tab of the Skills page. Two servers say how many tools they have, one failed, and one needs a sign-in.](../images/mcp-servers.webp)
-
-| Tab | What it shows | What you can do |
-| --- | --- | --- |
-| **Skills** | The skills you've added, with their instructions and files | Add skills, or take one off the list. Its folder stays. |
-| **MCP servers** | Whether each server is connected, its tools, and how it runs | Check one again, or remove it. |
-| **Plugins** | What each plugin gives Claude, and why one failed to load | Disable, enable, or uninstall one. |
-
-> [!WARNING]
-> Removing a server, or disabling or uninstalling a plugin, changes your Claude Code, so it holds in a terminal too. To take one from a single project, use its switch on the project's page.
-
-- **Removing a server that you added yourself** deletes its configuration. One that comes from somewhere else, such as your claude.ai account, is only blocked, and **Put back** on its page undoes that.
-- **A server that says Needs sign-in** works once you've signed in. Run `/mcp` in Claude Code, in a terminal, or for a connector, sign in on claude.ai.
+The Skills page also has a tab for your [MCP servers](skills/mcp-servers.md), which shows whether each is connected, and one for your [plugins](skills/plugins.md). You can remove those there too.
 
 ## What Floqix copies
 
 The copies of what's on are in a `.floqix` folder in the project's folder. In a container or on an SSH host, they're what Claude works from. Git ignores the folder, and turning something off deletes its copy.
 
-> [!WARNING]
-> An MCP server is copied with the tokens in its configuration, to containers and SSH hosts too. On Windows, anyone who can read the project's folder can read them.
-
-- **A sign-in that you made with `/mcp`** isn't copied.
-- **A server that runs a program** needs that program on the host.
+- **An MCP server is copied with its tokens,** to containers and SSH hosts too. [What's copied of a server](skills/mcp-servers.md#whats-copied-to-your-projects) says who can read them, and what it needs there.
 - **A copy outlives what it was made from.** When you remove a skill, a server, or a plugin, its copies stay in your projects, tokens included. Turn it off in each project first.
-- **Some things aren't copied:** skills and plugins over 20 MB, or with a link that leads out of their folder, the connectors of your claude.ai account, and skills in `~/.claude/skills` that you haven't added to Floqix.
+- **Some things aren't copied:** skills and plugins over 20 MB, or with a link that leads out of their folder, and skills in `~/.claude/skills` that you haven't added to Floqix.

@@ -26,6 +26,8 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
   - [Containers](hosts/containers.md)
   - [SSH hosts](hosts/ssh-hosts.md)
 - [Skills](skills.md): Choose the skills, MCP servers, and plugins that Claude has in each project.
+  - [MCP servers](skills/mcp-servers.md)
+  - [Plugins](skills/plugins.md)
 - [Settings](settings.md): Update Floqix, see how much of your plan is used, and find every other setting.
 
 Floqix's Performance page doesn't have a page here yet. The [guide on GitHub](../../../docs/guide.md#the-performance-page) covers it.

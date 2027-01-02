@@ -57,7 +57,7 @@ A task's status, priority, and project, and how the list is grouped and filtered
 
 ## On the Skills page
 
-**Skills**, in the sidebar, lists the skills you've added, your MCP servers, and your plugins. Removing a server there, or disabling a plugin, changes your Claude Code, so it holds in a terminal too. See [what you can do on each tab](skills.md#see-or-remove-what-you-have).
+**Skills**, in the sidebar, lists the skills you've added, your MCP servers, and your plugins. Removing a server there, or disabling a plugin, changes your Claude Code, so it holds in a terminal too. See [MCP servers](skills/mcp-servers.md#remove-a-server) and [Plugins](skills/plugins.md#disable-or-uninstall-a-plugin).
 
 ## What you set in Claude Code instead
 

@@ -4,8 +4,10 @@ import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
 import { ForkScene } from './forkScene.ts';
 import { HostsScene } from './hostsScene.ts';
+import { McpServersScene } from './mcpServersScene.ts';
 import { MessagesScene } from './messagesScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
+import { PluginsScene } from './pluginsScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
 import { ProjectsScene } from './projectsScene.ts';
 import { QuestionsScene } from './questionsScene.ts';
@@ -43,8 +45,10 @@ export class Scenes {
     new RollbackScene(),
     new SubagentsScene(),
     new SidePanelScene(),
-    new SettingsScene(),
     new SkillsScene(),
+    new McpServersScene(),
+    new PluginsScene(),
+    new SettingsScene(),
   ];
 
   // The scenes with the names given, or all of them without any.
