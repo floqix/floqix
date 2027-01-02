@@ -5,7 +5,7 @@
 // nothing, runs no local command, and trusts only the host keys in the app's own files, never
 // asking about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command:
 // the key authorized there runs the app's connect command, which is all it can run.
-import { AppKey } from './appKey.main.ts';
+import { AppKey } from '../appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 
 // Where an SSH server listens: its host, and its port there.

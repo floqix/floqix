@@ -2,17 +2,17 @@
 // local machine, in an app started with --mock-hosts, which runs no docker (see MockHosts).
 // Docker is running, with no container in it until Add a container has created one; the
 // container's image downloads in a few seconds; and the container starts, and answers. What
-// happens in it, a test can hold back, or have fail (see MockEvents): Docker then isn't running
-// until docker-running has happened, the download stops at two thirds until downloaded has, and
-// the container is starting until started has. An image that didn't download isn't there from
-// before either.
+// happens in it, a test can hold back, or have fail (see MockHostsFeeder): Docker then isn't
+// running until docker-running has happened, the download stops at two thirds until downloaded
+// has, and the container is starting until started has. An image that didn't download isn't
+// there from before either.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ContainerImage } from '../containerImage.ts';
 import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
 import { HostLine } from '../hostLine.ts';
 import type { PullLine } from './PullLine.main.ts';
-import { MockEvents } from '../mock-hosts/mockEvents.main.ts';
+import { MockHostsFeeder } from '../mock-hosts/mockHostsFeeder.main.ts';
 import { OutsideEvents } from '../mock-hosts/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
 import { LocalContainer } from './localContainer.main.ts';
@@ -45,7 +45,7 @@ export class MockLocalContainer extends LocalContainer {
 
   protected async find(signal: AbortSignal): Promise<ContainerState> {
     await sleep(MockLocalContainer.FIND_MS, undefined, { signal });
-    if (!MockEvents.hasHappened(OutsideEvents.DOCKER_RUNNING, Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
+    if (!MockHostsFeeder.hasHappened(OutsideEvents.DOCKER_RUNNING, Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
     return MockHosts.has(HostLine.LOCAL_MACHINE) ? ContainerStates.RUNNING : ContainerStates.MISSING;
   }
 
@@ -54,9 +54,9 @@ export class MockLocalContainer extends LocalContainer {
   protected async downloadImage(onLine: (line: PullLine) => void, signal: AbortSignal) {
     const began = Date.now();
     do {
-      MockLocalContainer.say(onLine, MockEvents.HELD ? MockLocalContainer.HELD_SHARE : (Date.now() - began) / MockLocalContainer.DOWNLOAD_MS);
+      MockLocalContainer.say(onLine, MockHostsFeeder.HELD ? MockLocalContainer.HELD_SHARE : (Date.now() - began) / MockLocalContainer.DOWNLOAD_MS);
       await sleep(MockLocalContainer.SAY_MS, undefined, { signal });
-    } while (!MockEvents.hasHappened(OutsideEvents.DOWNLOADED, began, MockLocalContainer.DOWNLOAD_MS));
+    } while (!MockHostsFeeder.hasHappened(OutsideEvents.DOWNLOADED, began, MockLocalContainer.DOWNLOAD_MS));
     for (const { id } of MockLocalContainer.LAYERS) onLine({ id, status: 'Download complete' });
     await sleep(MockLocalContainer.EXTRACT_MS, undefined, { signal });
     this.hasImage = true;
@@ -65,7 +65,7 @@ export class MockLocalContainer extends LocalContainer {
   protected async create(signal: AbortSignal) {
     if (!this.hasImage) throw new Error(`Error response from daemon: No such image: ${ContainerImage.NAME}:${ContainerImage.TAG}`);
     await sleep(MockLocalContainer.START_MS, undefined, { signal });
-    await MockEvents.happens(OutsideEvents.STARTED, 0);
+    await MockHostsFeeder.waitFor(OutsideEvents.STARTED, 0);
     // A container created again, to update it, runs the latest version; a new one runs the
     // version the mock hosts start on, so that updating it can be tried.
     if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.updated(HostLine.LOCAL_MACHINE);
