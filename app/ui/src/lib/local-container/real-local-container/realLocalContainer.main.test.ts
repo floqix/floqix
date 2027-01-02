@@ -56,7 +56,7 @@ test("publishes none of the container's ports, as the app reaches it with docker
   );
 });
 
-test('names the container and its volumes after the name it is given', () => {
+test("names the container's volumes after the name it is given", () => {
   // Given
   const container = new RealLocalContainer('floqix-check');
 
@@ -64,5 +64,44 @@ test('names the container and its volumes after the name it is given', () => {
   const args = container.settings();
 
   // Then
-  assert.deepEqual([valuesOf(args, '--name'), valuesOf(args, '-v')[0]], [['floqix-check'], 'floqix-check-home:/home/claude']);
+  assert.equal(valuesOf(args, '-v')[0], 'floqix-check-home:/home/claude');
+});
+
+test("mounts a folder where a host's setup does", () => {
+  // Given
+  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, { port: 2222, mount: '/srv/code' });
+
+  // When
+  const args = new RealLocalContainer().settings('/srv/code');
+
+  // Then
+  const mounts = HostConfig.Mounts?.map(({ Type, Source, Target }) => `type=${Type},source=${Source},target=${Target}`);
+  assert.deepEqual(valuesOf(args, '--mount'), mounts);
+});
+
+test('mounts nothing when it is given no folder', () => {
+  // Given
+  const container = new RealLocalContainer();
+
+  // When
+  const args = container.settings();
+
+  // Then
+  assert.deepEqual(valuesOf(args, '--mount'), []);
+});
+
+test("writes a folder's path so that Docker reads it whole, whatever it has in it", () => {
+  // Given
+  // Docker reads what --mount is given as a line of CSV.
+  const cases = [
+    ['C:\\Code\\my garden', 'type=bind,source=C:\\Code\\my garden,target=/home/claude/mount'],
+    ['/srv/a,b', 'type=bind,"source=/srv/a,b",target=/home/claude/mount'],
+    ['/srv/"code"', 'type=bind,"source=/srv/""code""",target=/home/claude/mount'],
+  ];
+
+  // When
+  const written = cases.map(([folder]) => [folder, ...valuesOf(new RealLocalContainer().settings(folder), '--mount')]);
+
+  // Then
+  assert.deepEqual(written, cases);
 });

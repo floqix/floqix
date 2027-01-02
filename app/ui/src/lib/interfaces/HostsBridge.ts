@@ -4,6 +4,7 @@ import type {
   HostServerVersion,
   HostUpdateResult,
   LatestHostServer,
+  LocalSetupRequest,
   LocalSetupState,
   PairingRequest,
   RemoteSetupState,
@@ -24,9 +25,9 @@ export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
   // being generated.
   appKey(): Promise<AppKeyResult>;
-  // Gets the container running on the local machine, in place of any setup under way,
-  // telling where it has got to under the name setup.
-  startLocalSetup(setup: string): Promise<void>;
+  // Gets the container running on the local machine, as request says, in place of any setup
+  // under way, telling where it has got to under the name setup.
+  startLocalSetup(setup: string, request: LocalSetupRequest): Promise<void>;
   // Waits for the host server on the host that request names, in a container there or on the
   // host itself, and pairs with it, in place of any setup under way, telling where it has got
   // to under the name setup.
@@ -84,10 +85,10 @@ export interface HostsBridge {
   // Installs Claude Code on the host whose ID is id, unless it's there already, and then
   // asks claude there whether it's signed in.
   installClaude(id: number): Promise<void>;
-  // Opens claude's page in your browser, to sign it in on the host whose ID is id, the way
   // Stops installing Claude Code on the host whose ID is id, or signing Claude in there,
   // whichever is under way.
   stopSignIn(id: number): Promise<void>;
+  // Opens claude's page in your browser, to sign it in on the host whose ID is id, the way
   // given, or opens it again: on a page that redirects your browser back to the app
   // ('browser'), or one that shows a code you give the app ('code').
   signIn(id: number, way: string): Promise<void>;

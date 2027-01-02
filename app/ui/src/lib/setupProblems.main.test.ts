@@ -87,6 +87,33 @@ test("says why the container didn't start, rather than what docker prints after 
   assert.deepEqual(said, cases);
 });
 
+test("says that there's no folder at the path you gave", () => {
+  // Given
+  const folder = '/srv/code';
+
+  // When
+  const problem = SetupProblems.ofFolder(folder);
+
+  // Then
+  assert.deepEqual(problem, { what: "There's no folder at /srv/code.", fix: 'Create it, then try again, or enter another folder under Advanced.' });
+});
+
+test("says where to share a folder that Docker Desktop doesn't share with containers", () => {
+  // Given
+  // What Docker Desktop says now, and what it said before.
+  const errors = [
+    'Error response from daemon: mounts denied: \nThe path /srv/code is not shared from the host and is not known to Docker.\nYou can configure shared paths from Docker -> Preferences... -> Resources -> File Sharing.\nSee https://docs.docker.com/desktop/mac for more info.',
+    'docker: Error response from daemon: Mounts denied: \nThe path /srv/code\nis not shared from OS X and is not known to Docker.',
+  ];
+
+  // When
+  const problems = errors.map((error) => SetupProblems.ofStart(new Error(error), '/srv/code'));
+
+  // Then
+  const expected = { what: "Docker Desktop doesn't share /srv/code with containers.", fix: "Add it in Docker Desktop's settings, under Resources > File sharing, then try again." };
+  assert.deepEqual(problems, [expected, expected]);
+});
+
 test("says which of the two to update when the container and the app don't speak the same version", () => {
   // Given
   // What the container's host server, or docker for a container that has none, said, and

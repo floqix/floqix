@@ -16,6 +16,9 @@ export class SetupProblems {
   // refused there.
   private static readonly OFFLINE = /failed to do request|dial tcp|no such host|timeout|network is unreachable|connection (refused|reset)/i;
 
+  // How Docker Desktop says that a folder isn't one it shares with containers.
+  private static readonly NOT_SHARED = /mounts denied|is not shared/i;
+
   // The lines that docker prints after it has said what went wrong: where to read more of its
   // command, and which container it couldn't start. Its older versions word both otherwise.
   private static readonly AFTER_THE_REASON = /^(Run 'docker .+ --help' for more information|See 'docker .+ --help'\.?|(Error: )?failed to start containers: .+)$/;
@@ -52,9 +55,19 @@ export class SetupProblems {
     return { what, fix: SetupProblems.lastLine(said) };
   }
 
-  // Why the container didn't start.
-  static ofStart(error: unknown): HostProblem {
-    return { what: "The container didn't start.", fix: SetupProblems.lastLine(SetupProblems.saidIn(error)) };
+  // That there's no folder at path on the local machine, to mount in the container.
+  static ofFolder(path: string): HostProblem {
+    return { what: `There's no folder at ${path}.`, fix: 'Create it, then try again, or enter another folder under Advanced.' };
+  }
+
+  // Why the container didn't start, with the folder at mount mounted, if there's one. Docker
+  // Desktop says itself which folders it shares with containers, on a Mac and on Linux.
+  static ofStart(error: unknown, mount?: string): HostProblem {
+    const said = SetupProblems.saidIn(error);
+    if (mount !== undefined && SetupProblems.NOT_SHARED.test(said)) {
+      return { what: `Docker Desktop doesn't share ${mount} with containers.`, fix: "Add it in Docker Desktop's settings, under Resources > File sharing, then try again." };
+    }
+    return { what: "The container didn't start.", fix: SetupProblems.lastLine(said) };
   }
 
   // Why the container on the local machine, which is running, didn't answer the app.

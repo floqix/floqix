@@ -177,7 +177,7 @@ export class HostSetupRun {
     }
     this.name = crypto.randomUUID();
     const reach = this.known?.reach;
-    if (this.isLocalMachine()) void this.bridge.startLocalSetup(this.name);
+    if (this.isLocalMachine()) void this.bridge.startLocalSetup(this.name, {});
     else void this.bridge.startRemoteSetup(this.name, { kind: this.now.kind, address, port, code: this.code, ...(reach !== undefined && { reach }) });
   }
 

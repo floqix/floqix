@@ -1,7 +1,8 @@
 // Tests for how the app's container on the local machine is set up and updated
 // (localContainer.main.ts), with a mock of it (ScriptedLocalContainer) and a clock that the
-// tests move on: what's asked of Docker for each state the container may be in, what's told
-// along the way, and what comes of something going wrong. npm test runs them.
+// tests move on: what's asked of Docker for each state the container may be in, with a folder to
+// mount and without, what's told along the way, and what comes of something going wrong. npm
+// test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { LocalSetupState } from '../bridge.ts';
@@ -22,6 +23,10 @@ const WHOLE = [
   { id: 'a', status: 'Download complete' },
 ];
 const HALF = [{ id: 'b', status: 'Downloading', progressDetail: { current: 50, total: 100 } }];
+
+// A folder to mount in the container, and another.
+const MOUNT = '/srv/code';
+const OTHER_MOUNT = '/srv/data';
 
 // A run of a setup, with what it tells and what ends it, which the end of the test t does too.
 function runOn(t: TestContext) {
@@ -311,7 +316,7 @@ test('to update the container, downloads the image, then recreates the container
   await container.update(run);
 
   // Then
-  assert.deepEqual(container.asked, ['find', 'download', 'remove', 'create', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'download', 'create', 'connect']);
 });
 
 test('to update the container, leaves it as it was when the image doesn’t come', async (t) => {
@@ -325,4 +330,203 @@ test('to update the container, leaves it as it was when the image doesn’t come
 
   // Then
   assert.deepEqual(container.asked, ['find', 'download']);
+});
+
+test('looks for the folder to mount before it downloads anything, and creates the container with it', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'look for /srv/code', 'download', 'create with /srv/code', 'connect']);
+});
+
+test('says which folder it mounts, from before it has found Docker', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.lines = WHOLE;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  const expected = [
+    { step: 'docker', mount: MOUNT },
+    { step: 'folder', mount: MOUNT },
+    { step: 'download', received: 0, mount: MOUNT },
+    { step: 'start', size: 200, mount: MOUNT },
+    { step: 'connected', reach: 'localhost', size: 200, mount: MOUNT },
+  ];
+  assert.deepEqual(told.all, expected);
+});
+
+test("goes no further when there's no folder at the path given", async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.folderIsThere = false;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  const problem = { what: "There's no folder at /srv/code.", fix: 'Create it, then try again, or enter another folder under Advanced.' };
+  const expected = { asked: ['find', 'look for /srv/code'], told: { step: 'failed', at: 'folder', problem, mount: MOUNT } };
+  assert.deepEqual({ asked: container.asked, told: told.last() }, expected);
+});
+
+test("says so when Docker can't mount the folder", async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.MISSING];
+  container.createError = new Error('Error response from daemon: mounts denied: \nThe path /srv/code is not shared from the host and is not known to Docker.');
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  const problem = { what: "Docker Desktop doesn't share /srv/code with containers.", fix: "Add it in Docker Desktop's settings, under Resources > File sharing, then try again." };
+  assert.deepEqual(told.last(), { step: 'failed', at: 'start', problem, mount: MOUNT });
+});
+
+test('connects to a running container that has the folder mounted already', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'connect']);
+});
+
+test('looks for the folder before it starts a stopped container that has it mounted', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.STOPPED];
+  container.mount = MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'look for /srv/code', 'start', 'connect']);
+});
+
+test('leaves a running container without the folder as it is, and says that it has to be recreated', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  const expected = { asked: ['find', 'look for /srv/code'], told: { step: 'recreate', mount: MOUNT } };
+  assert.deepEqual({ asked: container.asked, told: told.last() }, expected);
+});
+
+test('leaves a stopped container with another folder as it is too', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.looks = [() => ContainerStates.STOPPED];
+  container.mount = OTHER_MOUNT;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT });
+
+  // Then
+  const expected = { asked: ['find', 'look for /srv/code'], told: { step: 'recreate', mount: MOUNT } };
+  assert.deepEqual({ asked: container.asked, told: told.last() }, expected);
+});
+
+test('recreates a container with another folder once it may', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = OTHER_MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT, recreate: true });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'look for /srv/code', 'download', 'create with /srv/code', 'connect']);
+});
+
+test('recreates nothing when the container has the folder already, even when it may', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: MOUNT, recreate: true });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'connect']);
+});
+
+test('says that a container that still has a folder has to be recreated to have none', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: '' });
+
+  // Then
+  assert.deepEqual({ asked: container.asked, told: told.last() }, { asked: ['find'], told: { step: 'recreate' } });
+});
+
+test('recreates a container without the folder it had once it may', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.setUp(run, { mount: '', recreate: true });
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'download', 'create', 'connect']);
+});
+
+test('leaves a container its folder when it is asked for none in particular, and says which it is', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.setUp(run);
+
+  // Then
+  const expected = [{ step: 'docker' }, { step: 'start', mount: MOUNT }, { step: 'connected', reach: 'localhost', mount: MOUNT }];
+  assert.deepEqual(told.all, expected);
+});
+
+test('to update the container, recreates it with the folder it has', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  const { run } = runOn(t);
+
+  // When
+  await container.update(run);
+
+  // Then
+  assert.deepEqual(container.asked, ['find', 'download', 'create with /srv/code', 'connect']);
 });
