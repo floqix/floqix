@@ -4,10 +4,10 @@
 // local machine by the same code, which the app runs itself (Worktrees), so a session forks
 // the same way wherever it runs.
 import path from 'node:path';
-import { Worktrees } from '../../../../../../host/src/worktrees/worktrees.ts';
-import type { MadeWorktree } from '../../../../lib/bridge.ts';
-import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
-import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
+import { Worktrees } from '../../../../../host/src/worktrees/worktrees.ts';
+import type { MadeWorktree } from '../../../lib/bridge.ts';
+import { Bridge } from '../../../lib/bridge/bridge.main.ts';
+import { HostClients } from '../../../lib/host-clients/hostClients.main.ts';
 
 export class Forks {
   // Answers the page from the moment main.ts imports this file.
