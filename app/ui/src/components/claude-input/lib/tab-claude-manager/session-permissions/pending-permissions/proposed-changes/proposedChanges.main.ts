@@ -4,11 +4,11 @@
 // a file it writes, and says what changed only once it has: so the app reads the file itself (see
 // SessionFiles), works out what the call would make of it (see FileVersions), and compares the two
 // (see TextComparison).
-import type { ProposedChange } from '../../../../../../lib/bridge.ts';
-import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import type { HostClient } from '../../../../../../lib/host-clients/host-client/hostClient.main.ts';
-import { AskText } from '../askText.main.ts';
-import { WriteDiff } from '../../writeDiff.main.ts';
+import type { ProposedChange } from '../../../../../../../lib/bridge.ts';
+import type { ToolPermissionAsk } from '../../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import type { HostClient } from '../../../../../../../lib/host-clients/host-client/hostClient.main.ts';
+import { AskText } from '../../askText.main.ts';
+import { WriteDiff } from '../../../writeDiff.main.ts';
 import { ChangeNotes } from './changeNotes.main.ts';
 import { FileVersions } from './file-versions/fileVersions.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
@@ -16,7 +16,7 @@ import { TextComparison } from './textComparison.main.ts';
 import { TruncatedPatch } from './truncatedPatch.main.ts';
 import type { UncomparedReason } from './uncompared-reason/uncomparedReason.main.ts';
 import { UncomparedReasons } from './uncompared-reason/uncomparedReasons.main.ts';
-import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ProposedChanges {
   private readonly files: SessionFiles;

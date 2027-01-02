@@ -2,7 +2,7 @@
 // would make of the text the file holds now, worked out as claude does it, before it has.
 import { EditedText } from './edited-text/editedText.main.ts';
 import { NotebookCell } from './notebookCell.main.ts';
-import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
+import type { ToolInput } from '../../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class FileVersions {
   // The file's text (text) and what it would be, by what Claude called the tool with (input): the

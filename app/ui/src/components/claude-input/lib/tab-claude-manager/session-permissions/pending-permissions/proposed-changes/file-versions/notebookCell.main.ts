@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): the cell of a Jupyter notebook that Claude's
 // NotebookEdit is about.
-import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
+import type { ToolInput } from '../../../../../../../../lib/interfaces/ToolInput.ts';
 
 // The fields of a notebook's cell that are read here, each checked before use.
 type Cell = { id?: unknown; source?: unknown };

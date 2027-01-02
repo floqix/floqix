@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): a text with Claude's edits made to it, as
 // claude's Edit makes them.
 import { CurlyQuotes } from './curlyQuotes.main.ts';
-import type { JsonObject } from '../../../../../../../../lib/interfaces/JsonObject.ts';
+import type { JsonObject } from '../../../../../../../../../lib/interfaces/JsonObject.ts';
 
 export class EditedText {
   // text with each of edits made to what the one before it left, or undefined when one can't be, as

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TempFolder } from '../../../../../../../../host/src/test-helpers/tempFolder.ts';
-import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import { TempFolder } from '../../../../../../../../../host/src/test-helpers/tempFolder.ts';
+import type { ToolPermissionAsk } from '../../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { ProposedChanges } from './proposedChanges.main.ts';
-import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 // A session's folder that holds notes.md, with text, unless it has none.
 function folderWith(t: TestContext, text?: string) {

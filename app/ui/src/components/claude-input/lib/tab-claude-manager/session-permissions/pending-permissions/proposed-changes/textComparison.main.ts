@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): what changes from one version of a text to
 // another (see TextVersions), line by line, as a unified diff's hunks, as claude reports a change
 // it has made.
-import type { SequenceChange } from '../../../sequence-diff/SequenceChange.ts';
-import { SequenceDiff } from '../../../sequence-diff/sequenceDiff.ts';
+import type { SequenceChange } from '../../../../sequence-diff/SequenceChange.ts';
+import { SequenceDiff } from '../../../../sequence-diff/sequenceDiff.ts';
 import type { TextVersions } from './TextVersions.main.ts';
 
 export class TextComparison {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PermissionAnswers } from './permissionAnswers.main.ts';
-import { SampleAsks } from './sampleAsks.main.ts';
+import { SampleAsks } from '../sampleAsks.main.ts';
 
 test('a switch to Bypass Permissions that claude offers is never made by allowing the call for the session', () => {
   // Given

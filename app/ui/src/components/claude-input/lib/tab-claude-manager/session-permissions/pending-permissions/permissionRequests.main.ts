@@ -18,16 +18,16 @@
 // chat's session is kept with the chat (see SessionGrants). One for a tool of the app's own
 // that needs your permission each time goes to the chat in the tool's words, with nothing to
 // allow beyond the call (see ToolPermission).
-import type { ToolPermission } from '../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
-import type { PermissionRequest, ProposedChange } from '../../../../../lib/bridge.ts';
-import { StepPayloads } from '../stepPayloads.main.ts';
-import { ToolKinds } from '../toolKinds.main.ts';
-import { AskedQuestions } from '../../askedQuestions.main.ts';
-import { AskText } from './askText.main.ts';
-import type { PermissionUpdate } from '../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
-import type { ToolPermissionAsk } from '../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import { PermissionOffers } from './permissionOffers.main.ts';
-import { PermissionModes } from '../../permission-mode/permissionModes.ts';
+import type { ToolPermission } from '../../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
+import type { PermissionRequest, ProposedChange } from '../../../../../../lib/bridge.ts';
+import { StepPayloads } from '../../stepPayloads.main.ts';
+import { ToolKinds } from '../../toolKinds.main.ts';
+import { AskedQuestions } from '../../../askedQuestions.main.ts';
+import { AskText } from '../askText.main.ts';
+import type { PermissionUpdate } from '../../../../../../lib/claude-client/interfaces/PermissionUpdate.main.ts';
+import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
+import { PermissionOffers } from '../permissionOffers.main.ts';
+import { PermissionModes } from '../../../permission-mode/permissionModes.ts';
 
 export class PermissionRequests {
   // Where an ask rule is kept, by claude's name for each place, for the line that says why

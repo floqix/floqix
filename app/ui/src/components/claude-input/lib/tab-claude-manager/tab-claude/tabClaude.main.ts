@@ -76,7 +76,7 @@
 //
 // Asking you: where Claude Code would ask you before Claude acts, such as for an edit
 // that an ask rule in the project's settings holds, claude asks the app, and Claude
-// waits (see SessionPermissions). The run keeps what it waits on (permissions), tells the
+// waits (see PendingPermissions). The run keeps what it waits on (permissions), tells the
 // page each time that changes, and gives claude your answer as the page sends it (see
 // 'claude:answer-permission' in ClaudeInput.main.ts). Denying stops Claude there, as No does
 // in Claude Code, so the turn's answer is a stopped one. What you've allowed for the rest of
@@ -147,6 +147,7 @@ import { CommandOutputReader } from './commandOutputReader.main.ts';
 import { ModelSettings } from '../modelSettings.main.ts';
 import { HostClaudeRecorder } from './hostClaudeRecorder.main.ts';
 import { HostHealthSignals } from './hostHealthSignals.main.ts';
+import type { PendingPermissions } from '../session-permissions/pending-permissions/pendingPermissions.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
@@ -212,8 +213,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // the last two.
   private readonly settings: SettingsSwitcher;
   private readonly reporter: SettingsReporter;
-  // What it waits on you to allow or deny, and what you've allowed for the session.
-  private readonly permissions: SessionPermissions;
+  // What it waits on you to allow or deny.
+  private readonly permissions: PendingPermissions;
   // Keeps its record while it's at work on a host.
   private readonly recorder: HostClaudeRecorder;
   // What the chat is told when it can't start, or a turn goes wrong.
@@ -302,7 +303,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     const starting = (model?: string) => ModelSettings.applied(ClaudeStarter.startForModels({ cwd, host }, model));
     this.settings = new SettingsSwitcher(this.claude, left?.mode ?? SettingsSwitcher.claudeMode(permissionMode), pick, { host, resumes, starting });
     this.reporter = new SettingsReporter(this.settings, (inUse) => this.page.tellSettings(inUse));
-    this.permissions = new SessionPermissions(tabId, this.claude, this.appServer, { folder: cwd ?? process.cwd(), host }, () => this.showPermissions());
+    this.permissions = SessionPermissions.pendingFor(tabId, this.claude, this.appServer, { cwd, host }, () => this.showPermissions());
     this.recorder = new HostClaudeRecorder(tabId, this.cli, setup.records, () => this.records());
     this.problems = new ClaudeProblems(host);
     this.healthSignals = new HostHealthSignals(
@@ -636,7 +637,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
       waiting: this.waitingToKeep(),
       untaken: [...this.untaken],
       asked: this.permissions.ids(),
-      grants: this.permissions.kept(),
+      grants: SessionPermissions.kept(this.tabId),
       times: this.steps.times(),
       rateLimitAt: this.usageLimits.reportedAt(),
     };

@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TempFolder } from '../../../../../../../../host/src/test-helpers/tempFolder.ts';
-import { TestHostClient } from '../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
-import type { MockHost } from '../../../../../../lib/mock-host-server/interfaces/MockHost.main.ts';
-import { MockClaudeAccount } from '../../../../../../lib/mockClaudeAccount.main.ts';
-import { MockHostServer } from '../../../../../../lib/mock-host-server/mockHostServer.main.ts';
-import { TestHostServer } from '../../../../../../lib/testHostServer.main.ts';
+import { TempFolder } from '../../../../../../../../../host/src/test-helpers/tempFolder.ts';
+import { TestHostClient } from '../../../../../../../lib/host-clients/host-client/testHostClient.main.ts';
+import type { MockHost } from '../../../../../../../lib/mock-host-server/interfaces/MockHost.main.ts';
+import { MockClaudeAccount } from '../../../../../../../lib/mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../../../../../../lib/mock-host-server/mockHostServer.main.ts';
+import { TestHostServer } from '../../../../../../../lib/testHostServer.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 
 // The app's client of a host that open joins it to, once it has connected.

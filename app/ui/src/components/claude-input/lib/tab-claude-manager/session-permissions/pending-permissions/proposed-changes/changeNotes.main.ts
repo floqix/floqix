@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): what the chat says of a change that Claude
 // asks to make, where its lines don't say it themselves (see note in ProposedChange).
-import type { Host } from '../../../../../../lib/bridge.ts';
+import type { Host } from '../../../../../../../lib/bridge.ts';
 import type { UncomparedReason } from './uncompared-reason/uncomparedReason.main.ts';
-import type { ToolInput } from '../../../../../../lib/interfaces/ToolInput.ts';
+import type { ToolInput } from '../../../../../../../lib/interfaces/ToolInput.ts';
 
 export class ChangeNotes {
   // Why the change that a call of Claude's (input) makes to the file named name, on host or without
