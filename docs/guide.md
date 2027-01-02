@@ -1,16 +1,8 @@
 # Guide to Floqix
 
-What the [docs](../app/doc/pages/index.md) have no page for yet. They say what each part of Floqix does, and where it stops, with pictures and every step. The [README](../README.md) says what Floqix is in a few words.
+The [docs](../app/doc/pages/index.md) say what each part of Floqix does, and where it stops, with pictures and every step. Here is what's about all of it: [what Floqix stores and sends](#what-floqix-stores-and-sends), and [what isn't built yet](#not-built-yet). The [README](../README.md) says what Floqix is in a few words.
 
-- [The Performance page](#the-performance-page)
-- [What Floqix stores and sends](#what-floqix-stores-and-sends)
-- [Not built yet](#not-built-yet)
-
-Both follow the code on `main`, which can be ahead of the [latest release](https://github.com/floqix/floqix/releases/latest). The [release notes](https://floqix.com/releases/) say what each version brought. Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
-
-## The Performance page
-
-**Performance**, in the sidebar, is for finding out what makes Floqix slow. It shows how fast the app responds, what its processes use, and the events that it has recorded.
+Both the docs and this guide follow the code on `main`, which can be ahead of the [latest release](https://github.com/floqix/floqix/releases/latest). The [release notes](https://floqix.com/releases/) say what each version brought. Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
 
 ## What Floqix stores and sends
 

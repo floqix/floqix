@@ -7,6 +7,7 @@ import { HostsScene } from './hostsScene.ts';
 import { McpServersScene } from './mcpServersScene.ts';
 import { MessagesScene } from './messagesScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
+import { PerformanceScene } from './performanceScene.ts';
 import { PluginsScene } from './pluginsScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
 import { ProjectsScene } from './projectsScene.ts';
@@ -48,6 +49,7 @@ export class Scenes {
     new SkillsScene(),
     new McpServersScene(),
     new PluginsScene(),
+    new PerformanceScene(),
     new SettingsScene(),
   ];
 

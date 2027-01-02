@@ -51,3 +51,5 @@ It stays there once you've answered, and says whether the edit was allowed or de
 **Performance** has a bar for CPU and one for memory. Each shows how much of your local machine the session uses, how much everything else does, and what's free. The session is Claude Code and all that it started, such as a test run or a dev server, but not what runs apart from it, such as a Docker container.
 
 It measures every five seconds while the tab is open, and keeps no history. A session in a container or on an SSH host isn't measured.
+
+For what Floqix itself uses, see [Performance](../performance.md).
