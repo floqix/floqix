@@ -2,6 +2,7 @@ import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
 import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
 import { HostsScene } from './hostsScene.ts';
+import { MountedFolderScene } from './mountedFolderScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
 import { QueueScene } from './queueScene.ts';
 import type { Scene } from './scene.ts';
@@ -17,6 +18,7 @@ export class Scenes {
     new FirstSessionScene(),
     new ProjectPageScene(),
     new ContainerScene(),
+    new MountedFolderScene(),
     new SshHostScene(),
     new HostsScene(),
     new TasksScene(),
