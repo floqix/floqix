@@ -136,12 +136,10 @@
      OtherRow.tsx (an option's Recommended tag, and the number key that picks it,
      with tabular-nums), and on the Skills page, in src/components/skills-page/components/:
      SkillRow.tsx, McpServerRow.tsx and PluginRow.tsx (the line under a name, and at a
-     row's end, how a server or a plugin is), SyncLabel.tsx (how the copies of one are, in
-     your projects), McpServerPage.tsx (what a server runs, in font-mono), PluginPage.tsx (a
-     plugin's ID, in font-mono, and when a change applies) and, in customization-page/,
-     CustomizationPage.tsx (what kept a change from being made, in red), and
-     src/components/CopyStatus.tsx (why a copy is as it is), and
-     src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
+     row's end, how a server or a plugin is), McpServerPage.tsx (what a server runs, in
+     font-mono), PluginPage.tsx (a plugin's ID, in font-mono, and when a change applies) and,
+     in customization-page/, CustomizationPage.tsx (what kept a change from being made, in
+     red), and src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
      red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
@@ -333,10 +331,7 @@
      skill-page/components/, SkillFacts.tsx (where a skill is and what's in it) and
      SkillOutline.tsx (the sections of its instructions), and in customization-page/,
      CustomizationPage.tsx (where what the page is about comes from, over its name,
-     font-medium) and, in components/projects-tab/components/, CopiesTable.tsx (its column
-     headers) and SyncMeter.tsx (how many copies are in each state, with tabular-nums), and
-     src/components/CopyStatus.tsx (how a copy is) and src/components/ResyncButton.tsx
-     (Resync, on its row, font-medium), and in the New project dialog, in
+     font-medium), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
      reach it), and
@@ -505,10 +500,9 @@
      add-skills-dialog/AddSkillsDialog.tsx (what the dialog says while it searches, and when
      it found nothing), DetailSection.tsx (what a section of a page is about, medium),
      McpServerPage.tsx and PluginPage.tsx (what each section says), skill-page/SkillPage.tsx
-     (that a skill has no instructions) and, in customization-page/components/projects-tab/,
-     ProjectsTab.tsx (what it says in place of its table) and components/CopyRow.tsx (a
-     project's name, medium), and src/components/common/ToolbarSearch.tsx (what you type into
-     its search), and
+     (that a skill has no instructions) and customization-page/CustomizationPage.tsx (why
+     Claude doesn't get what the page is about in your projects), and
+     src/components/common/ToolbarSearch.tsx (what you type into its search), and
      src/components/common/Banner.tsx (what a banner over the chat says, such as when
      a newer version of the app is out),
      src/components/update-banner/UpdateBanner.tsx (its What's new), and

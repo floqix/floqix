@@ -1,5 +1,4 @@
 import { useMemo, useRef } from 'react';
-import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Skill } from '@/lib/bridge';
 import { InstructionSections } from './lib/instructionSections';
 import { CustomizationPage } from '../customization-page/CustomizationPage';
@@ -10,12 +9,11 @@ import { SkillOutline } from './components/SkillOutline';
 
 // A skill's page (skill), which a click on its row opens in the Skills page's place (see
 // CustomizationPage): where it is (Personal, the project or the folder it's in, or Comes with
-// Floqix), its name, what it's for, Show in folder and Remove (see SkillActions, onRemove), and two
-// tabs. Instructions, which it opens on, has its instructions, drawn from their Markdown
-// (SkillInstructions), with their outline (SkillOutline) beside them where there's room, which
-// scrolls to a section, and what the skill is made of (SkillFacts). Projects has how its copy in
-// each project is (copies, onResync), but for a system skill, which isn't copied and so has no
-// tabs. A skill whose folder is gone has none either, and says so, with what to do about it.
+// Floqix), its name, what it's for, Show in folder and Remove (see SkillActions, onRemove), and why
+// Claude doesn't get it in your projects, for one that it doesn't (warning). Under them are its
+// instructions, drawn from their Markdown (SkillInstructions), with their outline (SkillOutline)
+// beside them where there's room, which scrolls to a section, and what the skill is made of
+// (SkillFacts). A skill whose folder is gone has none, and says so, with what to do about it.
 // Skills, over the page, or Escape, goes back to the list (onBack).
 //
 // Its look is CustomizationPage's, with the instructions in a reply's text. Where the column is
@@ -24,13 +22,12 @@ import { SkillOutline } from './components/SkillOutline';
 // instructions, with a hairline between them, and there's no outline.
 interface SkillPageProps {
   skill: Skill;
-  copies?: ProjectCopy[];
-  onResync: (projectIds: number[]) => Promise<ProjectCopy[]>;
+  warning?: string;
   onBack: () => void;
   onRemove: () => void;
 }
 
-export function SkillPage({ skill, copies, onResync, onBack, onRemove }: SkillPageProps) {
+export function SkillPage({ skill, warning, onBack, onRemove }: SkillPageProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const sections = useMemo(() => InstructionSections.of(skill.instructions), [skill.instructions]);
   const outline = sections.filter((section) => section.level === 2);
@@ -51,9 +48,7 @@ export function SkillPage({ skill, copies, onResync, onBack, onRemove }: SkillPa
       name={skill.name}
       description={skill.description}
       actions={<SkillActions skill={skill} onRemove={onRemove} />}
-      detailsTab="Instructions"
-      copies={copies}
-      onResync={onResync}
+      warning={warning}
       onBack={onBack}
       scrollerRef={scrollerRef}
     >

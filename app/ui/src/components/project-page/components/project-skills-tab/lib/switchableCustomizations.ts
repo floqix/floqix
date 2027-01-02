@@ -19,7 +19,7 @@ export class SwitchableCustomizations {
     const byId = new Map<string, Skill>();
     for (const skill of [...skills.filter(({ missing }) => missing), ...skills.filter(({ missing }) => !missing)]) byId.set(CustomizationIds.ofSkill(skill.path), skill);
     return [...byId]
-      .map(([id, skill]) => ({ id, name: skill.name, line: CustomizationLines.ofSkill(skill), isCopied: !skill.missing, isAvailable: !skill.missing }))
+      .map(([id, skill]) => ({ id, name: skill.name, line: CustomizationLines.ofSkill(skill), isAvailable: !skill.missing }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -31,7 +31,6 @@ export class SwitchableCustomizations {
         id: CustomizationIds.ofMcpServer(server.name),
         name: server.name,
         line: CustomizationLines.ofMcpServer(server),
-        isCopied: CopiedIds.ofMcpServer(server) !== undefined,
         isAvailable: true,
       }));
   }
@@ -48,7 +47,6 @@ export class SwitchableCustomizations {
       id,
       name: plugin.name,
       line: plugin.enabled ? CustomizationLines.ofPlugin(plugin) : SwitchableCustomizations.DISABLED,
-      isCopied: true,
       isAvailable: plugin.enabled,
     }));
   }

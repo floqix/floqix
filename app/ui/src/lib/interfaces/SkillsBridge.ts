@@ -1,5 +1,4 @@
-import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange, Unsubscribe } from '../bridge.ts';
-import type { CheckedCopy } from './CheckedCopy.ts';
+import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionPlace } from './SessionPlace.ts';
@@ -8,9 +7,8 @@ import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { TaskCustomizationsLookup } from './TaskCustomizationsLookup.ts';
 
-// The skills on the Skills page, kept in the app's data folder, and finding more on disk; the
-// MCP servers and the plugins on its other tabs, which Claude Code has; and the copies of all
-// three in your projects' .floqix folders (see SkillsPage.main.ts).
+// The skills on the Skills page, kept in the app's data folder, and finding more on disk; and the
+// MCP servers and the plugins on its other tabs, which Claude Code has (see SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
@@ -56,14 +54,4 @@ export interface SkillsBridge {
   setPluginEnabled(plugin: Plugin, enabled: boolean): Promise<PluginChange>;
   // Uninstalls plugin from Claude Code, for every session.
   uninstallPlugin(plugin: Plugin): Promise<PluginChange>;
-  // How the copies in the project with the ID projectId are of what has its ID in ids (see
-  // CustomizationIds), once what's being copied there is done. What isn't copied has none, nor does
-  // a project that the main process hasn't been told of yet, or whose host it has no way to reach.
-  checkCopies(ids: string[], projectId: number): Promise<CheckedCopy[]>;
-  // Copies what has the ID id to that project, in place of the copy there, and resolves with how
-  // the copy then is.
-  resyncCopy(id: string, projectId: number): Promise<CheckedCopy>;
-  // Calls listener with a project's ID each time Floqix has copied there by itself what it had to,
-  // so its copies may be other than they were, and there may be more to have copies of.
-  onCopied(listener: (projectId: number) => void): Unsubscribe;
 }

@@ -12,7 +12,7 @@ function own(name: string) {
 
 test("those that are on are counted, but for what isn't available", () => {
   // Given
-  const list = ['skills/api', 'skills/deploy', 'skills/gone', 'skills/tests'].map((id) => ({ id, name: id, line: '', isCopied: true, isAvailable: id !== 'skills/gone' }));
+  const list = ['skills/api', 'skills/deploy', 'skills/gone', 'skills/tests'].map((id) => ({ id, name: id, line: '', isAvailable: id !== 'skills/gone' }));
 
   // When
   const words = ProjectSkillsWords.on(list, new ProjectSwitches(['skills/deploy']));

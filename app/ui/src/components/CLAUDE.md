@@ -17,12 +17,6 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `centre-panel-usage-limit-banner.png`: CentrePanel with the banner that says a usage limit is reached, and when it resets.
 - `command-box-container.png`: CommandBox for a container: Linux and macOS or Windows, Copy, the command (masked), what it installs.
 - `command-box-ssh-host.png`: CommandBox for an SSH host: Linux alone, Copy, the command (masked), who to run it as.
-- `copy-state-icon-each-state.png`: CopyStateIcon down a table's Status column: out of sync (orange triangle), couldn't sync (red circle), synced (green check), folder not found and offline (grey).
-- `copy-status-changed-in-project.png`: CopyStatus for a copy that was changed in its project, saying so.
-- `copy-status-not-copied.png`: CopyStatus for what Floqix can't copy, with why.
-- `copy-status-offline.png`: CopyStatus while the project's host is offline.
-- `copy-status-out-of-sync.png`: CopyStatus once yours has changed, with when it was last synced.
-- `copy-status-synced.png`: CopyStatus for a copy that's the same as yours.
 - `deleted-session-note-cell.png`: DeletedSessionNote in a task's Session cell: Deleted.
 - `deleted-session-note-page.png`: DeletedSessionNote on a task's own page: Session deleted.
 - `host-name-offline.png`: HostName: a container's icon and name, with a red dot and Offline after it.
@@ -34,8 +28,6 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `new-task-page-written.png`: New task written out, for Garden, as it is when you come back to it.
 - `remove-host-dialog.png`: RemoveHostDialog for a host without projects.
 - `remove-host-dialog-with-projects.png`: RemoveHostDialog for a container with projects, which go with it.
-- `resync-button.png`: ResyncButton on a project that's out of sync: Resync.
-- `resync-button-try-again.png`: ResyncButton on one that couldn't be synced: Try again.
 - `saved-note.png`: SavedNote: the check and Saved.
 - `slash-command-row-picked.png`: SlashCommandRow picked: /compact, what it takes in grey, truncated, and Built-in.
 - `slash-command-row-plugin.png`: SlashCommandRow of a plugin's skill: /task <what to do>, its description and Plugin.
@@ -140,10 +132,6 @@ New project's Add a container and Add a host, and the Hosts page's Reconnect (se
 
 - As the user picked in a design review, each part's steps fold to one line, the step under way or that waits on you, over "2 of 4 steps done", which opens every step with its command and how long it took, and a step that fails opens them by itself. The user asked for every step and command to show with a green check after finding no sign that Claude Code was being installed in a container on a remote host. They picked this over a row for each step always open under the numbered steps, every step a numbered step of its own, and a log of every command in place of the numbered steps. That review is in the commit that added it, `f6efe1a0`.
 - As the user asked, every step has a test in which it fails, with mocks, to see the red ! it then gets, or the amber hand of one that waits on you, with why and what to do about it (`e2e/host-failures.test.ts`, at the repository's root). So a step you add comes with its own.
-
-## What the pages that say how a project's copies are share
-
-A skill's, a plugin's or an MCP server's page has a table of its copies, one in each project (see `src/components/skills-page/components/customization-page/components/projects-tab/CLAUDE.md`), and a project's page lists the copies in that project (see `src/components/project-page/components/project-skills-tab/CLAUDE.md`). Both say how a copy is in the same words, with the same icon and the same button: `CopyStatus`, its state and what more there is to say of it, such as when it was last synced; `CopyStateIcon`, the icon before it; and `ResyncButton`, Resync, or Try again where that failed.
 
 ## SavedNote: that a page has kept a change
 

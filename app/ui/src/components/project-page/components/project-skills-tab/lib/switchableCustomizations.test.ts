@@ -30,8 +30,8 @@ test('your skills are listed A to Z, each by its folder', () => {
 
   // Then
   const expected: SwitchableCustomization[] = [
-    { id: 'skills/api', name: 'api-design', line: 'Its SKILL.md has no description.', isCopied: true, isAvailable: true },
-    { id: 'skills/deploy', name: 'deploy', line: 'Ships the shop.', isCopied: true, isAvailable: true },
+    { id: 'skills/api', name: 'api-design', line: 'Its SKILL.md has no description.', isAvailable: true },
+    { id: 'skills/deploy', name: 'deploy', line: 'Ships the shop.', isAvailable: true },
   ];
   assert.deepEqual(listed, expected);
 });
@@ -44,7 +44,7 @@ test("a skill whose folder has gone isn't available", () => {
   const listed = SwitchableCustomizations.ofSkills(skills);
 
   // Then
-  assert.deepEqual(listed, [{ id: 'skills/deploy', name: 'deploy', line: "Its folder isn't there anymore.", isCopied: false, isAvailable: false }]);
+  assert.deepEqual(listed, [{ id: 'skills/deploy', name: 'deploy', line: "Its folder isn't there anymore.", isAvailable: false }]);
 });
 
 test("skills whose folders have the same name are listed once, as the last one added that's there", () => {
@@ -62,7 +62,7 @@ test("skills whose folders have the same name are listed once, as the last one a
   assert.deepEqual(lines, ['The second.']);
 });
 
-test("your own MCP servers and claude.ai's connectors are listed, of which only yours are copied", () => {
+test("your own MCP servers and claude.ai's connectors are listed, and not those of a plugin or your organization", () => {
   // Given
   const servers = [FILES, { ...FILES, name: 'claude.ai Linear', scope: 'claude.ai', runs: 'https://mcp.linear.app/mcp' }, { ...FILES, name: 'plugin:review:notes', scope: 'plugin' }, { ...FILES, name: 'audit', scope: 'managed' }];
 
@@ -71,8 +71,8 @@ test("your own MCP servers and claude.ai's connectors are listed, of which only 
 
   // Then
   const expected: SwitchableCustomization[] = [
-    { id: 'mcpServers/files', name: 'files', line: 'node files.js', isCopied: true, isAvailable: true },
-    { id: 'mcpServers/claude.ai Linear', name: 'claude.ai Linear', line: 'https://mcp.linear.app/mcp', isCopied: false, isAvailable: true },
+    { id: 'mcpServers/files', name: 'files', line: 'node files.js', isAvailable: true },
+    { id: 'mcpServers/claude.ai Linear', name: 'claude.ai Linear', line: 'https://mcp.linear.app/mcp', isAvailable: true },
   ];
   assert.deepEqual(listed, expected);
 });
@@ -85,7 +85,7 @@ test("the plugins you've installed are listed, and not those that come with Clau
   const listed = SwitchableCustomizations.ofPlugins(plugins);
 
   // Then
-  assert.deepEqual(listed, [{ id: 'plugins/review@acme', name: 'review', line: 'Reviews a pull request.', isCopied: true, isAvailable: true }]);
+  assert.deepEqual(listed, [{ id: 'plugins/review@acme', name: 'review', line: 'Reviews a pull request.', isAvailable: true }]);
 });
 
 test("a plugin that's disabled in Claude Code isn't available, and says so", () => {
@@ -97,7 +97,7 @@ test("a plugin that's disabled in Claude Code isn't available, and says so", () 
 
   // Then
   const line = "It's disabled in Claude Code. Enable it on the Skills page.";
-  assert.deepEqual(listed, [{ id: 'plugins/review@acme', name: 'review', line, isCopied: true, isAvailable: false }]);
+  assert.deepEqual(listed, [{ id: 'plugins/review@acme', name: 'review', line, isAvailable: false }]);
 });
 
 test('a plugin that two settings install is listed once, enabled if it is in either', () => {

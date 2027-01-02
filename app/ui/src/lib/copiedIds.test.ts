@@ -2,18 +2,13 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { McpServer, Plugin, Skill } from './bridge.ts';
+import type { Plugin, Skill } from './bridge.ts';
 import { CopiedIds } from './copiedIds.ts';
 import { PluginCustomization } from './customizations/floqix-folders/customization/pluginCustomization.main.ts';
 
 // A skill of yours, but for what skill says of it.
 function skillOf(skill: Partial<Skill>): Skill {
   return { path: '/home/sam/skills/deploy', name: 'deploy', description: '', instructions: '', files: [], scope: 'other', place: 'skills', ...skill };
-}
-
-// An MCP server in your own Claude Code settings, but for what server says of it.
-function serverOf(server: Partial<McpServer>): McpServer {
-  return { name: 'notes', status: 'connected', scope: 'user', place: 'User scope', transport: 'stdio', runs: 'notes', tools: [], ...server };
 }
 
 // A plugin you've installed, but for what plugin says of it.
@@ -31,17 +26,6 @@ test('the skills you added are copied, but not one that comes with Floqix or who
 
   // Then
   assert.deepEqual(ids, ['skills/deploy', undefined, undefined]);
-});
-
-test('the MCP servers in your own settings are copied, but not a connector, a system one or one you removed', () => {
-  // Given
-  const servers = [serverOf({}), serverOf({ status: 'disabled' }), serverOf({ scope: 'claude.ai' }), serverOf({ scope: 'system' }), serverOf({ status: 'removed' })];
-
-  // When
-  const ids = servers.map(CopiedIds.ofMcpServer);
-
-  // Then
-  assert.deepEqual(ids, ['mcpServers/notes', 'mcpServers/notes', undefined, undefined, undefined]);
 });
 
 test('the plugins with an ID are the very ones that Floqix copies', () => {

@@ -3,18 +3,15 @@ import { ToggleLeft, ToggleRight, Trash } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { DetailSection } from '@/components/skills-page/components/DetailSection';
 import { PluginWords } from '@/lib/plugin-words/pluginWords';
-import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { Plugin, PluginChange } from '@/lib/bridge';
 import { CustomizationPage } from './customization-page/CustomizationPage';
 
 // A plugin's page (plugin), which a click on its row opens in the Skills page's place, laid out as
 // an MCP server's is (see McpServerPage): where it comes from, its name, what it's for and what you
-// can do with it, and two tabs. Details, which it opens on, says whether Claude Code loads it, with
-// why it couldn't when it failed to, in claude's words, and when a change reaches Claude; where
-// Claude has it; what it gives Claude, kind by kind; and its version, author and ID. Projects has
-// how its copy in each project is (copies, onResync), for one of yours: one built into Claude Code
-// or managed by your organization isn't copied, so it has no tabs. Plugins, over the page, or
-// Escape, goes back to the list (onBack).
+// can do with it. Under them it says whether Claude Code loads it, with why it couldn't when it
+// failed to, in claude's words, and when a change reaches Claude; where Claude has it; what it gives
+// Claude, kind by kind; and its version, author and ID. Plugins, over the page, or Escape, goes back
+// to the list (onBack).
 //
 // Its buttons: Disable or Enable (onEnabledChange), which says Disabling… or Enabling… while it's
 // under way, and, when it couldn't be done, why, in red; and, for one not built into Claude Code,
@@ -22,18 +19,16 @@ import { CustomizationPage } from './customization-page/CustomizationPage';
 // organization keeps as it is has neither, and its status says why.
 //
 // Its look is McpServerPage's: the page's grey button for Disable or Enable and its quiet one for
-// Uninstall, each with a 14px icon before its words, and Details in sections (DetailSection). A name
-// in what it gives Claude is in 12px monospace, 8px between names.
+// Uninstall, each with a 14px icon before its words, and what it says of the plugin in sections
+// (DetailSection). A name in what it gives Claude is in 12px monospace, 8px between names.
 interface PluginPageProps {
   plugin: Plugin;
-  copies?: ProjectCopy[];
-  onResync: (projectIds: number[]) => Promise<ProjectCopy[]>;
   onEnabledChange: (enabled: boolean) => Promise<PluginChange>;
   onUninstall: () => void;
   onBack: () => void;
 }
 
-export function PluginPage({ plugin, copies, onResync, onEnabledChange, onUninstall, onBack }: PluginPageProps) {
+export function PluginPage({ plugin, onEnabledChange, onUninstall, onBack }: PluginPageProps) {
   const [changing, setChanging] = useState(false);
   // Why enabling or disabling the plugin couldn't be done, once that's known.
   const [problem, setProblem] = useState<string>();
@@ -81,18 +76,7 @@ export function PluginPage({ plugin, copies, onResync, onEnabledChange, onUninst
   }
 
   return (
-    <CustomizationPage
-      back="Plugins"
-      place={plugin.place}
-      name={plugin.name}
-      description={plugin.description}
-      actions={actions()}
-      problem={problem}
-      detailsTab="Details"
-      copies={copies}
-      onResync={onResync}
-      onBack={onBack}
-    >
+    <CustomizationPage back="Plugins" place={plugin.place} name={plugin.name} description={plugin.description} actions={actions()} problem={problem} onBack={onBack}>
       <div className="flex flex-col">
         <DetailSection title="Status">
           <p className="text-control text-foreground">{PluginWords.state(plugin)}</p>

@@ -126,9 +126,6 @@ expose('skills', {
   checkPlugins: invoke('skills:check-plugins'),
   setPluginEnabled: invoke('skills:set-plugin-enabled'),
   uninstallPlugin: invoke('skills:uninstall-plugin'),
-  checkCopies: invoke('skills:check-copies'),
-  resyncCopy: invoke('skills:resync-copy'),
-  onCopied: subscribe('skills:copied'),
 });
 expose('forks', {
   makeWorktree: invoke('forks:make-worktree'),

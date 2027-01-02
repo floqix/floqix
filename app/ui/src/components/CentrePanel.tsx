@@ -35,8 +35,7 @@ const CENTRE_HOME: CentreHomeStyle = {
 };
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
-// place, the page the sidebar opened (page), the Skills page (SkillsPage), which says how the
-// copies of what you've added are in each project (projects, on hosts), the Hosts page
+// place, the page the sidebar opened (page), the Skills page (SkillsPage), the Hosts page
 // (HostsPage), which lists the hosts (hosts), opens one's page in its place (openHostId, through
 // onOpenHost, and onOpenHosts to go back), reconnects one through onReconnectHost and removes
 // one through onRemoveHost, the Projects page (ProjectsPage), which lists the projects
@@ -267,7 +266,7 @@ export function CentrePanel({
           <Activity mode={page === PanelPages.SKILLS ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="skills" onRender={recordRender}>
-                <SkillsPage projects={projects} hosts={hosts} />
+                <SkillsPage />
               </Profiler>
             </ErrorBoundary>
           </Activity>

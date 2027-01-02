@@ -9,9 +9,6 @@ export class ProjectSkillsWords {
   // What turning something on does, said over the switches.
   static readonly WHAT_ON_DOES = "What's on is copied to the project's .floqix folder, and Claude has it in the project's sessions from your next message on.";
 
-  // Why a claude.ai connector that's on has no copy, where another has how its copy is.
-  static readonly CONNECTOR = "Comes from your claude.ai account, so it isn't copied.";
-
   // How many of the project's own skills it names, before it says how many more there are.
   private static readonly NAMED = 5;
   private static readonly LIST = new Intl.ListFormat('en', { type: 'conjunction' });

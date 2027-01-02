@@ -1,23 +1,14 @@
 import { useCallback, useEffect, useRef, type createRef, type ReactNode, type RefCallback } from 'react';
-import { ChevronLeft } from '@mynaui/icons-react';
-import { Tabs } from 'radix-ui';
+import { ChevronLeft, DangerTriangle } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import { TabStyles } from '@/components/common/lib/tabStyles';
-import { CopyStateIcon } from '@/components/CopyStateIcon';
-import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
-import { SyncSummary } from '@/components/skills-page/lib/syncSummary';
 import { ColumnArea } from '@/lib/columnArea';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
-import { ProjectsTab } from './components/projects-tab/ProjectsTab';
 
 // The page that a skill, an MCP server or a plugin on the Skills page opens in the list's place
 // (SkillPage, McpServerPage and PluginPage), as the user picked from a design review: where it is
 // (place), its name as the page's heading, what it's for (description) and what you can do with it
-// (actions), with why that couldn't be done in red (problem); and under them two tabs. The first,
-// which it always opens on, as the user asked, says what it is (detailsTab, its name, and
-// children). The other, Projects, has how the copy of it in each project is, and resyncs them
-// (copies and onResync; see ProjectsTab), and is marked while one of them needs you. What Floqix
-// doesn't copy to your projects has no copies, and so no tabs: the page shows what it is alone.
+// (actions), with why that couldn't be done in red (problem), and why Claude doesn't get it in your
+// projects, for one that it doesn't (warning); and under them, what it is (children).
 //
 // The way back, over the page, named for the tab of the Skills page it goes back to (back), and
 // Escape go back to the list as you left it (onBack). The way back takes the focus as the page
@@ -29,10 +20,8 @@ import { ProjectsTab } from './components/projects-tab/ProjectsTab';
 // before it, in a 40px bar across the top, 8px in. Under it, the page scrolls on its own, in the
 // panel's column (centre-column), whose whole width it takes, 32px from the bar. The place is in
 // 12px medium grey, the name in the pages' 21px semibold heading 6px under it, and the description
-// in the chat's reading size in grey, with the buttons 12px under it. The tabs are the app's across
-// the top (see TabStyles), 24px under them, as on the Skills page, and what the open one shows 16px
-// under those. The mark on Projects is its worst copy's icon, 14px, 6px after the name. Without
-// tabs, a hairline is in their place, with what the page shows as far under it.
+// in the chat's reading size in grey, with the buttons 12px under it. The warning is in 13px
+// near-black after an orange triangle. What it is comes 16px under a hairline, 24px below them all.
 interface CustomizationPageProps {
   back: string;
   place: string;
@@ -40,9 +29,7 @@ interface CustomizationPageProps {
   description?: string;
   actions?: ReactNode;
   problem?: string;
-  detailsTab: string;
-  copies?: ProjectCopy[];
-  onResync: (projectIds: number[]) => Promise<ProjectCopy[]>;
+  warning?: string;
   onBack: () => void;
   scrollerRef?: ReturnType<typeof createRef<HTMLDivElement>>;
   children: ReactNode;
@@ -55,9 +42,7 @@ export function CustomizationPage({
   description,
   actions,
   problem,
-  detailsTab,
-  copies,
-  onResync,
+  warning,
   onBack,
   scrollerRef,
   children,
@@ -67,8 +52,6 @@ export function CustomizationPage({
   const actionsRef = useRef<HTMLDivElement>(null);
   // Whether the focus is in the actions, or was when what had it there went.
   const inActions = useRef(false);
-  const summary = new SyncSummary(copies ?? []);
-  const marked = summary.needsYou();
   // The element that scrolls the page, which also keeps the column in its place (see
   // ColumnArea.ref).
   const keepScroller = useCallback<RefCallback<HTMLDivElement>>(
@@ -144,32 +127,16 @@ export function CustomizationPage({
                 {problem}
               </p>
             )}
+            {warning && (
+              <p className="flex items-start gap-1.5 text-control text-pretty wrap-anywhere text-foreground">
+                <span className="flex h-[1lh] items-center">
+                  <DangerTriangle size={14} aria-hidden="true" className="shrink-0 text-warning" />
+                </span>
+                {warning}
+              </p>
+            )}
           </header>
-          {copies ? (
-            <Tabs.Root defaultValue="details" className="flex flex-col gap-4">
-              <Tabs.List aria-label="What the page shows" className={`w-fit grid-cols-2 ${TabStyles.LIST}`}>
-                <Tabs.Trigger value="details" className={`px-3 ${TabStyles.TAB}`}>
-                  {detailsTab}
-                </Tabs.Trigger>
-                <Tabs.Trigger value="projects" aria-label={marked ? `Projects, ${summary.words}` : undefined} className={`px-3 ${TabStyles.TAB}`}>
-                  <span className="flex items-center justify-center gap-1.5">
-                    Projects
-                    {marked && <CopyStateIcon state={summary.state} />}
-                  </span>
-                </Tabs.Trigger>
-              </Tabs.List>
-              {/* Each stays as you left it, hidden, while the other is open, searched and
-                  filtered. */}
-              <Tabs.Content value="details" forceMount className="outline-none data-[state=inactive]:hidden">
-                {children}
-              </Tabs.Content>
-              <Tabs.Content value="projects" forceMount className="outline-none data-[state=inactive]:hidden">
-                <ProjectsTab name={name} copies={copies} onResync={onResync} />
-              </Tabs.Content>
-            </Tabs.Root>
-          ) : (
-            <div className="border-t border-divider pt-4">{children}</div>
-          )}
+          <div className="border-t border-divider pt-4">{children}</div>
         </div>
       </div>
     </section>

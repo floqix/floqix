@@ -1,6 +1,6 @@
 # SkillPage
 
-The page that a skill on the Skills page opens in the list's place (see "Skills" in `../../CLAUDE.md`, and `../customization-page/CLAUDE.md` for what it shares with an MCP server's and a plugin's): its Instructions tab, which it opens on, and what you can do with it, Show in folder and Remove.
+The page that a skill on the Skills page opens in the list's place (see "Skills" in `../../CLAUDE.md`, and `../customization-page/CLAUDE.md` for what it shares with an MCP server's and a plugin's): its instructions, and what you can do with it, Show in folder and Remove.
 
 ## Screenshots
 

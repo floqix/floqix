@@ -5,18 +5,15 @@ import { DetailSection } from '@/components/skills-page/components/DetailSection
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { McpServerStatuses } from '@/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
-import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { CustomizationPage } from './customization-page/CustomizationPage';
 
 // An MCP server's page (server), which a click on its row opens in the Skills page's place, as a
 // skill's does (see CustomizationPage): where it comes from, its name, what it's for, for one that
-// comes with Floqix, and what you can do with it, and two tabs. Details, which it opens on, says
-// whether Claude Code connects to it, and if not why; where Claude has it; its tools, with what each
-// does when the app knows; and how it runs, with its command or URL. Projects has how its copy in
-// each project is (copies, onResync), for one in your own Claude Code settings: no other is copied,
-// so it has no tabs. A removed server's page says only that it's removed, as claude says nothing
-// more of it. MCP servers, over the page, or Escape, goes back to the list (onBack).
+// comes with Floqix, and what you can do with it. Under them it says whether Claude Code connects to
+// it, and if not why; where Claude has it; its tools, with what each does when the app knows; and how
+// it runs, with its command or URL. A removed server's page says only that it's removed, as claude
+// says nothing more of it. MCP servers, over the page, or Escape, goes back to the list (onBack).
 //
 // Its buttons, by the server: for one of yours, Check again while Claude Code doesn't connect to it
 // (onCheckAgain), which asks claude again for every server, and says Checking… until it has
@@ -28,20 +25,18 @@ import { CustomizationPage } from './customization-page/CustomizationPage';
 // Its look is CustomizationPage's, with the page's grey buttons for Check again and Put back and its
 // quiet one for Remove, each with a 14px icon before its words. A Remove on its own starts under the
 // name's first letter, its hover pill reaching past the column, as a row's fill does on the list.
-// Details is in sections (DetailSection), in 13px. A tool's name is in 12px monospace, with what it
-// does under it in 11px grey, 8px between tools.
+// What it says of the server is in sections (DetailSection), in 13px. A tool's name is in 12px
+// monospace, with what it does under it in 11px grey, 8px between tools.
 interface McpServerPageProps {
   server: McpServer;
   checking: boolean;
-  copies?: ProjectCopy[];
-  onResync: (projectIds: number[]) => Promise<ProjectCopy[]>;
   onCheckAgain: () => void;
   onRemove: () => void;
   onPutBack: () => Promise<McpServerChange>;
   onBack: () => void;
 }
 
-export function McpServerPage({ server, checking, copies, onResync, onCheckAgain, onRemove, onPutBack, onBack }: McpServerPageProps) {
+export function McpServerPage({ server, checking, onCheckAgain, onRemove, onPutBack, onBack }: McpServerPageProps) {
   const [puttingBack, setPuttingBack] = useState(false);
   // Why putting the server back couldn't be done, once that's known.
   const [problem, setProblem] = useState<string>();
@@ -104,18 +99,7 @@ export function McpServerPage({ server, checking, copies, onResync, onCheckAgain
   }
 
   return (
-    <CustomizationPage
-      back="MCP servers"
-      place={server.place}
-      name={server.name}
-      description={server.description}
-      actions={actions()}
-      problem={problem}
-      detailsTab="Details"
-      copies={copies}
-      onResync={onResync}
-      onBack={onBack}
-    >
+    <CustomizationPage back="MCP servers" place={server.place} name={server.name} description={server.description} actions={actions()} problem={problem} onBack={onBack}>
       <div className="flex flex-col">
         {server.scope !== 'system' && (
           <DetailSection title="Status">

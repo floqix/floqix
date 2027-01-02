@@ -1,26 +1,22 @@
-import { SyncLabel } from '@/components/skills-page/components/SyncLabel';
 import { CustomizationLines } from '@/lib/customizationLines';
 import { McpServerStatuses } from '@/lib/mcp-server-status/mcpServerStatuses';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
-import type { ProjectCopy } from '@/lib/project-copies/interfaces/ProjectCopy';
 import type { McpServer } from '@/lib/bridge';
 
 // An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name, what it
 // runs or is for under it (see CustomizationLines), and at its right how many tools it gives
-// Claude, or what stops it, in a colour by its state (see McpServerStatus.tone), over how its
-// copies in your projects are, for one that has any (copies; see SyncLabel). As a skill's row
+// Claude, or what stops it, in a colour by its state (see McpServerStatus.tone). As a skill's row
 // doesn't, it doesn't say where the server comes from: its page does. A click opens its page
 // (onOpen).
 //
 // Its look is SkillRow's, with the name of a removed server in grey, and what it says at its right
-// in 11px, in line with the name and the line under it.
+// in 11px, 12px from the words.
 interface McpServerRowProps {
   server: McpServer;
-  copies?: ProjectCopy[];
   onOpen: () => void;
 }
 
-export function McpServerRow({ server, copies, onOpen }: McpServerRowProps) {
+export function McpServerRow({ server, onOpen }: McpServerRowProps) {
   function handleClick() {
     onOpen();
   }
@@ -35,10 +31,7 @@ export function McpServerRow({ server, copies, onOpen }: McpServerRowProps) {
         <p className={`truncate text-control font-medium ${server.status === 'removed' ? 'text-muted-foreground' : 'text-foreground'}`}>{server.name}</p>
         <p className="truncate text-caption text-muted-foreground">{CustomizationLines.ofMcpServer(server)}</p>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className={`text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>
-        {copies && <SyncLabel copies={copies} />}
-      </div>
+      <span className={`shrink-0 text-caption tabular-nums ${McpServerStatuses.of(server.status).tone}`}>{McpServerWords.status(server)}</span>
     </button>
   );
 }

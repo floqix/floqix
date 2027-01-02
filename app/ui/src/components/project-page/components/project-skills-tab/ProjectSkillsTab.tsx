@@ -1,12 +1,10 @@
 import { useRef, useState } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
-import { ProjectCopies } from '@/lib/project-copies/projectCopies';
 import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import { PluginLists } from '@/lib/pluginLists';
 import { PluginWords } from '@/lib/plugin-words/pluginWords';
 import { SkillLists } from '@/lib/skillLists';
-import { SyncWords } from '@/lib/syncWords';
 import { WindowFocus } from '@/lib/windowFocus';
 import type { Host, Project } from '@/lib/bridge';
 import { CustomizationStore } from '@/lib/customization-store/customizationStore';
@@ -28,8 +26,7 @@ import { KnownCustomizations } from './services/knownCustomizations';
 // picked in a design review: a switch for each of your skills, MCP servers and plugins, which gives
 // it to Claude in the project's sessions, or takes it away, at once (onTurn, with its ID), with
 // nothing to save. Each kind is a section, with how many of it are on (SwitchSection), under a search
-// over all of them (SearchField). While something is on, its row says how its copy in the project's
-// .floqix folder is, and resyncs it (see ProjectCopies), as its own page does for every project.
+// over all of them (SearchField).
 //
 // The skills are read as the page opens and as you come back to the window, and claude is asked for
 // the plugins then too, and for the MCP servers as the page opens, which takes a few seconds. Until
@@ -59,8 +56,6 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
   const installed = KnownCustomizations.usePlugins(plugins.yours());
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
-  // What the last resync came to, in words, for screen readers.
-  const [result, setResult] = useState('');
 
   const switches = new ProjectSwitches(project.customizationsOff);
   const yourSkills = SwitchableCustomizations.ofSkills(skills ?? []);
@@ -70,21 +65,11 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
   const searching = query.trim() !== '';
   const found = SwitchableCustomizations.matching(all, query);
 
-  const copiedIds = all.filter(({ isCopied, isAvailable }) => isCopied && isAvailable).map(({ id }) => id);
-  const copies = ProjectCopies.useProjectCopies(window.skills, copiedIds, { projects: [project], hosts: host ? [host] : [], statusOf: (id) => statuses.statusOf(id) });
-  // What the copies are compared with is read again first, as checking them waits for claude to have
-  // said which plugins it has once it's being asked.
   WindowFocus.useWindowFocus(lists.readAgain);
   WindowFocus.useWindowFocus(plugins.check);
-  WindowFocus.useWindowFocus(copies.checkAgain);
 
   function handleTurn({ id }: SwitchableCustomization, on: boolean) {
     onTurn(id, on);
-  }
-
-  async function handleResync({ id, name }: SwitchableCustomization) {
-    setResult('');
-    setResult(SyncWords.result(name, await copies.resync(id, [project.id])));
   }
 
   // The button goes with the words it clears, so the search takes the cursor.
@@ -104,11 +89,9 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
     if (shown.length === 0 && (searching || !said)) return null;
     return (
       <SwitchSection title={title} count={ProjectSkillsWords.on(list, switches)} said={said}>
-        {shown.map((item) => {
-          const on = item.isAvailable && switches.isOn(item.id);
-          const [copy] = on && item.isCopied ? copies.of(item.id) : [];
-          return <SwitchRow key={item.id} item={item} on={on} copy={copy} onTurn={(turnedOn) => handleTurn(item, turnedOn)} onResync={() => handleResync(item)} />;
-        })}
+        {shown.map((item) => (
+          <SwitchRow key={item.id} item={item} on={item.isAvailable && switches.isOn(item.id)} onTurn={(on) => handleTurn(item, on)} />
+        ))}
       </SwitchSection>
     );
   }
@@ -139,9 +122,6 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
         offlineHost={host && statuses.statusOf(host.id) === 'offline' ? host.name : undefined}
         own={customizations instanceof ReadCustomizations ? ProjectSkillsWords.own(customizations.project.skills) : ''}
       />
-      <p role="status" className="sr-only">
-        {result}
-      </p>
     </div>
   );
 }

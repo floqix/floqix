@@ -4,10 +4,9 @@ import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
-import type { Host, McpServer, Plugin, Project, Skill } from '@/lib/bridge';
+import type { McpServer, Plugin, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
-import { HostStatuses } from '@/services/hostStatuses';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { McpServerList } from './components/McpServerList';
 import { McpServerPage } from './components/McpServerPage';
@@ -20,12 +19,10 @@ import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { UninstallPluginDialog } from './components/UninstallPluginDialog';
 import { CopiedIds } from '../../lib/copiedIds';
-import { CustomizationCopies } from './lib/customizationCopies';
 import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';
 import { McpServerLists } from '../../lib/mcp-server-lists/mcpServerLists';
 import { PluginLists } from '../../lib/pluginLists';
-import { ProjectCopies } from '../../lib/project-copies/projectCopies';
 import { SkillLists } from '../../lib/skillLists';
 import { SkillWords } from './lib/skillWords';
 import { WindowFocus } from '../../lib/windowFocus';
@@ -40,13 +37,9 @@ import { WindowFocus } from '../../lib/windowFocus';
 // comes with the app or with Claude Code: never what a project has of its own.
 //
 // A click on a row opens a page of its own in the list's place, as the user picked from a
-// design review (see CustomizationPage): what it is, on the tab it opens on, and on the
-// other, how its copy in each of your projects (projects, on hosts) is, with Resync. The way
-// back over it, or Escape, goes back to the list as you left it, with the focus on the row,
-// and so does removing what it's of, once that's done. Each row says how its copies are too
-// (see SyncLabel). They're checked as the page opens, and again as you come back to the
-// window, as you may have changed a skill in your editor, or updated a plugin in a terminal,
-// meanwhile (see ProjectCopies).
+// design review, which says what it is (see CustomizationPage). The way back over it, or
+// Escape, goes back to the list as you left it, with the focus on the row, and so does
+// removing what it's of, once that's done.
 //
 // Skills: the skills you've added from your local machine, each a folder with a SKILL.md in
 // it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
@@ -84,12 +77,7 @@ import { WindowFocus } from '../../lib/windowFocus';
 // and the list 16px under them. It all takes the whole width of the panel's column
 // (centre-column), as a chat does, and the rows reach 8px past it at both sides, so their
 // text lines up with the title.
-interface SkillsPageProps {
-  projects: Project[];
-  hosts: Host[];
-}
-
-export function SkillsPage({ projects, hosts }: SkillsPageProps) {
+export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
   const lists = SkillLists.useSkillLists();
@@ -142,24 +130,8 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
   const listRef = useRef<HTMLDivElement>(null);
   ListFocus.useListFocus(listRef, pageOpen);
 
-  const statuses = HostStatuses.useHostStatuses();
-  const projectCopies = ProjectCopies.useProjectCopies(window.skills, copiedIdsInTab(), { projects, hosts, statusOf: (id) => statuses.statusOf(id) });
-  const copies = new CustomizationCopies(projectCopies, list);
-  // What the copies are compared with is read again first, as checking them waits for claude to
-  // have said which plugins it has once it's being asked.
   WindowFocus.useWindowFocus(lists.readAgain);
   WindowFocus.useWindowFocus(plugins.check);
-  WindowFocus.useWindowFocus(projectCopies.checkAgain);
-
-  // The IDs of what the open tab lists that Floqix copies to your projects. The copies of the
-  // others aren't asked about until their tab is open, as checking one takes reading all of it.
-  function copiedIdsInTab() {
-    const ids = [];
-    if (tab === CustomizationTabs.SKILLS) ids.push(...list.map(CopiedIds.ofSkill));
-    if (tab === CustomizationTabs.MCP_SERVERS) ids.push(...(mcp.servers() ?? []).map(CopiedIds.ofMcpServer));
-    if (tab === CustomizationTabs.PLUGINS) ids.push(...(plugins.yours() ?? []).map(CopiedIds.ofPlugin));
-    return ids.filter((id) => id !== undefined);
-  }
 
   async function chooseFolder() {
     const { folder } = await window.skills.chooseFolder();
@@ -296,7 +268,7 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
                 {shown.length > 0 && (
                   <section aria-label="Your skills" className="-mx-2 flex flex-col gap-0.5">
                     {shown.map((skill) => (
-                      <SkillRow key={skill.path} skill={skill} copies={copies.ofSkill(skill)} onOpen={() => handleOpenSkill(skill)} />
+                      <SkillRow key={skill.path} skill={skill} onOpen={() => handleOpenSkill(skill)} />
                     ))}
                   </section>
                 )}
@@ -315,7 +287,6 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
                   servers={mcp.servers()}
                   removed={mcp.removed()}
                   system={mcp.system()}
-                  copies={copies}
                   problem={mcp.problem()}
                   query={query}
                   removedOpen={removedServersOpen}
@@ -330,7 +301,6 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
                 <PluginList
                   plugins={plugins.yours()}
                   builtIn={plugins.builtIn()}
-                  copies={copies}
                   problem={plugins.problem()}
                   query={query}
                   builtInOpen={builtInPluginsOpen}
@@ -347,8 +317,7 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
         <SkillPage
           key={openKey}
           skill={openSkill}
-          copies={copies.ofSkill(openSkill)}
-          onResync={(projectIds) => copies.resyncSkill(openSkill, projectIds)}
+          warning={CopiedIds.isTaken(openSkill, list) ? SkillWords.folderTaken(openSkill) : undefined}
           onBack={handleBack}
           onRemove={() => handleRemoveClick(openSkill)}
         />
@@ -358,8 +327,6 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
           key={openKey}
           server={openServer}
           checking={mcp.checking()}
-          copies={copies.ofMcpServer(openServer)}
-          onResync={(projectIds) => copies.resyncMcpServer(openServer, projectIds)}
           onCheckAgain={mcp.check}
           onRemove={() => handleRemoveServerClick(openServer)}
           onPutBack={() => handlePutBackServer(openServer)}
@@ -370,8 +337,6 @@ export function SkillsPage({ projects, hosts }: SkillsPageProps) {
         <PluginPage
           key={openKey}
           plugin={openPlugin}
-          copies={copies.ofPlugin(openPlugin)}
-          onResync={(projectIds) => copies.resyncPlugin(openPlugin, projectIds)}
           onEnabledChange={(enabled) => handlePluginEnabledChange(openPlugin, enabled)}
           onUninstall={() => handleUninstallPluginClick(openPlugin)}
           onBack={handleBack}

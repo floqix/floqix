@@ -2,7 +2,6 @@ import { Servers } from '@mynaui/icons-react';
 import type { McpServer } from '@/lib/bridge';
 import { McpServerFold } from '@/components/skills-page/components/McpServerFold';
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
-import type { CustomizationCopies } from '@/components/skills-page/lib/customizationCopies';
 import { McpServerLists } from '@/lib/mcp-server-lists/mcpServerLists';
 import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import { PageButtons } from '@/components/common/lib/pageButtons';
@@ -11,14 +10,13 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 const NONE = 'No MCP servers yet. Add one with claude mcp add in a terminal, or connect one to your claude.ai account, and it shows here.';
 
 // The Skills page's MCP servers tab: your servers, A to Z, as claude said them (servers),
-// each a row (McpServerRow), with how its copies in your projects are (copies), or, until
-// claude has said, that it's being asked; when it couldn't say (problem), why; with none,
-// how to add one. After them come those removed, which Claude Code's settings now block
-// (removed), folded away until you unfold them (removedOpen, said through
-// onRemovedOpenChange), when there are any; and then the system MCP servers (system),
-// folded away the same way (systemOpen, said through onSystemOpenChange). A search (query)
-// narrows them all, and says when it finds none, with Clear search (onClearSearch). A click
-// on a row opens its page (onOpenServer).
+// each a row (McpServerRow), or, until claude has said, that it's being asked; when it
+// couldn't say (problem), why; with none, how to add one. After them come those removed,
+// which Claude Code's settings now block (removed), folded away until you unfold them
+// (removedOpen, said through onRemovedOpenChange), when there are any; and then the system
+// MCP servers (system), folded away the same way (systemOpen, said through
+// onSystemOpenChange). A search (query) narrows them all, and says when it finds none, with
+// Clear search (onClearSearch). A click on a row opens its page (onOpenServer).
 //
 // Its look is the skills tab's: with no list, a faint icon over a grey line, under a
 // hairline, as with no skills yet; the rows 2px apart, and each folded line 24px under
@@ -27,7 +25,6 @@ interface McpServerListProps {
   servers?: McpServer[];
   removed: McpServer[];
   system: McpServer[];
-  copies: CustomizationCopies;
   problem?: string;
   query: string;
   removedOpen: boolean;
@@ -42,7 +39,6 @@ export function McpServerList({
   servers,
   removed,
   system,
-  copies,
   problem,
   query,
   removedOpen,
@@ -73,7 +69,7 @@ export function McpServerList({
       {shown.length > 0 && (
         <section aria-label="Your MCP servers" className="-mx-2 flex flex-col gap-0.5">
           {shown.map((server) => (
-            <McpServerRow key={McpServerLists.keyOf(server)} server={server} copies={copies.ofMcpServer(server)} onOpen={() => onOpenServer(server)} />
+            <McpServerRow key={McpServerLists.keyOf(server)} server={server} onOpen={() => onOpenServer(server)} />
           ))}
         </section>
       )}
