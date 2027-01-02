@@ -51,7 +51,7 @@ const page = await HostClients.of(hostId)?.previewPage(file);
 
 ### Its folder
 
-- The folder is named after the public class, and holds everything that serves it (see "A class's folder"). Files outside import only that class, and with `import type`, the types that its methods take and give. TypeScript doesn't check this, so check it yourself.
+- The folder is named after the public class, and holds everything that serves it (see "A class's folder"). Files outside import only that class, and with `import type`, the types that its methods take and give. An error that its methods throw is one of those types too, and a caller that has to tell it from others, with `instanceof`, imports its class, as `Worktrees` does `GitError`. TypeScript doesn't check any of this, so check it yourself.
 - When something outside needs more, give the public class a method for what it wants to do, rather than import a class from behind it.
 - A test in the folder tests what's inside. One outside gets the public class ready-made, from a helper or a mock in the folder, rather than putting it together from its parts.
 - Inside, do the same again, with each layer hiding one decision from the one above. `HostClient`, which `HostClients` has one of for each host, knows what the app asks of a host; `HostConnection`, under it, keeps the connection going; `HostServerConnection` makes lines of JSON of requests; and `LocalContainer` and `SshClient`, under that, know how Docker and ssh join the app to a host server.

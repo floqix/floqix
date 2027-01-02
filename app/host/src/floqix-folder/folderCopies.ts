@@ -7,7 +7,7 @@ import { FolderPaths } from '../folder-paths/folderPaths.ts';
 import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { FolderFiles } from './folderFiles.ts';
 import { Replacement } from './replacement.ts';

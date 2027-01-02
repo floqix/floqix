@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import { ClaudeAccount } from '../../claudeAccount.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 import type { TokenRequest } from './TokenRequest.ts';
@@ -24,8 +24,8 @@ export class TokenRequestHandler extends ClaudeRequestHandler {
     // As claude sends it.
     const { code = '', code_verifier: verifier = '', redirect_uri: redirectUri = '', refresh_token: refresh } = JSON.parse(body) as TokenRequest;
     const tokens = refresh === undefined ? this.account.signIn(code, verifier, redirectUri) : this.account.refresh(refresh);
-    if (!tokens) return Answer.json({ error: 'invalid_grant', error_description: 'Invalid authorization code or refresh token.' }, 400);
-    return Answer.json({
+    if (!tokens) return SiteAnswer.json({ error: 'invalid_grant', error_description: 'Invalid authorization code or refresh token.' }, 400);
+    return SiteAnswer.json({
       token_type: 'Bearer',
       access_token: tokens.access,
       expires_in: 28_800,

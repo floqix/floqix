@@ -1,6 +1,6 @@
 import { Loudness } from './loudness';
 import { Microphone } from './microphone/microphone';
-import { SpeechSegmenter } from './speech-segmenter/speechSegmenter';
+import { SpeechSegmenter } from './speechSegmenter';
 import { SpeechSegment } from './speechSegment';
 
 // What you say from when the microphone goes on until it goes off. It's split into

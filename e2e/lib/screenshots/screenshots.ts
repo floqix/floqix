@@ -69,6 +69,12 @@ export class Screenshots {
     return `results/${file}`;
   }
 
+  // Whether it cuts the crops that tests ask for on this system (see ComponentCrops), so whether
+  // the app measures where they are.
+  static cutsCrops() {
+    return ComponentCrops.cutHere();
+  }
+
   // How screenshot, a PNG, differs from the reference screenshot name for this system, or
   // undefined when it doesn't. When it does, it goes in results/.
   private static difference(name: string, screenshot: Buffer) {

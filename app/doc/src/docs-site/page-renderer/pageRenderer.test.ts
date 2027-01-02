@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
-import { Icons } from '../icons/icons.ts';
+import { Icons } from '../icons.ts';
 import { Pages } from '../pages/pages.ts';
-import { Repository } from '../repository/repository.ts';
+import { Repository } from '../repository.ts';
 import { PageRenderer } from './pageRenderer.ts';
 
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';

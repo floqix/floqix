@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 
 // The page that shows the authorization code, for you to paste, where the browser can't go
@@ -10,6 +10,6 @@ export class CodePageRequestHandler extends ClaudeRequestHandler {
   }
 
   async handle({ url }: SiteRequest) {
-    return Answer.page('Claude', `<h1>Paste this into Claude Code</h1><code>${url.searchParams.get('code')}#${url.searchParams.get('state')}</code>`);
+    return SiteAnswer.page('Claude', `<h1>Paste this into Claude Code</h1><code>${url.searchParams.get('code')}#${url.searchParams.get('state')}</code>`);
   }
 }

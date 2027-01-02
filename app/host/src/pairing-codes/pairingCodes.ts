@@ -12,9 +12,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { SshServer } from '../ssh-server/sshServer.ts';
-import { PairingCode } from './pairing-code/pairingCode.ts';
+import { PairingCode } from '../pairing-code/pairingCode.ts';
 
 // A code kept for an app's key: the code, and when it expires, in ms since 1970.
 type KeptCode = { code: string; until: number };

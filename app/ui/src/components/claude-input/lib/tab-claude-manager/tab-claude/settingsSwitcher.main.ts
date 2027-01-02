@@ -10,10 +10,10 @@ import type { LocalCommandRun } from '../../../../../lib/claude-client/interface
 import type { SettingsSwitcherOptions } from './interfaces/SettingsSwitcherOptions.main.ts';
 import type { SwitchableClaude } from './interfaces/SwitchableClaude.main.ts';
 import type { RootReportingHost } from './interfaces/RootReportingHost.main.ts';
-import { ModelReplies } from '../../modelReplies.main.ts';
+import { ModelReplies } from '../modelReplies.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PermissionModes } from '../../permission-mode/permissionModes.ts';
-import { PickedEffort } from '../../pickedEffort.main.ts';
+import { PickedEffort } from '../pickedEffort.main.ts';
 import { SwitchedPick } from '../../switchedPick.ts';
 
 export class SettingsSwitcher {

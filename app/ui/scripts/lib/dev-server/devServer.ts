@@ -136,7 +136,7 @@ export class DevServer {
   // sessionSkills.main.ts): each file's path from the root.
   private static hostCode(root: string) {
     const events = ['bus-event-store/*', 'bus-events/busEvent', 'bus-events/retention/*', 'event-bus/*'];
-    const connections = ['pairing-codes/pairing-code/*', 'protocol/*'];
+    const connections = ['pairing-code/*', 'protocol/*', 'refusal/*'];
     const containers = ['host/container/mountedFolder'];
     const projects = ['floqix-folder/*', 'floqix-folder/skill-links/*', 'mcp-config/*', 'project-folder/*', 'project-scope/*'];
     const files = ['folder/*', 'folder-paths/*', 'git/*', 'text-files/*', 'worktrees/*'];

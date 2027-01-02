@@ -35,7 +35,7 @@ import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
 import type { FoundCopy } from '../protocol/interfaces/FoundCopy.ts';
 import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
 import { ProjectFolder } from '../project-folder/projectFolder.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { CopyHash } from './copyHash.ts';
 import { CopyIds } from './copyIds.ts';
 import type { CopyRecord } from './CopyRecord.ts';

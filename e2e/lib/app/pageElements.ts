@@ -1,4 +1,4 @@
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import type { FoundElement } from './interfaces/FoundElement.ts';
 import type { PageFindOptions } from './interfaces/PageFindOptions.ts';
 import type { PageQuery } from './interfaces/PageQuery.ts';

@@ -3,8 +3,8 @@
 import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
 import type { PullLine } from './interfaces/PullLine.main.ts';
-import { MockAccount } from '../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
 import { LocalContainer } from './localContainer.main.ts';
 
 export class ScriptedLocalContainer extends LocalContainer {
@@ -68,7 +68,7 @@ export class ScriptedLocalContainer extends LocalContainer {
   async connect() {
     this.asked.push('connect');
     ScriptedLocalContainer.next(this.connects)?.();
-    return new MockHostServer({ account: new MockAccount(), port: 0 });
+    return new MockHostServer({ account: new MockClaudeAccount(), port: 0 });
   }
 
   // The next of answers, or the last again once it's the only one left.

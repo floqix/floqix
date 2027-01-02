@@ -7,7 +7,7 @@
 // of the process named.
 import http from 'node:http';
 import type { PageResponse } from '../../protocol/interfaces/PageResponse.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 
 export class BrowserLinks {
   // The hostname and the addresses of the loopback interface.

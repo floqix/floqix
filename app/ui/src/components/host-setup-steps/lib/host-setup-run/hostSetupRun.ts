@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { MountedFolder } from '../../../../../../host/src/host/container/mountedFolder.ts';
 import type { Host, LocalSetupState } from '../../../../lib/bridge.ts';
 import { ChangeNotifier } from '../../../../lib/changeNotifier.ts';
-import { ContainerCommand } from '../../../../lib/host-kind/containerCommand.ts';
 import { HostKinds } from '../../../../lib/host-kind/hostKinds.ts';
 import { SshTarget } from '../../../../lib/host-target/sshTarget.ts';
 import { HostLine } from '../../../../lib/hostLine.ts';
@@ -262,7 +261,7 @@ export class HostSetupRun {
     if (this.now.mount.trim() === '') return undefined;
     const path = MountedFolder.pathOf(this.now.mount);
     if (path === undefined) return 'Give the absolute path to the folder, starting with / or a drive, such as C:\\.';
-    if (!this.isLocalMachine() && !ContainerCommand.canMount(path)) return 'The command can\'t have a path with ", $, ` or ! in it. Enter another folder.';
+    if (!this.isLocalMachine() && !HostKinds.CONTAINER.commandCanMount(path)) return 'The command can\'t have a path with ", $, ` or ! in it. Enter another folder.';
     return undefined;
   }
 

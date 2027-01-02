@@ -78,7 +78,7 @@ They're of the real app, started hidden as the end-to-end tests start it, with a
 
 ## Publishing
 
-It goes out with the website's pages: with a release, or when the user says so, never because a change merged (see "Publishing" in `site/CLAUDE.md`). So the pages say what the app on `main` does, and reach people with the version that does it. The build adds each page to the website's sitemap, with the day it last changed, and a deploy tells search engines of those that changed (see "IndexNow" there).
+It goes out with the website's pages: with a release, or when the user says so, never because a change merged (see "Publishing" in `site/CLAUDE.md`). So the pages say what the app on `main` does, and reach people with the version that does it. A change to the app brings its change to them along, and before each version, the `release` skill goes through the pull requests merged since the last one for what they left out. The build adds each page to the website's sitemap, with the day it last changed, and a deploy tells search engines of those that changed (see "IndexNow" there).
 
 Until a release has published it, https://floqix.com/docs/ isn't there. So for now the README links to the pages' Markdown on GitHub, as it's read from the moment it merges. Once it's published, point those links at the website, and take this paragraph out.
 

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { Pages } from '../pages/pages.ts';
-import { Repository } from '../repository/repository.ts';
+import { Repository } from '../repository.ts';
 import { PageLinks } from './pageLinks.ts';
 
 // Where a link goes from guides/ssh.md, in a repository that has that page, tasks.md and a guide.

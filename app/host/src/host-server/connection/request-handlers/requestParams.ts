@@ -5,7 +5,7 @@ import { FolderPaths } from '../../../folder-paths/folderPaths.ts';
 import type { FileTexts } from '../../../protocol/interfaces/FileTexts.ts';
 import type { JsonObject } from '../../../protocol/interfaces/JsonObject.ts';
 import { Protocol } from '../../../protocol/protocol.ts';
-import { Refusal } from '../../../protocol/refusal.ts';
+import { Refusal } from '../../../refusal/refusal.ts';
 
 export class RequestParams {
   private readonly params: JsonObject;

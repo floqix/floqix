@@ -8,7 +8,7 @@ import type { Project, SavedTabs } from '../../../../../../lib/bridge.ts';
 import type { SessionWait } from '../../../../../../lib/interfaces/SessionWait.ts';
 import { MockChatPage } from '../../../chat-page/mockChatPage.main.ts';
 import { ChatRuns } from '../../../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../../../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../../../chat-runs/claude-run/claudeRun.main.ts';
 import { AnswerGivenEvent } from '../../bus-events/answerGivenEvent.main.ts';
 import { MessageSentEvent } from '../../bus-events/messageSentEvent.main.ts';
 import { PermissionAnsweredEvent } from '../../bus-events/permissionAnsweredEvent.main.ts';

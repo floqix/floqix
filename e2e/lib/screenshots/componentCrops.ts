@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Box, MeasuredCrop } from '../interfaces/Crop.ts';
+import type { PageBox } from '../interfaces/PageBox.ts';
+import type { MeasuredCrop } from '../interfaces/MeasuredCrop.ts';
 import { Png, type Image } from '../png/png.ts';
 
 // The crops of the reference screenshots that the components' screenshots/ folders hold,
@@ -46,7 +47,7 @@ export class ComponentCrops {
   }
 
   // The part of image within box, with MARGIN around it, as far as the image reaches.
-  static cut(image: Image, box: Box): Image {
+  static cut(image: Image, box: PageBox): Image {
     const left = Math.max(0, Math.floor(box.left) - ComponentCrops.MARGIN);
     const top = Math.max(0, Math.floor(box.top) - ComponentCrops.MARGIN);
     const right = Math.min(image.width, Math.ceil(box.left + box.width) + ComponentCrops.MARGIN);
