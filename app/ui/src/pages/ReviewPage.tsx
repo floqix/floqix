@@ -22,11 +22,8 @@ const REVIEWS = Object.fromEntries(
 // --review=<name> (see main.ts), without reading or saving any sessions. A name no review
 // has says so.
 //
-// review is { title, intro, research, Comparison, options, recommendation }:
+// review is { title, intro, research, options, recommendation }:
 // - research: what the research found, each { name, what, url }, name being its source's
-// - Comparison: a component that draws the options together, to try one right after another,
-//   for a review of something you tell apart by using it, such as how a button answers a
-//   press. It has a card of its own over theirs, and a review can do without it
 // - options: each { letter, name, summary, Demo, pros, cons, basis }, Demo being a
 //   component that draws the option working, and basis the findings it rests on
 // - recommendation: which option, and why, in a sentence or two
@@ -93,11 +90,6 @@ export function ReviewPage({ name }: ReviewPageProps) {
       <section className="flex flex-col gap-3">
         <h2 className="text-subtitle">The options</h2>
         <div className={review.wide ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-[repeat(auto-fill,minmax(min(480px,100%),1fr))] gap-4'}>
-          {review.Comparison && (
-            <div className="col-span-full rounded-[12px] border border-border bg-card p-5">
-              <review.Comparison />
-            </div>
-          )}
           {review.options.map((option) => (
             <article
               key={option.letter}

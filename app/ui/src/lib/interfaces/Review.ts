@@ -6,7 +6,6 @@ export interface Review {
   title: string;
   intro: string;
   research: { name: string; what: string; url?: string }[];
-  Comparison?: ComponentType;
   options: {
     letter: string;
     name: string;
