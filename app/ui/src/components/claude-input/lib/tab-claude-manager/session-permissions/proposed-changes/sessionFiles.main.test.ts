@@ -11,7 +11,7 @@ import { TestHostClient } from '../../../../../../lib/host-clients/host-client/t
 import type { MockHost } from '../../../../../../lib/mock-hosts/mock-host-server/interfaces/MockHost.main.ts';
 import { MockAccount } from '../../../../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
 import { MockHostServer } from '../../../../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
-import { TestHostServer } from '../../../../../../lib/testHostServer.main.ts';
+import { TestHostServer } from '../../../../../../lib/test-host-server/testHostServer.main.ts';
 import { SessionFiles } from './sessionFiles.main.ts';
 
 // The app's client of a host that open joins it to, once it has connected.
