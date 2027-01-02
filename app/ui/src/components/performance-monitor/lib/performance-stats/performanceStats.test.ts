@@ -11,7 +11,7 @@ function key(ms: number, inputDelay = 0, processingDuration = 0) {
 }
 
 function script(invoker: string, fn: string, file: string, ms: number, forcedLayout = 0) {
-  return { invoker, fn, file, source: `${fn} in ${file}`, ms, forcedLayout };
+  return { invoker, fn, file, ms, forcedLayout };
 }
 
 function longFrames() {

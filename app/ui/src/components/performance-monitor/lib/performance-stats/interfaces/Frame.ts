@@ -3,5 +3,5 @@
 export interface Frame {
   at: number;
   ms: number;
-  scripts: { invoker: string; fn: string; file: string; source: string; ms: number; forcedLayout: number }[];
+  scripts: { invoker: string; fn: string; file: string; ms: number; forcedLayout: number }[];
 }
