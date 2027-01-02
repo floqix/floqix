@@ -9,10 +9,10 @@ import { PreviousFocus } from '@/components/common/lib/previousFocus';
 // darkens them more, or lightens both where the fill is near-black, without moving the
 // button. A press shows at once (data-pressed, see ButtonPresses in
 // src/services/button-presses/), and every other change eases over 200ms. Keyboard focus
-// shows a 2px grey outline 2px out. While disabled, it fades to half and takes no clicks. The shades are the palette's
-// filled-button colours (button-hover, button-active and the edge of each, in
-// src/styles/colors.css), which the browser mixes from the variable: mixed when the CSS
-// is built, the red would keep all of its colour.
+// shows a 2px grey outline 2px out. While disabled, it fades to half and takes no clicks.
+// The shades are the palette's filled-button colours (button-hover, button-active and the
+// edge of each, in src/styles/colors.css), which the browser mixes from the variable:
+// mixed when the CSS is built, the red would keep all of its colour.
 const BUTTON =
   'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-pressed:border-button-active-edge data-pressed:bg-button-active data-pressed:transition-[color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
