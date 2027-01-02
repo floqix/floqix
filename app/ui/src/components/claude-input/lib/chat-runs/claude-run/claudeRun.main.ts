@@ -6,12 +6,12 @@
 //
 // What you do with a run goes to the claude that works on it, once claude has its message (see
 // workedOnBy). A stop before that holds: the message then never goes to claude (see isStopping).
-import type { Answer, AnswerContent, AnswerRunEvent, PermissionRequest, PermissionsRunEvent, QuestionsReply, RunRunEvent, Step, StepRunEvent } from '../../../../lib/bridge.ts';
-import type { MessageContent } from '../../../../lib/claude-client/claudeClient.main.ts';
-import type { ChatPage } from '../chat-page/chatPage.main.ts';
-import type { KeptRun } from '../interfaces/KeptRun.main.ts';
-import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
-import { StepList } from '../stepList.ts';
+import type { Answer, AnswerContent, AnswerRunEvent, PermissionRequest, PermissionsRunEvent, QuestionsReply, RunRunEvent, Step, StepRunEvent } from '../../../../../lib/bridge.ts';
+import type { MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { ChatPage } from '../../chat-page/chatPage.main.ts';
+import type { KeptRun } from '../../interfaces/KeptRun.main.ts';
+import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
+import { StepList } from '../../stepList.ts';
 import { AnswerIds } from './answerIds.main.ts';
 
 export class ClaudeRun {

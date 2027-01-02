@@ -19,7 +19,7 @@ import { SessionStore } from '../../../../services/session-store/sessionStore.ma
 import { Customizations } from '../../../../lib/customizations/customizations.main.ts';
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../chat-runs/claude-run/claudeRun.main.ts';
 import type { ClaudeOptions } from '../interfaces/ClaudeOptions.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
 import type { SentMessage } from '../sent-message/sentMessage.main.ts';

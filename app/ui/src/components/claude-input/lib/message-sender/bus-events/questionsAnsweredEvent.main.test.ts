@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockChatPage } from '../../chat-page/mockChatPage.main.ts';
-import { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { QuestionsAnsweredEvent } from './questionsAnsweredEvent.main.ts';
 
 test('has its session, its run, the request and what you answered in its metadata', () => {

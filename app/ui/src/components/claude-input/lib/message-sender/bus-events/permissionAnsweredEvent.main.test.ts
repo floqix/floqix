@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockChatPage } from '../../chat-page/mockChatPage.main.ts';
-import { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { PermissionAnsweredEvent } from './permissionAnsweredEvent.main.ts';
 
 // A run in the session of the tab with the ID 7, in which claude waits on you for the request r1

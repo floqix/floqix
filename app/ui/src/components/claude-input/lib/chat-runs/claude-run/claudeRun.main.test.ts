@@ -1,9 +1,9 @@
 // Tests for a run of a chat's claude (claudeRun.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AnswerRunEvent, PermissionRequest, RunEvent, RunRunEvent, TextStep } from '../../../../lib/bridge.ts';
-import { MockChatPage } from '../chat-page/mockChatPage.main.ts';
-import type { RunningClaude } from '../interfaces/RunningClaude.main.ts';
+import type { AnswerRunEvent, PermissionRequest, RunEvent, RunRunEvent, TextStep } from '../../../../../lib/bridge.ts';
+import { MockChatPage } from '../../chat-page/mockChatPage.main.ts';
+import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import { ClaudeRun } from './claudeRun.main.ts';
 
 // A claude that works on a run, which keeps what it's handed (handed), and waits on you for the

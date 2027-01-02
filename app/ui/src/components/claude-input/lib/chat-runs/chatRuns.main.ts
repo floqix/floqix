@@ -11,7 +11,7 @@ import type { ConversationNow } from '../../../../lib/interfaces/ConversationNow
 import type { ChatPage } from '../chat-page/chatPage.main.ts';
 import { Conversation } from '../conversation.ts';
 import type { KeptRun } from '../interfaces/KeptRun.main.ts';
-import { ClaudeRun } from './claudeRun.main.ts';
+import { ClaudeRun } from './claude-run/claudeRun.main.ts';
 
 export class ChatRuns {
   // The runs whose answers the page hasn't all saved yet, by their IDs.

@@ -141,7 +141,7 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { contextOf } from '../../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { ChatPage } from '../../chat-page/chatPage.main.ts';
 import { ChatRuns } from '../../chat-runs/chatRuns.main.ts';
-import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { ClaudeProblems } from './claude-problems/claudeProblems.main.ts';
 import { CommandOutputReader } from './commandOutputReader.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
