@@ -36,6 +36,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `picker-fold-over-scrolled-rows.png`: PickerFold at the foot of the effort menu in the smallest window, with the default effort level at its end, and the levels scrolling under it.
 - `picker-fold-unfolded.png`: PickerFold with the older models unfolded under More models.
 - `send-button-nothing-to-send.png`: SendButton: grey, with nothing in the box to send.
+- `send-button-pressed.png`: SendButton: lighter, while you press it.
 - `send-button-ready.png`: SendButton: dark, with something to send.
 - `send-button-stop.png`: SendButton: Stop, while Claude works and the box is empty.
 - `speech-model-failed.png`: the note when the speech model can't be downloaded.

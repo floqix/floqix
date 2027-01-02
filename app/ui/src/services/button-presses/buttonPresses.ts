@@ -19,8 +19,9 @@ export class ButtonPresses {
   private button?: Element;
   private press?: ButtonPress;
 
-  // Hears each event before the component it's for (true), which may keep it to itself. But
-  // the window's blur on the window alone, as it would hear every field's that way.
+  // Hears each event before anything else on the page does (true), as a component may keep
+  // one to itself. But not blur, or it would hear every field lose the focus too, rather
+  // than the window alone.
   constructor() {
     window.addEventListener('pointerdown', this.pointerDown, true);
     window.addEventListener('pointerover', this.pointerOver, true);
