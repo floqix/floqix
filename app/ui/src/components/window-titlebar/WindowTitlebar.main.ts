@@ -2,6 +2,7 @@
 // (WindowTitlebar.tsx) needs from the window. The page asks through window.appWindow
 // (see preload.ts).
 import { app, BrowserWindow, type BrowserWindowConstructorOptions, type IpcMainInvokeEvent } from 'electron';
+import { AppFlags } from '../../lib/app-flags/appFlags.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 
 // The window options the title bar needs, which main.ts gives the window. On Windows the
@@ -15,7 +16,7 @@ export const windowOptions: BrowserWindowConstructorOptions = process.platform =
 // maximize or restore, and close the window they're in, and say whether it's maximized.
 // An app started with --hidden (see main.ts) never minimizes or maximizes its window,
 // because Windows would show the window to carry either out.
-const HIDDEN = app.commandLine.hasSwitch('hidden');
+const HIDDEN = AppFlags.HIDDEN.isGiven();
 function windowOf(event: IpcMainInvokeEvent) {
   return BrowserWindow.fromWebContents(event.sender);
 }

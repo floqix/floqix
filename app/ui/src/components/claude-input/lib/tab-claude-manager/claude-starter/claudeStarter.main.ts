@@ -1,14 +1,12 @@
-// Starts the claude that a tab's chat works with (see TabClaude): which one it is, the one
-// that's installed, run by the host server there, one on the session's host, or the mock,
-// and what it's started with.
+// Starts the claude that a tab's chat works with (see TabClaude), on the session's host or the
+// local machine, with what it's started with there: the arguments that have it talk to the app,
+// what you picked and allowed for the session, its skills, and the app's own plugin.
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
-import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
-import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeCliProvider } from '../../../../../lib/claude-cli/claudeCliProvider.main.ts';
 import { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../../../../lib/host-clients/host-client/hostClient.main.ts';
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
-import { MockHosts } from '../../../../../lib/mock-hosts/mockHosts.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
@@ -22,25 +20,8 @@ import { SessionSettings } from '../sessionSettings.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import type { ClaudeStartOptions } from './ClaudeStartOptions.main.ts';
 import { SettingsFlag } from './settingsFlag.main.ts';
-import { MockClaudeCli } from '../../../../../lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
 
 export class ClaudeStarter {
-  // --mock-claude has each chat work with a mock claude that calls no model
-  // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
-  // the chat can be tried and checked at no cost: it answers every message with the same
-  // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
-  // the models the text box offers to pick from, unless the mock is given some to offer, and
-  // a rollback, still ask the claude that's installed (see startForModels and
-  // fileCheckpoints.main.ts).
-  private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
-
-  // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
-  // each message, give what the commands in them printed, and offer the models it names (see
-  // MockClaudeCli.scriptIn), as the e2e tests give it, to have Claude ask before an edit,
-  // start subagents or run a command in the background. A file it can't read leaves it
-  // answering as without one, and says why.
-  private static readonly MOCK_SCRIPT = ClaudeStarter.mockScript();
-
   // What a claude that only says which models it offers and what Claude Code's settings give
   // starts with (see startForModels): neither your MCP servers nor your hooks, such as those
   // for a session's start, which it needs for neither, and which would otherwise start and
@@ -74,16 +55,11 @@ export class ClaudeStarter {
 
   // Starts a claude only to say which models it offers and what Claude Code's settings give
   // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
-  // host when the session is on one, or else on the local machine, where the app runs the
-  // claude that's installed itself; with the model picked for the chat (model), when it's to
-  // say what it works with then. With --mock-claude, it's the mock only when the mock is given
-  // models to offer (see MockScript), and otherwise the one that's installed all the same, so
-  // on a mock host, which has no other, it says nothing. It calls no model, as it's sent no
-  // message.
-  static startForModels(cwd?: string, host?: HostClient, model?: string): ClaudeCli {
-    const args = [...ClaudeStarter.MODELS_ARGS, ...ModelPicks.args({ model })];
-    if (ClaudeStarter.MOCK_SCRIPT?.models) return ClaudeStarter.startCli('models', args, { cwd, host });
-    return host ? host.startClaude('models', args, { cwd }) : new ChildProcessClaudeCli(args, cwd);
+  // host when the session is on one, or else on the local machine; with the model picked for
+  // the chat (model), when it's to say what it works with then. It calls no model, as it's sent
+  // no message.
+  static startForModels(cwd?: string, host?: HostClient, model?: string) {
+    return ClaudeCliProvider.forModels([...ClaudeStarter.MODELS_ARGS, ...ModelPicks.args({ model })], cwd, host);
   }
 
   // The arguments that give claude its skills and plugins, beyond those Claude Code finds
@@ -169,38 +145,16 @@ export class ClaudeStarter {
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...SessionPermissions.ruleArgs(tabId)];
   }
 
-  // Starts a claude for the chat, with args (see args): the mock claude in an app started
-  // with --mock-claude, which on a mock host answers only once Claude is signed in there;
-  // or else claude on the session's host, or for a session on the local machine, the
-  // claude installed here, which the host server there runs, as a process with a name of
-  // the tab's (purpose, such as tab3). A session on a host is always in a project there,
-  // whose folder claude starts in (cwd), and one here that's in none starts where the app
-  // did. The files of the app's own plugin go with claude to a host, as claude there can't
-  // reach the plugin's folder (see AppPlugin.files). Everywhere, it loads the copies in its
-  // project's .floqix folder of what's on there (see SessionCustomizations.copies), once
-  // they're there, but for the mock, which has skills of its own. On a mock host without
-  // Claude Code, there's no claude to mock, so its host server is asked for one, and says so,
-  // as a real one does.
-  private static startCli(purpose: string, args: string[], { cwd, host }: ClaudeWorkplace, customizations?: SessionCustomizations): ClaudeCli {
-    const reach = MockHosts.ON ? host?.host.reach : undefined;
-    const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
-    const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
-    if (ClaudeStarter.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStarter.MOCK_SCRIPT, account);
+  // Starts a claude for the chat, with args (see args), where its session is: on the host, or
+  // on the local machine. The host server there runs it, as a process with a name of the tab's
+  // (purpose, such as tab3). A session on a host is always in a project there, whose folder
+  // claude starts in (cwd), and one on the local machine that's in none starts where the app
+  // did. The files of the app's own plugin go with claude to a host, as claude there can't reach
+  // the plugin's folder (see AppPlugin.files). Everywhere, it loads the copies in its project's
+  // .floqix folder of what's on there (see SessionCustomizations.copies), once they're there.
+  private static startCli(purpose: string, args: string[], { cwd, host }: ClaudeWorkplace, customizations?: SessionCustomizations) {
     const plugin = host ? AppPlugin.files(AppPlugin.folder(app.getAppPath())) : undefined;
     const copies = customizations && (() => customizations.copies());
-    return (host ?? HostClients.local()).startClaude(purpose, args, { cwd, plugin, copies });
-  }
-
-  // The turns that the mock claude answers with, from the file --mock-claude names
-  // (see MOCK_SCRIPT), or undefined when it names none or the file can't be read.
-  private static mockScript() {
-    const file = app.commandLine.getSwitchValue('mock-claude');
-    if (!file) return undefined;
-    try {
-      return MockClaudeCli.scriptIn(file);
-    } catch (error) {
-      console.error(`Not answering with the turns in ${file}: ${error instanceof Error ? error.message : error}`);
-      return undefined;
-    }
+    return ClaudeCliProvider.forSession(host ?? HostClients.local(), purpose, args, { cwd, plugin, copies });
   }
 }

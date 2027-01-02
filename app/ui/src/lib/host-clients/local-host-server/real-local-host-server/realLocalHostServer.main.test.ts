@@ -1,19 +1,19 @@
-// Tests for the host server on the local machine (localHostServer.main.ts), a real one that
+// Tests for the host server on the local machine (realLocalHostServer.main.ts), a real one that
 // this Node runs, and the mock claude that the host server's own tests run (see
 // MockClaudeProgram), started as the app has it start claude. npm test runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { TempFolder } from '../../../../host/src/test-helpers/tempFolder.ts';
-import { Wait } from '../../../../host/src/test-helpers/wait.ts';
-import { HostClaudeCli } from './host-client/host-claude-cli/hostClaudeCli.main.ts';
-import { HostConnection } from './host-client/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from './hostProcessNames.main.ts';
-import { HostServerConnection } from '../hostServerConnection.main.ts';
-import { LocalHostServer } from './localHostServer.main.ts';
+import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
+import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
+import { HostClaudeCli } from '../../host-client/host-claude-cli/hostClaudeCli.main.ts';
+import { HostConnection } from '../../host-client/host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../../hostProcessNames.main.ts';
+import { HostServerConnection, type ConnectCommand } from '../../../hostServerConnection.main.ts';
+import { RealLocalHostServer } from './realLocalHostServer.main.ts';
 
-const HOST = path.join(import.meta.dirname, '..', '..', '..', '..', 'host', 'src');
+const HOST = path.join(import.meta.dirname, '..', '..', '..', '..', '..', '..', 'host', 'src');
 const MOCK_CLAUDE = path.join(HOST, 'host-server', 'claude-cli', 'mock-claude-cli', 'mockClaudeProgram.ts');
 const NAMES = new HostProcessNames('0123abcd');
 
@@ -22,20 +22,22 @@ const NAMES = new HostProcessNames('0123abcd');
 const ENV = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined));
 const CLAUDE = { program: process.execPath, env: { ...ENV, FLOWER: 'poppy' } };
 
-// A claude that a chat works with through a host server of its own, once it has started, and
-// what it prints. Both end when the test does.
+// A claude that a chat works with through a host server of its own, once it has started, with
+// what it prints, that host server, and what the app talks to it through each time it starts.
+// Both end when the test does.
 async function chatClaude(t: TestContext) {
   const folder = TempFolder.make();
-  const servers: LocalHostServer[] = [];
+  const server = new RealLocalHostServer(path.join(HOST, 'main.ts'), path.join(folder, 'host-server'));
+  const commands: ConnectCommand[] = [];
   const open = async () => {
-    const server = await LocalHostServer.start(path.join(HOST, 'main.ts'), path.join(folder, 'host-server'));
-    servers.push(server);
-    return HostServerConnection.open(server, 'local-machine');
+    const command = await server.start();
+    commands.push(command);
+    return HostServerConnection.open(command, 'local-machine');
   };
   const connection = new HostConnection(HostConnection.LOCAL_MACHINE, open, NAMES);
   t.after(async () => {
     await connection.close();
-    await Promise.all(servers.map((server) => server.ended));
+    await server.ended();
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
   });
   connection.connect();
@@ -43,7 +45,7 @@ async function chatClaude(t: TestContext) {
   const printed: string[] = [];
   claude.on('stdout', (text) => printed.push(text));
   await Wait.until(() => printed.length > 0 && claude.pid() !== undefined);
-  return { claude, printed, servers };
+  return { claude, printed, server, commands };
 }
 
 test('a claude on the local machine runs in the environment the app gives', async (t) => {
@@ -82,12 +84,12 @@ test("a claude on the local machine can't outlive the app", async (t) => {
 
 test('a claude on the local machine ends once the app closes its host server', async (t) => {
   // Given
-  const { claude, servers } = await chatClaude(t);
+  const { claude, server, commands } = await chatClaude(t);
   const pid = claude.pid() ?? -1;
 
   // When
-  servers[0]?.kill();
-  await servers[0]?.ended;
+  commands[0]?.kill();
+  await server.ended();
 
   // Then
   assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
@@ -95,11 +97,11 @@ test('a claude on the local machine ends once the app closes its host server', a
 
 test('a claude on the local machine says so when its host server stops', async (t) => {
   // Given
-  const { claude, servers } = await chatClaude(t);
+  const { claude, commands } = await chatClaude(t);
   const failed = new Promise<Error>((resolve) => claude.once('error', resolve));
 
   // When
-  servers[0]?.kill();
+  commands[0]?.kill();
   const error = await failed;
 
   // Then

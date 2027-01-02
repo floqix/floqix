@@ -4,7 +4,7 @@
 // page, or to open it: which machine the page is read on, and how a browser shows one that's
 // on a host, is in the classes beside it.
 import type { PreviewPage, PreviewRequest } from '../../../../../../../../lib/bridge.ts';
-import { Desktop } from '../../../../../../../../lib/desktop.main.ts';
+import { DesktopProvider } from '../../../../../../../../lib/desktop/desktopProvider.main.ts';
 import { HostClients } from '../../../../../../../../lib/host-clients/hostClients.main.ts';
 import { PreviewPages } from './previewPages.main.ts';
 import { PreviewServer } from './previewServer.main.ts';
@@ -27,7 +27,7 @@ export class Previews {
   static async open(request: PreviewRequest) {
     const { file, hostId } = request;
     // The file is what a log says of it, not the URL, whose random part keeps others out.
-    if (hostId !== undefined) Desktop.openLink(await Previews.server.urlOf(request), file);
-    else if (PreviewPages.isPage(file)) await Desktop.openFile(file);
+    if (hostId !== undefined) DesktopProvider.get().openLink(await Previews.server.urlOf(request), file);
+    else if (PreviewPages.isPage(file)) await DesktopProvider.get().openFile(file);
   }
 }

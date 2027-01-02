@@ -4,7 +4,7 @@
 // (see 'claude:rollback' in ClaudeInput.main.ts). It needs nothing of Electron's, so the test
 // beside it can load it.
 import type { RollbackPreview } from '../../../../lib/bridge.ts';
-import { ChildProcessClaudeCli } from '../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeCliProvider } from '../../../../lib/claude-cli/claudeCliProvider.main.ts';
 import { ClaudeClient } from '../../../../lib/claude-client/claudeClient.main.ts';
 import type { Rewind } from '../../../../lib/claude-client/interfaces/Rewind.main.ts';
 import type { OneOffProblem } from '../../../../lib/interfaces/OneOffProblem.main.ts';
@@ -48,7 +48,7 @@ export class FileCheckpoints {
   // worktree's copies.
   private static async rewind({ sessionId, messageId, cwd }: RewindPoint, dryRun: boolean): Promise<Rewind> {
     if (!PageInput.isId(sessionId) || !PageInput.isId(messageId)) return { error: "The app couldn't tell which message to go back to." };
-    const cli = new ChildProcessClaudeCli([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
+    const cli = ClaudeCliProvider.onLocalMachine([...ClaudeClient.ARGS, '--resume', sessionId], cwd);
     const { answer, problem } = await OneOffClaude.ask(cli, (claude) => claude.rewindFiles(messageId, { dryRun }), FileCheckpoints.ANSWER_MS);
     return problem ? { error: FileCheckpoints.whyNot(problem) } : answer;
   }

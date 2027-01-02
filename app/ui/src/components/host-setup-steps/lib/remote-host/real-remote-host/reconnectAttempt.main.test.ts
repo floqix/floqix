@@ -9,7 +9,7 @@ import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { SshTarget } from '../../../../../lib/host-target/sshTarget.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
 import { ReconnectAttempt } from './reconnectAttempt.main.ts';
-import { ScriptedSshClient } from './scriptedSshClient.main.ts';
+import { ScriptedSshClient } from '../../../../../lib/ssh-client/scriptedSshClient.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { UnknownHostOutcome } from '../connect-outcome/unknownHostOutcome.main.ts';
 import { ConnectedOutcome } from '../connect-outcome/connectedOutcome.main.ts';

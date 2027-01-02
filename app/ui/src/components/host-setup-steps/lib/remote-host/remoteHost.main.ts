@@ -3,8 +3,9 @@
 // Add a host or Reconnect, where the command that the app shows starts the host server, in a
 // container or on the host itself: the real one (RealRemoteHost), which the app reaches over
 // SSH; a mock of one, in an app started with --mock-hosts (MockRemoteHost); and the one that
-// the tests script (ScriptedRemoteHost). Setting it up takes the same steps whichever it is,
-// and each looks at its port, reconnects and pairs in its own way.
+// the tests script (ScriptedRemoteHost). RemoteHostProvider says which of them the app sets up.
+// Setting it up takes the same steps whichever it is, and each looks at its port, reconnects
+// and pairs in its own way.
 import type { PairingRequest, RemoteSetupState } from '../../../../lib/bridge.ts';
 import type { SetupRun } from '../../../../lib/setup-run/setupRun.main.ts';
 import { SetupProblems } from '../../../../lib/setupProblems.main.ts';

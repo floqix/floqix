@@ -1,15 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the host server on the local machine (see app/host/CLAUDE.md, at the repository's
-// root), which runs the chats' claudes there as the ones in a container and on an SSH host run
-// them there. It's a child process of the app's, host-server stdio, which the app talks to
-// over its stdin and stdout, as it does to a command that joins it to a host server elsewhere
-// (see ConnectCommand). It ends with the app, and its claudes with it: its stdin closes then,
-// however the app ends, which tells it to stop on every system alike.
+// Electron: the process that the host server on the local machine runs in, a child process of
+// the app's, host-server stdio, which the app talks to over its stdin and stdout. It ends with
+// the app, and its claudes with it: its stdin closes then, however the app ends, which tells it
+// to stop on every system alike.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
-import type { ConnectCommand } from '../hostServerConnection.main.ts';
+import type { ConnectCommand } from '../../../hostServerConnection.main.ts';
 
-export class LocalHostServer implements ConnectCommand {
+export class HostServerProcess implements ConnectCommand {
   readonly stdin: ChildProcessWithoutNullStreams['stdin'];
   readonly stdout: ChildProcessWithoutNullStreams['stdout'];
   readonly stderr: ChildProcessWithoutNullStreams['stderr'];
@@ -28,9 +26,9 @@ export class LocalHostServer implements ConnectCommand {
   // StdioCommandHandler in app/host/src/command-handlers/stdio/). Rejects with why it couldn't
   // start.
   static async start(main: string, dataFolder: string) {
-    const child = spawn(process.execPath, [main, 'stdio'], { env: LocalHostServer.environment(dataFolder), windowsHide: true });
+    const child = spawn(process.execPath, [main, 'stdio'], { env: HostServerProcess.environment(dataFolder), windowsHide: true });
     await once(child, 'spawn');
-    return new LocalHostServer(child);
+    return new HostServerProcess(child);
   }
 
   // Has it stop, by closing its stdin, so it ends its claudes first, on Windows too, where a

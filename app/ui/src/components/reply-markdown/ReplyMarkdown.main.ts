@@ -3,7 +3,7 @@
 // (ReplyMarkdown.tsx), which asks through window.files (see preload.ts). main.ts opens
 // web and mail links.
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { Desktop } from '../../lib/desktop.main.ts';
+import { DesktopProvider } from '../../lib/desktop/desktopProvider.main.ts';
 import { FileLinks } from '../../lib/fileLinks.main.ts';
 
 // Opens what link points to (see FileLinks.linkedFile), from folder, the folder Claude
@@ -21,5 +21,6 @@ Bridge.handle('files:open', async (_event, link, folder) => {
     console.log(`Nothing to open at ${link}`);
     return;
   }
-  if (FileLinks.showsInFolder(target) || !(await Desktop.openFile(target.path))) Desktop.showInFolder(target.path);
+  const desktop = DesktopProvider.get();
+  if (FileLinks.showsInFolder(target) || !(await desktop.openFile(target.path))) desktop.showInFolder(target.path);
 });

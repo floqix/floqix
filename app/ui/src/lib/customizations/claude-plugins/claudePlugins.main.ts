@@ -2,8 +2,8 @@
 // Electron: what the Skills page has Claude Code do with its plugins: say which are
 // installed, enable or disable one, and uninstall one. RealClaudePlugins has the claude
 // that's installed do it, and MockClaudePlugins does it on plugins of its own, for
-// --mock-claude and the tests. What each claude answers is read here, the same for both
-// (see InstalledPlugins and PluginChanges).
+// --mock-claude and the tests. ClaudePluginsProvider says which of them the app has. What
+// each claude answers is read here, the same for both (see InstalledPlugins and PluginChanges).
 import type { Plugin, PluginCheck, PluginChange, PluginContents } from '../../bridge.ts';
 import type { ClaudeCommandOutcome } from '../../claude-command/ClaudeCommandOutcome.main.ts';
 import { ClaudeConfigFolder } from '../../claudeConfigFolder.main.ts';

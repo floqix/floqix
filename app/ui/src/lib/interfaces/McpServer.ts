@@ -11,9 +11,9 @@ import type { McpTool } from './McpTool.ts';
 // status, as claude last said: connected; waiting for you to sign in (needs-sign-in);
 // failed; still connecting when the app stopped waiting for it (connecting); or disabled
 // in Claude Code's settings (disabled). Or, for one removed on the Skills page that Claude
-// Code's settings now block, such as a claude.ai connector, removed (see RealClaudeMcpServers
-// in src/lib/customizations/claude-mcp-servers/real-claude-mcp-servers/). The page reads it
-// as an McpServerStatus (see src/lib/mcp-server-status/).
+// Code's settings now block, such as a claude.ai connector, removed (see ClaudeMcpServers in
+// src/lib/customizations/claude-mcp-servers/claudeMcpServers.main.ts). The page reads it as an
+// McpServerStatus (see src/lib/mcp-server-status/).
 //
 // scope: your own Claude Code settings, for every folder (user); your claude.ai account,
 // as a connector (claude.ai); a plugin (plugin); your organization's managed settings

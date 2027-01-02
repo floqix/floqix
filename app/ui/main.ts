@@ -18,6 +18,7 @@
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
+import { AppFlags } from './src/lib/app-flags/appFlags.main.ts';
 import { AppInstance } from './src/lib/app-instance/appInstance.main.ts';
 import { DevServerPage } from './src/lib/devServerPage.main.ts';
 import { ExternalLinks } from './src/lib/externalLinks.main.ts';
@@ -44,7 +45,7 @@ import './src/lib/host-healths/hostHealths.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/latest-host-version/latestHostVersion.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
-import './src/components/sidebar/services/sessions/notifications.main.ts';
+import './src/components/sidebar/services/sessions/notifications/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';
 import './src/lib/early-development/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
@@ -54,10 +55,10 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
-// link, a file or a notification is only logged (see src/lib/desktop.main.ts and
-// src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
-// maximize do nothing (see WindowTitlebar.main.ts).
-const HIDDEN = app.commandLine.hasSwitch('hidden');
+// link, a file or a notification is only logged (see MockDesktop and
+// MockSystemNotifications), and the title bar's minimize and maximize do nothing (see
+// WindowTitlebar.main.ts).
+const HIDDEN = AppFlags.HIDDEN.isGiven();
 
 // Chromium lowers a renderer process's priority while its page doesn't show, as no page does
 // until it has loaded, and Windows then gives it no time to load the page while other programs
@@ -74,7 +75,7 @@ AppInstance.setDataFolder();
 // The review keeps its own data folder, review inside the app's, so nothing it does,
 // such as a demo folding a sidebar section, reaches the app's own sessions, window or
 // settings.
-const REVIEW = app.commandLine.getSwitchValue('review');
+const REVIEW = AppFlags.REVIEW.value();
 if (REVIEW) app.setPath('userData', path.join(app.getPath('userData'), 'review'));
 
 app.whenReady().then(() => {

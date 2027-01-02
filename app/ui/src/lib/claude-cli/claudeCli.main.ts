@@ -5,11 +5,12 @@
 // a host server, the one the app runs for a chat on the local machine, or a host's for a chat
 // there and to sign Claude in there; ChildProcessClaudeCli (childProcessClaudeCli.main.ts) is
 // a process of the app's own, for a question or two; and MockClaudeCli (mockClaudeCli.main.ts)
-// mocks one, calling no model, in an app started with --mock-claude. It needs nothing of
-// Electron's, so the tests can load it.
+// mocks one, calling no model, in an app started with --mock-claude. ClaudeCliProvider says
+// which of them the app gets each time. It needs nothing of Electron's, so the tests can load it.
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import type { HostClaudeCli } from '../host-clients/host-client/host-claude-cli/hostClaudeCli.main.ts';
+import type { PageResponse } from '../../../../host/src/protocol/interfaces/PageResponse.ts';
+import type { HostClaudeProgress } from '../host-clients/host-client/host-claude-cli/interfaces/HostClaudeProgress.main.ts';
 
 // What a claude tells the app: text it printed on stdout or stderr, as it came, which
 // may end partway through a line; an error, when it couldn't start, with the code ENOENT
@@ -51,6 +52,19 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
     this.end();
   }
 
+  // Stops claude, whatever it's doing: one on a host at once (see HostClaudeCli), and any other
+  // as the app gives up on it.
+  stop() {
+    this.giveUp();
+  }
+
+  // Goes to url for the browser on the local machine, which a page that claude opened redirected
+  // there, back to claude, and resolves with claude's response. Only a claude on a host needs
+  // it (see HostClaudeCli), as the browser reaches one on the local machine by itself.
+  visit(_url: string): Promise<PageResponse> {
+    return Promise.reject(new Error('Only a claude on a host has its pages visited for the browser.'));
+  }
+
   // The ID of the process it runs in on the local machine, as Node gives a child process's,
   // which the session's CPU and memory usage is measured from (see ChatPerformance.main.ts),
   // or undefined while it has none there, as on a host.
@@ -75,10 +89,15 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
   // Leaves it running as the app quits, where it can run on.
   leave() {}
 
-  // How far the app has got with it, for the app to take it up when it opens again, or
-  // undefined while there's nothing to take up, as with one that can't run on: only one on a
-  // host can (see HostClaudeCli.progress).
-  progress(): ReturnType<HostClaudeCli['progress']> {
-    return undefined;
+  // Whether the app could take it up when it opens again, were it to quit now: only one on a
+  // host, while it runs there (see HostClaudeCli).
+  canBeTakenUp() {
+    return false;
+  }
+
+  // How far the app has got with one that can be taken up, for the app to do so from there when
+  // it opens again.
+  progress(): HostClaudeProgress {
+    throw new Error('Only a claude that runs on a host can be taken up when the app opens again.');
   }
 }
