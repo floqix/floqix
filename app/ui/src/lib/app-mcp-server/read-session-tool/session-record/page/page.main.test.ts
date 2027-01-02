@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Page } from './page.main.ts';
-import type { PageItem } from './PageItem.main.ts';
+import type { PageItem } from '../PageItem.main.ts';
 
 // Items numbered from 1, each with so many characters of text (sizes).
 function items(...sizes: number[]) {

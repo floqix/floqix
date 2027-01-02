@@ -2,7 +2,8 @@
 // Electron: a page of what Claude reads of a session (see SessionRecord): the end of a list of
 // turns, or of a turn's steps, as many as fit, with how many come before them, so that Claude
 // never takes what it isn't shown for what isn't there.
-import type { PageItem } from './PageItem.main.ts';
+import type { PageItem } from '../PageItem.main.ts';
+import { PageRoom } from './pageRoom.main.ts';
 
 export class Page {
   // How much a page has, in characters of JSON: about 5,000 tokens. Claude Code moves what a
@@ -19,11 +20,8 @@ export class Page {
   // It has one at least, whatever its size.
   constructor(items: PageItem[], before = Infinity) {
     const upToHere = items.filter((item) => item.number < before);
-    let size = 0;
-    const tooMany = upToHere.findLastIndex((item) => {
-      size += JSON.stringify(item.shown).length;
-      return size > Page.SIZE;
-    });
+    const room = new PageRoom(Page.SIZE);
+    const tooMany = upToHere.findLastIndex((item) => !room.take(item));
     this.earlier = Math.max(0, Math.min(tooMany + 1, upToHere.length - 1));
     this.first = upToHere[this.earlier]?.number;
     this.shown = upToHere.slice(this.earlier).map((item) => item.shown);
