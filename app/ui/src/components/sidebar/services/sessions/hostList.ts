@@ -19,7 +19,8 @@ export class HostList {
   // host once the app has reconnected it, at the address and in the way given: the same one,
   // with its name, but for one named by its address, which takes its new one.
   static reconnected(host: Host, given: HostAddress): Host {
-    return { ...host, ...given, name: host.name === host.address ? given.address : host.name };
+    const { mount, ...found } = { ...host, ...given };
+    return { ...found, ...(mount && { mount }), name: host.name === host.address ? given.address : host.name };
   }
 
   // Whether host is a container that the app reaches where the line reach does (see
