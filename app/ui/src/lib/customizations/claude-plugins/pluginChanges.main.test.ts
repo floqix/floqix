@@ -2,6 +2,7 @@
 // (pluginChanges.main.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ClaudeCommandOutcome } from '../../claude-command/ClaudeCommandOutcome.main.ts';
 import { PluginChanges } from './pluginChanges.main.ts';
 
 test('claude that ends with code 0 has done it', () => {
@@ -27,8 +28,11 @@ test("claude that fails says why in its words, without its mark", () => {
 });
 
 test("claude that doesn't end in time says so", () => {
+  // Given
+  const outcome: ClaudeCommandOutcome = { stdout: '', said: '', late: true };
+
   // When
-  const change = PluginChanges.of({ stdout: '', said: '', late: true }, 'uninstall');
+  const change = PluginChanges.of(outcome, 'uninstall');
 
   // Then
   assert.deepEqual(change, { problem: "Claude Code didn't uninstall it in time." });

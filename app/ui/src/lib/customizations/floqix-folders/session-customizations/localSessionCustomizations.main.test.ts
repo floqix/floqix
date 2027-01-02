@@ -61,16 +61,22 @@ test("a skill that's off is hidden where Claude Code finds it by itself: a perso
 });
 
 test("a skill that's off is hidden where you have a personal one by its name, such as a link to it", () => {
+  // Given
+  const session = customizations(['skills/deploy'], [path.join(DOWNLOADS, 'deploy')]);
+
   // When
-  const settings = customizations(['skills/deploy'], [path.join(DOWNLOADS, 'deploy')]).settings();
+  const settings = session.settings();
 
   // Then
   assert.deepEqual(settings, { skillOverrides: { deploy: 'off' } });
 });
 
 test("a personal skill that you've taken off your list isn't hidden, as nothing would show that it's off", () => {
+  // Given
+  const session = customizations(['skills/deploy'], []);
+
   // When
-  const settings = customizations(['skills/deploy'], []).settings();
+  const settings = session.settings();
 
   // Then
   assert.deepEqual(settings, {});
@@ -176,16 +182,22 @@ test("claude lacks the copy of a skill that's on and couldn't be copied, unless 
 });
 
 test("a plugin that's off is disabled", () => {
+  // Given
+  const session = customizations(['plugins/review@acme']);
+
   // When
-  const settings = customizations(['plugins/review@acme']).settings();
+  const settings = session.settings();
 
   // Then
   assert.deepEqual(settings, { enabledPlugins: { 'review@acme': false } });
 });
 
 test("an MCP server that's off is blocked, and so is a connector, but not one you no longer have", () => {
+  // Given
+  const session = customizations(['mcpServers/github', 'mcpServers/claude.ai Linear', 'mcpServers/gone']);
+
   // When
-  const settings = customizations(['mcpServers/github', 'mcpServers/claude.ai Linear', 'mcpServers/gone']).settings();
+  const settings = session.settings();
 
   // Then
   assert.deepEqual(settings, { deniedMcpServers: [{ serverName: 'github' }, { serverName: 'claude.ai Linear' }] });

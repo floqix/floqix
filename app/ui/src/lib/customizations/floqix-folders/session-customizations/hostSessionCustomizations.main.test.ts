@@ -11,16 +11,22 @@ function customizations(off: string[]) {
 }
 
 test("claude on a host has a skill from its copy when it's in your list and on", () => {
+  // Given
+  const session = customizations(['skills/deploy']);
+
   // When
-  const copied = ['deploy', 'pdf', 'seed-data'].filter((name) => customizations(['skills/deploy']).isCopied(name));
+  const copied = ['deploy', 'pdf', 'seed-data'].filter((name) => session.isCopied(name));
 
   // Then
   assert.deepEqual(copied, ['pdf']);
 });
 
 test("what's off on a host needs no settings but for a plugin, and a connector, which claude can have there without a copy", () => {
+  // Given
+  const session = customizations(['skills/deploy', 'plugins/review@acme', 'mcpServers/github', 'mcpServers/claude.ai Linear']);
+
   // When
-  const settings = customizations(['skills/deploy', 'plugins/review@acme', 'mcpServers/github', 'mcpServers/claude.ai Linear']).settings();
+  const settings = session.settings();
 
   // Then
   assert.deepEqual(settings, { enabledPlugins: { 'review@acme': false }, deniedMcpServers: [{ serverName: 'claude.ai Linear' }] });

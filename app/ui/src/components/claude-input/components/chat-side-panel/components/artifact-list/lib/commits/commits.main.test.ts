@@ -4,21 +4,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Commits } from './commits.main.ts';
 
-// What the page could send in place of a request about a commit: an option of git's where
-// its hash should be.
-const NOT_A_COMMIT = { sha: '--all', folders: [] };
-
 test('what asks about no commit finds no page', async () => {
+  // Given
+  // An option of git's where the commit's hash should be.
+  const request = { sha: '--all', folders: [] };
+
   // When
-  const page = await Commits.pageOf(NOT_A_COMMIT);
+  const page = await Commits.pageOf(request);
 
   // Then
   assert.deepEqual(page, { unavailable: 'not-found' });
 });
 
 test('what asks about no commit finds no message', async () => {
+  // Given
+  // An option of git's where the commit's hash should be.
+  const request = { sha: '--all', folders: [] };
+
   // When
-  const message = await Commits.messageOf(NOT_A_COMMIT);
+  const message = await Commits.messageOf(request);
 
   // Then
   assert.deepEqual(message, { unavailable: 'not-found' });
