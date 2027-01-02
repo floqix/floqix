@@ -435,7 +435,6 @@ async function leftClaude(t: TestContext) {
   claude.write('before\n');
   await Wait.until(() => recording.echoed().length === 1);
   const left = claude.progress();
-  assert.ok(left);
   claude.setOutlivesApp(true);
   claude.leave();
   await earlier.quit();

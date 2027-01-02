@@ -109,7 +109,7 @@ export class MockClaudeCli extends ClaudeCli {
       project,
       this.modelSettings,
       script,
-      (id, cancelQueued) => this.stop(id, cancelQueued),
+      (id, cancelQueued) => this.interrupt(id, cancelQueued),
       (mode) => (this.mode = mode ?? this.mode),
     );
     this.session = MockClaudeCli.sessionOf(args);
@@ -214,7 +214,7 @@ export class MockClaudeCli extends ClaudeCli {
   // tabClaude.main.ts): a turn that hasn't opened yet opens (see OPENING), and the turn
   // ends with the stop, in an error. The messages it hasn't started on go next, unless
   // cancelQueued drops them.
-  private stop(id: string, cancelQueued: boolean) {
+  private interrupt(id: string, cancelQueued: boolean) {
     if (cancelQueued) this.queue.splice(0);
     const answer = MockClaudeCli.success(id, { still_queued: this.queue.map((message) => message.uuid) });
     this.endTurn([answer, ...(this.turn ? this.stoppedLines(this.turn) : [])]);

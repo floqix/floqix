@@ -621,13 +621,12 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // kept, with the messages that have come to wait since.
   private record() {
     if (this.catchingUp) return { ...this.catchingUp, waiting: this.waitingToKeep() };
-    const progress = this.cli.progress();
-    if (!this.host || !progress || !this.busy()) return undefined;
+    if (!this.host || !this.cli.canBeTakenUp() || !this.busy()) return undefined;
     return {
       tabId: this.tabId,
       hostId: this.host.host.id,
       cwd: this.cwd,
-      progress,
+      progress: this.cli.progress(),
       customizations: this.startedWith(),
       session: this.session,
       mode: this.settings.mode(),
