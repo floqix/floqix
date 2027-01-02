@@ -13,6 +13,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
 import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import { MockClaudeCli } from '../../../../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import type { CopiesToLoad } from '../../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
 import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
@@ -121,8 +122,7 @@ test('starts claude on the host, with its arguments, in its folder there', async
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  // The mock claude prints how it was started first.
-  const [started] = recording.lines as [{ args: string[]; cwd: string }];
+  const started = MockClaudeCli.readStart(recording.lines);
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
 });
@@ -136,7 +136,7 @@ test('starts claude with the app’s plugin, whose files the host server keeps',
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  const [{ args }] = recording.lines as [{ args: string[] }];
+  const { args } = MockClaudeCli.readStart(recording.lines);
   const [folder] = args.slice(args.indexOf('--plugin-dir') + 1);
   assert.equal(fs.readFileSync(path.join(folder, 'skills', 'hello', 'SKILL.md'), 'utf8'), 'Say hi.');
 });
@@ -152,7 +152,7 @@ test('starts claude with the copies in its project that it is to load, once they
 
   // Then
   // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
-  const [{ args }] = recording.lines as [{ args: string[] }];
+  const { args } = MockClaudeCli.readStart(recording.lines);
   assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [SKILL]]);
 });
 
@@ -201,8 +201,8 @@ test('starts claude in the home folder there when it’s given no folder', async
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
-  const [started] = recording.lines as [{ cwd: string }];
-  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+  const { cwd } = MockClaudeCli.readStart(recording.lines);
+  assert.equal(fs.realpathSync(cwd), fs.realpathSync(os.homedir()));
 });
 
 test('writes claude what the chat writes', async (t) => {
