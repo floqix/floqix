@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): the names to try, one after another,
 // for something new that needs a name nothing beside it has yet, such as the copy of a
 // file attached to a message (see Attachments.stage) and the link to a skill installed in a
-// chat's session (see SessionSkills.sync). The caller takes the first that's free. It needs
-// nothing of Electron's, so the test beside it can load it.
+// chat's session (see SessionSkillsFolder.sync). The caller takes the first that's free. It
+// needs nothing of Electron's, so the test beside it can load it.
 export class NameCandidates {
   // The name with the number n on it, such as `pdf-${n}`.
   private readonly numbered: (n: number) => string;

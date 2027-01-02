@@ -1,8 +1,8 @@
-import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
+import type { ClaudeClient } from '../../../../../../lib/claude-client/claudeClient.main.ts';
 
 // A claude that can have its settings changed as it runs and load its skills again (see
 // ClaudeClient): what having it take a chat's skills as they are now needs of it (see
-// SessionSkills.reload).
+// SessionSkillsFolder.reloadIn).
 export interface SkillReloadingClaude {
   // Changes settings while claude runs, as its --settings flag gives them, and resolves
   // with why it couldn't, if it couldn't.

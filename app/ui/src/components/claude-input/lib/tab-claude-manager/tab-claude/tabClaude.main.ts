@@ -150,7 +150,6 @@ import { HostHealthSignals } from './hostHealthSignals.main.ts';
 import type { PendingPermissions } from '../session-permissions/pending-permissions/pendingPermissions.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
-import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SettingsReporter } from './settingsReporter.main.ts';
 import { SettingsSwitcher } from './settingsSwitcher.main.ts';
 import { SlashCommandReplies } from '../slashCommandReplies.main.ts';
@@ -418,7 +417,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // on a host can't read them, as they're on the local machine.
   reloadSkills() {
     if (this.ending || this.host) return;
-    void SessionSkills.reload(this.claude, SessionSettings.whileRunning(this.setup));
+    void this.setup.skillsFolder.reloadIn(this.claude, SessionSettings.whileRunning(this.setup));
   }
 
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
