@@ -120,14 +120,15 @@ const BUILD_BOX_MENU = { selector: 'button', name: 'Actions for build-box' };
 const REMOVE_HOST = { selector: '[role="menuitem"]', name: 'Remove host' };
 
 // A mock SSH host whose disk is nearly full, and one whose host server is from before it said
-// what each health check found, by their hostnames (see MockHosts.VARIANTS in
-// app/ui/src/lib/mock-hosts/mockHosts.main.ts).
+// what each health check found, by their hostnames (see ReachableMockHost.VARIANTS in
+// app/ui/src/lib/mock-hosts/reachableMockHost.main.ts).
 const FULL_DISK_HOST = 'nightly-full-disk';
 const OUTDATED_HOST = 'gpu-before-results';
 
 // The first version of a mock host's host server that updates itself (see
-// MockHosts.FIRST_TO_UPDATE_ITSELF in app/ui/src/lib/mock-hosts/mockHosts.main.ts); and
-// build-box's Update to on the Hosts page, and the dialog's Update.
+// ReachableMockHost.FIRST_TO_UPDATE_ITSELF in
+// app/ui/src/lib/mock-hosts/reachableMockHost.main.ts); and build-box's Update to on the Hosts
+// page, and the dialog's Update.
 const UPDATES_ITSELF = '1.6.5';
 const UPDATE_BUILD_BOX = { selector: 'button', name: 'Update build-box to 1.6.7' };
 const UPDATE_BUTTON = { selector: '[role="dialog"] button', name: 'Update' };

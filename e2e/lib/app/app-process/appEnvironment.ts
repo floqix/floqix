@@ -7,9 +7,9 @@ import type { AppOptions } from '../../interfaces/AppOptions.ts';
 // The environment the app runs in: the tests' own, with its home and temporary folders in
 // the folders it starts in (see AppFolders), claude out of its reach, and the mocks of
 // what differs from one machine and one run to the next loaded into its main process (see
-// mocks.cts), its clock among them.
+// main-process/mocks.ts), its clock among them.
 export class AppEnvironment {
-  private static readonly MOCKS = path.join(import.meta.dirname, '..', '..', 'mocks.cts');
+  private static readonly MOCKS = path.join(import.meta.dirname, '..', '..', 'main-process', 'mocks.ts');
   // The files that are claude, as the app finds it on PATH.
   private static readonly CLAUDE = ['claude', 'claude.exe', 'claude.cmd'];
 

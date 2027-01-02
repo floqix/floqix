@@ -28,7 +28,7 @@ import { EditingQueuedMessage } from './components/EditingQueuedMessage';
 import { EffortPicker } from './components/effort-picker/EffortPicker';
 import { MicButton } from './components/MicButton';
 import { ModelPicker } from './components/model-picker/ModelPicker';
-import { ClaudeModels } from './services/claudeModels';
+import { ClaudeModels } from './services/claude-models/claudeModels';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';

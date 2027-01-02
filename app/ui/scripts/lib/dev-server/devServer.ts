@@ -133,7 +133,7 @@ export class DevServer {
   // sessionFiles.main.ts), the .floqix folder of each project (see
   // projectFloqixFolder.main.ts), what a project has of its own for Claude (see
   // localSessionCustomizations.main.ts), and folders with links in them (see
-  // sessionSkills.main.ts): each file's path from the root.
+  // sessionSkillsFolder.main.ts): each file's path from the root.
   private static hostCode(root: string) {
     const events = ['bus-event-store/*', 'bus-events/busEvent', 'bus-events/retention/*', 'event-bus/*'];
     const connections = ['pairing-code/*', 'protocol/*', 'refusal/*'];

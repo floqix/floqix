@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import { McpConfig } from './mcpConfig.ts';
 
 test('a file that starts with a byte order mark is read as any other', () => {
+  // Given
+  const text = '\uFEFF{"mcpServers":{"notes":{"command":"notes"}}}';
+
   // When
-  const servers = McpConfig.parse('\uFEFF{"mcpServers":{"notes":{"command":"notes"}}}').servers();
+  const servers = McpConfig.parse(text).servers();
 
   // Then
   assert.deepEqual(servers, { notes: { command: 'notes' } });

@@ -1,6 +1,6 @@
 import { SiteAnswer } from '../siteAnswer.ts';
 import type { SiteRequest } from '../siteRequest.ts';
-import { DownloadMirror } from './downloadMirror.ts';
+import { DownloadMirror } from './download-mirror/downloadMirror.ts';
 
 // downloads.claude.ai, which Anthropic's installer downloads Claude Code from: the real files,
 // but that each release channel's version is the one the tests were last changed for (VERSION),

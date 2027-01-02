@@ -139,13 +139,14 @@ const ASK_EDIT = { tool_name: 'Edit', input: EDIT, description: 'notes.txt', too
 const COMMAND = { command: 'npm run print-rota', description: 'Print the rota for the shed' };
 const ASK_COMMAND = { tool_name: 'Bash', input: COMMAND, tool_use_id: 'bash-1' };
 
-// An app, width by height, started in a folder with rota.md and notes.txt, whose Claude, for
-// the message sent, waits for your answer to what it asks in turn. It draws framesPerSecond
-// frames a second, when that's given (see AppOptions).
-async function asking(
-  t: TestContext,
-  { width = 800, height = 600, turn = WRITING, files = {}, framesPerSecond }: { width?: number; height?: number; turn?: TurnLine[]; files?: FilesByPath; framesPerSecond?: number } = {},
-) {
+// What a test can set of an app that asks you about a change: the size of its window (width and
+// height), what Claude does for the message sent (turn), other files in its folder (files), and how
+// many frames a second it draws (see AppOptions).
+type AskingOptions = { width?: number; height?: number; turn?: TurnLine[]; files?: FilesByPath; framesPerSecond?: number };
+
+// An app started in a folder with rota.md and notes.txt, whose Claude, for the message sent, waits
+// for your answer to what it asks.
+async function asking(t: TestContext, { width = 800, height = 600, turn = WRITING, files = {}, framesPerSecond }: AskingOptions = {}) {
   const folders = AppFolders.make(t);
   const all = { 'rota.md': rotaWithout('+'), 'notes.txt': 'The rain barrels are full.\nThe herb bed is watered on Sundays.\n', ...files };
   for (const [file, text] of Object.entries(all)) folders.write(['start', ...file.split('/')], text);
@@ -157,7 +158,7 @@ async function asking(
 }
 
 // The same, once Open diff has opened the change in the side panel.
-async function opened(t: TestContext, options: Parameters<typeof asking>[1] = {}) {
+async function opened(t: TestContext, options: AskingOptions = {}) {
   const app = await asking(t, options);
   await app.click({ name: 'Open diff' });
   await app.find({ name: 'Waiting for your answer', within: SIDE_PANEL });

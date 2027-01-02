@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 import { TimeLimit } from '../../../../lib/timeLimit.ts';
 import { SiteAnswer } from '../siteAnswer.ts';
+import { DownloadOffset } from './downloadOffset.ts';
 import { Fault } from './fault.ts';
 
 // Each of the site's downloads stops coming partway, once so many bytes of it have come, as
@@ -34,12 +35,11 @@ export class StalledDownload extends Fault {
   }
 
   private async *inTwoParts(body: Readable) {
-    let left = this.after;
+    const offset = new DownloadOffset(this.after);
     for await (const chunk of body) {
       // What a stream of a site's answer reads is bytes.
       const bytes = chunk as Buffer;
-      left -= bytes.length;
-      if (left < 0) {
+      if (offset.nextIndex(bytes) !== undefined) {
         this.stalled.resolve();
         await this.rest.promise;
       }

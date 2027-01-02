@@ -38,7 +38,7 @@ import { AddedCustomizations } from './addedCustomizations.main.ts';
 import { AddedFolders } from './addedFolders.main.ts';
 import type { KeptProject } from './KeptProject.main.ts';
 import { ListedPlugins } from './listedPlugins.main.ts';
-import { ProjectFloqixFolder } from './projectFloqixFolder.main.ts';
+import { ProjectFloqixFolder } from './project-floqix-folder/projectFloqixFolder.main.ts';
 import { HostSessionCustomizations } from './session-customizations/hostSessionCustomizations.main.ts';
 import { LocalSessionCustomizations } from './session-customizations/localSessionCustomizations.main.ts';
 import { SessionCopies } from './session-customizations/sessionCopies.main.ts';

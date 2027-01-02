@@ -1,5 +1,5 @@
 // Nothing to answer, after which the claude, or the installer, ends.
-import type { MockHostProcess } from '../../interfaces/MockHostProcess.main.ts';
+import type { MockHostProcess } from '../../mockHostProcess.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class KillMockRequestOutput extends MockRequestOutput {

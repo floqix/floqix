@@ -8,8 +8,8 @@
 // the path a skill was at when a conversation is taken up by another claude. A claude that runs
 // watches them, so it has what they lead to from then on.
 //
-// As the user agreed for a session's own skills (see SessionSkills in the app), a link is a junction
-// on Windows, which any user may make, where a symbolic link needs Developer Mode or an
+// As the user agreed for a session's own skills (see SessionSkillsFolder in the app), a link is a
+// junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an
 // administrator, and a symbolic link elsewhere. Where a disk takes neither, such as one on the
 // network, there's a copy in its place.
 import fs from 'node:fs';

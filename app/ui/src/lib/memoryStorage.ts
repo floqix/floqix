@@ -1,15 +1,9 @@
-// The page's localStorage and sessionStorage, kept in memory for as long as the page is
-// open, for a design review built into a file (see src/reviewRenderer.ts). A preview's
-// frame is sandboxed (see PreviewFrame), and a page there that so much as reads its own
-// throws an error. It has the methods the app's code calls.
-export class MemoryStorage {
-  private readonly items = new Map<string, string>();
+// A storage like the page's localStorage, kept in memory: what it keeps lasts only as long as it
+// does itself. It has the methods the app's code calls.
+import type { ItemStorage } from './interfaces/ItemStorage.ts';
 
-  // Puts one in place of each of the page's own as this file loads, before the page's code
-  // that reads them.
-  static {
-    for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { value: new MemoryStorage() });
-  }
+export class MemoryStorage implements ItemStorage {
+  private readonly items = new Map<string, string>();
 
   getItem(key: string) {
     return this.items.get(key) ?? null;

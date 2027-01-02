@@ -6,14 +6,12 @@
 // line the host server prints once it has downloaded Anthropic's installer, or what that
 // installer printed in a container of the app's in December 2026. A stage that fails ends it,
 // in the words the host gives, where the real one would say why.
-import type { ProcessEvent } from '../../../../host/src/protocol/interfaces/ProcessEvent.ts';
 import type { ProcessEventBody } from '../../../../host/src/protocol/interfaces/ProcessEventBody.ts';
 import type { InstallStage } from '../install-stage/installStage.ts';
 import { InstallStages } from '../install-stage/installStages.ts';
-import type { MockHost } from './interfaces/MockHost.main.ts';
-import type { MockHostProcess } from './interfaces/MockHostProcess.main.ts';
+import { MockHostProcess } from './mockHostProcess.main.ts';
 
-export class MockClaudeInstaller implements MockHostProcess {
+export class MockClaudeInstaller extends MockHostProcess {
   // The stages, in the order they run, each with what it prints once it's done.
   private static readonly STAGES: { stage: InstallStage; printed: string }[] = [
     { stage: InstallStages.INSTALLER, printed: "Downloaded Anthropic's installer.\n" },
@@ -21,20 +19,7 @@ export class MockClaudeInstaller implements MockHostProcess {
     { stage: InstallStages.SET_UP, printed: '✔ Claude Code successfully installed!\n' },
   ];
 
-  private readonly name: string;
-  private readonly host: MockHost;
-  private readonly onEvent: (event: ProcessEvent) => void;
-  // How many events it has had, and whether it has ended.
-  private events = 0;
   private ended = false;
-
-  // The installer the app has run on host as the process named name. onEvent is told each
-  // thing it does.
-  constructor(name: string, host: MockHost, onEvent: (event: ProcessEvent) => void) {
-    this.name = name;
-    this.host = host;
-    this.onEvent = onEvent;
-  }
 
   async run() {
     for (const { stage, printed } of MockClaudeInstaller.STAGES) {
@@ -68,7 +53,9 @@ export class MockClaudeInstaller implements MockHostProcess {
     this.ended = true;
   }
 
-  private tell<Body extends ProcessEventBody>(body: Body) {
-    if (!this.ended) this.onEvent({ process: this.name, seq: ++this.events, ...body });
+  // Nothing it does once it has ended, as when it's killed in the middle of a stage, reaches
+  // the app.
+  protected override tell<Body extends ProcessEventBody>(body: Body) {
+    if (!this.ended) super.tell(body);
   }
 }
