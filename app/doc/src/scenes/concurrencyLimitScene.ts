@@ -1,3 +1,4 @@
+import type { App } from '../../../../e2e/lib/app/app.ts';
 import type { AppFolders } from '../../../../e2e/lib/app-folders/appFolders.ts';
 import { HeldEvents } from '../../../../e2e/lib/held-events/heldEvents.ts';
 import { Turn } from '../../../../e2e/lib/turn.ts';
@@ -27,10 +28,27 @@ export class ConcurrencyLimitScene extends Scene {
     await app.waitUntilStill({ name: 'Prompt' });
     await this.picture(app, 'limit-waiting');
     await this.narrowPicture(app, 'limit-waiting', 560);
+    await this.takeProjectMenu(app);
+    await app.click(Scene.row('Tune the ranking'));
     await app.resize(900, 800);
     await app.click({ name: 'Change limit' });
     await app.waitForFocus({ name: 'Max concurrent sessions' });
     await app.type('3');
-    await this.picture(app, 'limit-setting', { ...Scene.PANEL, height: 630 });
+    await this.picture(app, 'project-settings', { ...Scene.PANEL, height: 630 });
+    await this.picture(app, 'limit-setting', { ...Scene.PANEL, height: 630, ring: [{ selector: 'div:has(> [role="radiogroup"])' }] });
+  }
+
+  // Takes the picture of the project's menu, over a session with nothing in it yet, in a window so
+  // high that its text box is below the menu, so that nothing shows cut off around it.
+  private async takeProjectMenu(app: App) {
+    const settings = { selector: '[role="menuitem"]', pattern: /^Project settings/ };
+    await app.resize(900, 1000);
+    await app.click(Scene.row('Accept gift cards'));
+    await app.hover(Scene.projectRow('search'));
+    await app.click({ name: 'Project actions for search' });
+    await app.find(settings);
+    await this.picture(app, 'project-menu', { of: [Scene.projectRow('search'), { selector: '[role="menu"]' }, { selector: 'nav button', name: 'Tasks' }], padding: 8, ring: [settings] }, { pointing: true });
+    await app.press('Escape');
+    await app.waitUntilGone({ selector: '[role="menu"]' });
   }
 }

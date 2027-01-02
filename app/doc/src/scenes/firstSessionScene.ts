@@ -23,20 +23,20 @@ export class FirstSessionScene extends Scene {
     const folder = folders.repository('shop', { 'README.md': '# shop\n' });
     const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [FirstSessionScene.ANSWER] }, 720, 480);
     await app.click({ name: 'New project' });
-    await this.picture(app, 'new-project', Scene.DIALOG);
+    await this.picture(app, 'new-project-local', { ...Scene.DIALOG, ring: [Scene.dialogButton('Local machine')] });
     await app.click({ name: 'Local machine', within: { selector: '[role="dialog"]' } });
     await app.click({ name: 'My project' });
     await app.type('shop');
     await app.press('Tab');
     await app.type(FirstSessionScene.FOLDER);
-    await this.picture(app, 'new-project-folder', Scene.DIALOG);
+    await this.picture(app, 'new-project-folder', { ...Scene.DIALOG, ring: Scene.PROJECT_FIELDS });
     await app.press('a', { ctrl: true });
     await app.type(folder);
     await app.click({ selector: 'button', name: 'Create project' });
     await app.click({ selector: 'main button', name: 'New session' });
     await app.click({ name: 'Prompt' });
     await app.type('What does this project do?');
-    await this.picture(app, 'first-message');
-    await this.narrowPicture(app, 'first-message', 320);
+    await this.picture(app, 'first-message', { ring: [Scene.TEXT_BOX] });
+    await this.narrowPicture(app, 'first-message', 320, { ring: [Scene.TEXT_BOX] });
   }
 }

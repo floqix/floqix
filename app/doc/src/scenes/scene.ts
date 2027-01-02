@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { App } from '../../../../e2e/lib/app/app.ts';
 import type { PictureFrame } from '../../../../e2e/lib/app/interfaces/PictureFrame.ts';
+import type { Target } from '../../../../e2e/lib/app/interfaces/Target.ts';
 import { AppFolders } from '../../../../e2e/lib/app-folders/appFolders.ts';
 import type { AppOptions } from '../../../../e2e/lib/interfaces/AppOptions.ts';
 
@@ -12,8 +13,21 @@ import type { AppOptions } from '../../../../e2e/lib/interfaces/AppOptions.ts';
 export abstract class Scene {
   // What a picture shows of the dialog that's open.
   protected static readonly DIALOG: PictureFrame = { of: [{ selector: '[role="dialog"]' }] };
+  // The top of that dialog, from its title to the button that closes it.
+  protected static readonly DIALOG_HEADER: Target[] = [{ selector: '[role="dialog"] h2' }, { selector: '[role="dialog"] button', name: 'Close' }];
+  // The address and the port, in the dialog that sets a container or an SSH host up.
+  protected static readonly ADDRESS_FIELDS: Target[] = [{ selector: '[role="dialog"] label', name: 'Address' }, { selector: '[role="dialog"] input', nth: 1 }];
+  // How much of a dialog shows around its parts, in a picture of some of them: no more than there is
+  // before its edges, and before the next step.
+  protected static readonly DIALOG_PADDING = 14;
   // What one shows of the page beside the sidebar, or of the chat.
   protected static readonly PANEL: PictureFrame = { of: [{ selector: 'main' }] };
+  // The name and the folder of a new project, in its dialog.
+  protected static readonly PROJECT_FIELDS: Target[] = [{ selector: '[role="dialog"] label', name: 'Name' }, { selector: '[role="dialog"] input', nth: 1 }];
+  // What one shows of the projects in the sidebar.
+  protected static readonly PROJECTS: PictureFrame = { of: [{ selector: 'section[aria-label="Projects"]' }], padding: 8 };
+  // The text box.
+  protected static readonly TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
 
   private static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
   // The row at the end of a conversation while Claude works, whose timer counts.
@@ -59,10 +73,10 @@ export abstract class Scene {
 
   // Takes what narrow screens, such as a phone's, get in place of the picture called name (see
   // Picture): the page beside the sidebar, or the chat, in a window height high, and width wide, or
-  // the narrowest that the app has. The window stays so.
-  protected async narrowPicture(app: App, name: string, height: number, width = App.NARROWEST) {
+  // the narrowest that the app has, with a ring around what ring points at. The window stays so.
+  protected async narrowPicture(app: App, name: string, height: number, { width = App.NARROWEST, ring }: { width?: number; ring?: Target[] } = {}) {
     await app.resize(width, height);
-    await this.picture(app, `${name}-narrow`, Scene.PANEL);
+    await this.picture(app, `${name}-narrow`, { ...Scene.PANEL, ring });
   }
 
   // Starts the app in folders with options (see AppOptions), in a window of width by height, with
@@ -83,5 +97,22 @@ export abstract class Scene {
   // A session's row in the sidebar, by its title.
   protected static row(title: string) {
     return { selector: '[data-tab-row]', pattern: new RegExp(`^${title}`) };
+  }
+
+  // A project's row in the sidebar, by its name.
+  protected static projectRow(name: string) {
+    return { selector: '[data-project-row]', pattern: new RegExp(`^${name}`) };
+  }
+
+  // A button in the dialog that's open, by what its text starts with.
+  protected static dialogButton(text: string) {
+    return { selector: '[role="dialog"] button', pattern: new RegExp(`^${text}`) };
+  }
+
+  // One of the numbered steps of the dialog that sets a container or an SSH host up, from its number
+  // to the last of what's in it.
+  protected static setupStep(number: number): Target[] {
+    const within = { selector: '[role="dialog"] li', pattern: new RegExp(`step ${number}: `, 'i') };
+    return [{ selector: 'li > div > :first-child', within }, { selector: 'li > div:last-child > :last-child', within }];
   }
 }

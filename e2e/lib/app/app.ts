@@ -121,28 +121,30 @@ export class App {
 
   // A picture of the page for the documentation, rather than for a test to check (see "The
   // pictures" in app/doc/CLAUDE.md): what frame says of it, or all of it, once it has stopped
-  // changing, as a WebP. The mouse is moved out of the way first, unless pointing says it's
-  // pointing at what the picture is of, such as a button that shows only then. What timers points
-  // at goes on changing, so the picture doesn't wait for it, but shows it.
-  async picture({ of, padding = 0, width = Infinity, height = Infinity }: PictureFrame = {}, { pointing = false, timers = [] }: { pointing?: boolean; timers?: Target[] } = {}) {
+  // changing, as a WebP, with a ring around what the frame points out. The mouse is moved out of
+  // the way first, unless pointing says it's pointing at what the picture is of, such as a button
+  // that shows only then. What timers points at goes on changing, so the picture doesn't wait for
+  // it, but shows it.
+  async picture({ of, ring, padding = 0, width = Infinity, height = Infinity }: PictureFrame = {}, { pointing = false, timers = [] }: { pointing?: boolean; timers?: Target[] } = {}) {
     if (!pointing) await this.moveMouseAway();
     await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(timers, false));
-    const box = of ? await this.boxAround(of) : { left: 0, top: 0, ...this.size };
-    return this.screenshots.picture({
-      left: box.left - padding,
-      top: box.top - padding,
-      width: Math.min(box.width + 2 * padding, width),
-      height: Math.min(box.height + 2 * padding, height),
-    });
+    const shown = of ? await this.boxAround(of) : { left: 0, top: 0, ...this.size };
+    // Never past the page's edges, as Chromium would take another part of the page.
+    const left = Math.max(shown.left - padding, 0);
+    const top = Math.max(shown.top - padding, 0);
+    const right = Math.min(shown.left + shown.width + padding, left + width, this.size.width);
+    const bottom = Math.min(shown.top + shown.height + padding, top + height, this.size.height);
+    return this.screenshots.picture({ left, top, width: right - left, height: bottom - top }, ring && (await this.boxAround(ring)));
   }
 
   // The smallest box that holds all that targets point at, as the page shows it now.
-  // Fails when one of them doesn't show, as a crop of it would show something else.
+  // Fails when one of them doesn't show, as a crop of it would show something else, or a ring
+  // be around nothing.
   private async boxAround(targets: Target[]): Promise<Box> {
     const found = await Promise.all(
       targets.map(async (target) => {
         const element = await this.elements.locate(target);
-        if (!element) throw new Error(`${PageElements.describe(target)} doesn't show, so the screenshot can't be cropped to it.`);
+        if (!element) throw new Error(`${PageElements.describe(target)} doesn't show, so there's no saying where it is.`);
         return element;
       }),
     );

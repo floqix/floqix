@@ -21,6 +21,11 @@ export class TasksScene extends Scene {
   ].map((task) => ({ description: '', createdAt: App.NOW - 86_400_000, ...task }));
   private static readonly WORKING = new Turn().thinking().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(600_000).result('bash-1', 'All passed.').reply('Done.').lines;
 
+  // Start, in the bar that shows while tasks are selected.
+  private static readonly START_SELECTED = { selector: 'button', name: 'Start', within: { selector: '[role="toolbar"]', name: 'Selected tasks' } };
+  // What the row of a task that needs an answer says of it, and Open beside that.
+  private static readonly NEEDS_ANSWER = [TasksScene.status('T-23', 'User input'), { selector: 'tbody button', name: 'Open', within: { selector: 'tbody tr', pattern: /Move to Postgres 18/ } }];
+
   // The status of the task with the ID given, in its row, once it's at status.
   private static status(id: string, status: string) {
     return { selector: 'button', pattern: new RegExp(`^Status of ${id}: ${status}`) };
@@ -30,6 +35,14 @@ export class TasksScene extends Scene {
   private static async select(app: App, name: string, id: string) {
     await app.hover({ selector: 'tbody tr', pattern: new RegExp(name) });
     await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
+  }
+
+  // Takes the new task, once it's written, as the picture called name, with a ring around button.
+  private async newTaskPicture(app: App, name: string, button: string) {
+    const ring = [{ selector: 'main button', name: button }];
+    await app.resize(1040, 590);
+    await this.picture(app, name, { ...Scene.PANEL, ring });
+    await this.narrowPicture(app, name, 660, { ring });
   }
 
   protected async play(folders: AppFolders) {
@@ -50,14 +63,15 @@ export class TasksScene extends Scene {
     await TasksScene.select(app, 'Reindex every night', 'T-24');
     await TasksScene.select(app, 'Cache suggestions', 'T-25');
     await app.find({ selector: '[role="toolbar"]', name: 'Selected tasks' });
-    await this.picture(app, 'tasks-selected', Scene.PANEL);
-    await app.click({ selector: 'button', name: 'Start', within: { selector: '[role="toolbar"]', name: 'Selected tasks' } });
+    await this.picture(app, 'tasks-selected', { ...Scene.PANEL, ring: [TasksScene.START_SELECTED] });
+    await app.click(TasksScene.START_SELECTED);
     await app.find(TasksScene.status('T-21', 'In progress'));
     await app.find(TasksScene.status('T-24', 'In progress'));
     await app.find(TasksScene.status('T-25', 'To do'));
     await this.picture(app, 'tasks', { ...Scene.PANEL, height: 520 });
-    await this.narrowPicture(app, 'tasks', 620, 740);
-    await app.resize(1040, 590);
+    await this.picture(app, 'tasks-open', { ...Scene.PANEL, height: 520, ring: TasksScene.NEEDS_ANSWER });
+    await this.narrowPicture(app, 'tasks', 620, { width: 740 });
+    await this.narrowPicture(app, 'tasks-open', 620, { width: 740, ring: TasksScene.NEEDS_ANSWER });
     await app.click({ selector: 'header button', name: 'New task' });
     await app.waitForFocus({ selector: 'input', name: 'Name' });
     await app.type('Show when an item is back in stock');
@@ -66,7 +80,7 @@ export class TasksScene extends Scene {
     await app.type('On the page of an item that has sold out, let customers leave their email address, and write to them once it can be bought again.');
     await app.click({ selector: 'button', name: 'No project' });
     await app.click({ selector: '[role="menuitemradio"]', name: 'shop' });
-    await this.picture(app, 'task-new', Scene.PANEL);
-    await this.narrowPicture(app, 'task-new', 660);
+    await this.newTaskPicture(app, 'task-start', 'Create and start');
+    await this.newTaskPicture(app, 'task-save', 'Create task');
   }
 }

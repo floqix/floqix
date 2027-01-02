@@ -36,8 +36,8 @@ export class WindowScene extends Scene {
     .result('edit-1', 'The file has been updated.')
     .reply('Done.').lines;
   private static readonly ALLOW = { selector: 'button', name: 'Allow once' };
-  // What a picture shows of the permission prompt.
-  private static readonly PROMPT: PictureFrame = { of: [{ selector: '[role="group"], form', pattern: /^Do you want to make this edit/ }], padding: 10 };
+  // What a picture shows of the permission prompt, with the answers to it pointed out.
+  private static readonly PROMPT: PictureFrame = { of: [{ selector: '[role="group"], form', pattern: /^Do you want to make this edit/ }], padding: 10, ring: [{ selector: 'button', pattern: /^Deny/ }, { selector: 'button', name: 'More ways to allow' }] };
 
   protected async play(folders: AppFolders) {
     const answeredAt = App.NOW - 15 * 60_000;
