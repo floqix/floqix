@@ -6,7 +6,7 @@ import { UnknownNameAnswer } from './dns-server/dns-answers/unknownNameAnswer.ts
 import { DnsServer } from './dns-server/dnsServer.ts';
 import type { Fault } from './faults/fault.ts';
 import { ClaudeCodeSite } from './sites/claudeCodeSite.ts';
-import { DownloadMirror } from './sites/downloadMirror.ts';
+import { DownloadMirror } from './sites/download-mirror/downloadMirror.ts';
 import { FloqixSite } from './sites/floqixSite.ts';
 import { ImageRegistry } from './sites/imageRegistry.ts';
 import { MockClaudeServer } from './sites/mock-claude-server/mockClaudeServer.ts';
