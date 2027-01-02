@@ -10,6 +10,7 @@
 // from then on with connect.
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import type { SshTarget } from '../host-target/sshTarget.ts';
+import { AppKey } from './appKey.main.ts';
 import type { UnverifiedConnection } from './unverified-connection/unverifiedConnection.main.ts';
 
 export abstract class SshClient {
@@ -18,9 +19,21 @@ export abstract class SshClient {
   // instead (see HostLine), which still logs in.
   static readonly USER = 'floqix';
 
+  // The app's data folder, which its key is in.
+  protected readonly folder: string;
+
+  // The SSH client of the app whose files are in its data folder (folder).
+  constructor(folder: string) {
+    this.folder = folder;
+  }
+
   // The app's own public key, for the command that authorizes it on a host, as
-  // "ssh-ed25519 AAAA… floqix-app". It rejects with what kept it from being generated.
-  abstract publicKey(): Promise<string>;
+  // "ssh-ed25519 AAAA… floqix-app", which it generates the first time it's asked for. It rejects
+  // with what kept it from being generated. That takes no host, so a mock of the client gives the
+  // app's own key too.
+  publicKey() {
+    return AppKey.publicKey(this.folder);
+  }
 
   // Trusts target's host key at each of its addresses from now on, and no other key there.
   abstract trust(target: SshTarget): Promise<void>;

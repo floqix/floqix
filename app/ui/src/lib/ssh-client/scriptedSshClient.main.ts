@@ -10,9 +10,10 @@ export class ScriptedSshClient extends SshClient {
   asked?: SshTarget;
   private readonly start: () => Promise<ConnectCommand>;
 
-  // start starts what joins the app to the host, or rejects with what kept it from starting.
+  // start starts what joins the app to the host, or rejects with what kept it from starting. It
+  // has no folder, as it keeps nothing.
   constructor(start: () => Promise<ConnectCommand>) {
-    super();
+    super('');
     this.start = start;
   }
 

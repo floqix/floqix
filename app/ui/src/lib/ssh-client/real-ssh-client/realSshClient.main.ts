@@ -14,7 +14,6 @@ import { once } from 'node:events';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import type { SshTarget } from '../../host-target/sshTarget.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
-import { AppKey } from './appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { RealUnverifiedConnection } from './realUnverifiedConnection.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
@@ -22,19 +21,6 @@ import { SshClient } from '../sshClient.main.ts';
 import type { UnverifiedConnection } from '../unverified-connection/unverifiedConnection.main.ts';
 
 export class RealSshClient extends SshClient {
-  private readonly folder: string;
-
-  // The SSH client of the app whose files are in its data folder (folder).
-  constructor(folder: string) {
-    super();
-    this.folder = folder;
-  }
-
-  // It generates the key the first time it's asked for.
-  publicKey() {
-    return AppKey.publicKey(this.folder);
-  }
-
   trust(target: SshTarget) {
     return KnownHosts.pin(this.folder, target);
   }

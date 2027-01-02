@@ -9,6 +9,7 @@ import type { SshClient } from './sshClient.main.ts';
 export class SshClientProvider {
   // The app's SSH client, which keeps its keys in the app's data folder.
   static get(): SshClient {
-    return AppFlags.MOCK_HOSTS.isGiven() ? new MockSshClient() : new RealSshClient(app.getPath('userData'));
+    const folder = app.getPath('userData');
+    return AppFlags.MOCK_HOSTS.isGiven() ? new MockSshClient(folder) : new RealSshClient(folder);
   }
 }

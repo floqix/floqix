@@ -9,13 +9,6 @@ import { SshClient } from './sshClient.main.ts';
 import type { UnverifiedConnection } from './unverified-connection/unverifiedConnection.main.ts';
 
 export class MockSshClient extends SshClient {
-  // A public key as long as any the app would generate, which no host takes.
-  private static readonly PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockedPublicKeyOfTheAppThatNoHostAuthorizes floqix-app';
-
-  async publicKey() {
-    return MockSshClient.PUBLIC_KEY;
-  }
-
   // The mock hosts show no host key to trust.
   async trust() {}
 
