@@ -109,6 +109,10 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .menu, .theme { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 8px; color: var(--muted); }
 .menu { display: none; color: var(--ink); }
 .menu:hover, .theme:hover { background: var(--hover); color: var(--ink); }
+/* While the list of pages is open, the same button closes it. */
+.menu .icon-x { display: none; }
+:root:has(.pages:popover-open) .menu .icon-x { display: block; }
+:root:has(.pages:popover-open) .menu .icon-menu { display: none; }
 .header .theme { margin-right: -.5rem; }
 .theme[aria-pressed="true"] .icon-moon, .theme[aria-pressed="false"] .icon-sun { display: none; }
 
@@ -124,13 +128,16 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .search kbd { flex: none; padding: 0 .375rem; border-radius: 5px; background: var(--ground); box-shadow: 0 0 0 1px var(--line); font: 500 .75rem/1.375rem Geist, system-ui, sans-serif; color: var(--muted); }
 .search label:focus-within kbd { display: none; }
 
-/* It lies over the page on a lighter ground in the dark theme, so what's selected in it is lighter too. */
-.search-results { --soft: light-dark(#eef0f9, #2f364e); --hover: light-dark(#f5f6fa, #262b3b); position: absolute; z-index: 30; top: calc(100% + .5rem); left: 0; right: 0; max-height: min(26rem, 100dvh - 6rem); overflow: auto; overscroll-behavior: contain; padding: .375rem; border-radius: 12px; background: light-dark(#fff, #1c1f2b); box-shadow: 0 0 0 1px light-dark(#d9ddea, #363c4f), 0 18px 40px -14px light-dark(rgb(25 28 39 / .35), rgb(0 0 0 / .8)); font-size: .90625rem; line-height: 1.4; }
+/* It lies over the page on a lighter ground in the dark theme, so what's selected in it is lighter too.
+   It's wider than the field, for a line of what each page says. */
+.search-results { --soft: light-dark(#eef0f9, #2f364e); --hover: light-dark(#f5f6fa, #262b3b); position: absolute; z-index: 30; top: calc(100% + .5rem); left: 50%; width: 30rem; translate: -50%; max-height: min(34rem, 100dvh - 6rem); overflow: auto; overscroll-behavior: contain; padding: .375rem; border-radius: 12px; background: light-dark(#fff, #1c1f2b); box-shadow: 0 0 0 1px light-dark(#d9ddea, #363c4f), 0 18px 40px -14px light-dark(rgb(25 28 39 / .35), rgb(0 0 0 / .8)); font-size: .90625rem; line-height: 1.4; }
 .search-results ul { list-style: none; }
-.search-results a { display: block; padding: .5625rem .75rem; border-radius: 8px; }
+.search-results li a { display: block; padding: .5625rem .75rem; border-radius: 8px; }
 .search-results b { display: block; font-weight: 550; }
 .search-results span { display: block; margin-top: .125rem; font-size: .8125rem; color: var(--muted); }
-.search-results a:hover { background: var(--hover); }
+.search-results .excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.search-results mark { background: none; color: var(--ink); font-weight: 650; }
+.search-results li a:hover { background: var(--hover); }
 .search-results [aria-selected="true"] a { background: var(--soft); }
 .search-results p:not(:empty) { padding: .75rem; color: var(--muted); }
 
@@ -194,8 +201,13 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .body .steps + p { margin-top: 2rem; }
 .body h2 + figure, .body h2 + .names, .body h2 + table { margin-top: 1.25rem; }
 
-.body p a, .body li a, .body dd a, .body td a, .body th a, .home section > p a, footer p a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.body p a:hover, .body li a:hover, .body dd a:hover, .body td a:hover, .body th a:hover, .home section > p a:hover, footer p a:hover { text-decoration-thickness: 2px; }
+.body p a, .body li a, .body dd a, .body td a, .body th a, .home section > p a, .search-results p a, footer p a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.body p a:hover, .body li a:hover, .body dd a:hover, .body td a:hover, .body th a:hover, .home section > p a:hover, .search-results p a:hover, footer p a:hover { text-decoration-thickness: 2px; }
+/* A heading is a link to itself, which it shows only to who points at it. */
+.body :is(h2, h3) a { color: inherit; text-decoration: none; }
+:is(.body, .home) :is(h2, h3) a:hover { text-decoration: underline; text-decoration-color: var(--bullet); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+/* An icon in a sentence, as big as its words and in their colour. */
+.body :is(p, strong) > .icon { display: inline-block; width: 1.125em; height: 1.125em; vertical-align: -.1875em; color: inherit; }
 
 .body :not(pre) > code { padding: .125rem .3125rem; border-radius: 5px; background: var(--field); font-size: .9em; }
 .body :not(pre) > code span { white-space: nowrap; }
@@ -349,12 +361,14 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
   .sections a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 }
 
-/* On a narrow screen the list of pages opens from the header's menu, with the header's links in it. */
-@media (width < 53.75rem) {
+/* Where the list of pages would leave a page too narrow for its pictures, it opens from the header's
+   menu, with the header's links in it. */
+@media (width < 62rem) {
   .header { grid-template-columns: auto auto minmax(0, 1fr); gap: .625rem; padding: 0 1rem; }
   .menu { display: grid; margin-left: -.625rem; }
-  .header-end, .brand span { display: none; }
-  .search kbd { display: none; }
+  .header-end, .search kbd { display: none; }
+  .search { justify-self: end; width: min(30rem, 100%); }
+  .search-results { left: auto; right: 0; translate: none; }
 
   .shell { grid-template-columns: minmax(0, 1fr); }
   .pages { position: fixed; inset: var(--header) 0 0; width: 100%; max-width: none; border: 0; }
@@ -397,7 +411,12 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 
   /* What the search finds takes the window's width, as the field has only part of it. */
   .search { position: static; }
-  .search-results { left: .75rem; right: .75rem; }
+  .search-results { left: .75rem; right: .75rem; width: auto; }
+}
+
+/* Without room for it beside what the search's field says, "Docs" gives way. */
+@media (width < 23.5rem) {
+  .brand span { display: none; }
 }
 
 /* The system's own high-contrast colours leave out backgrounds and shadows, so what only those set

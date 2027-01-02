@@ -2,6 +2,7 @@ import { copyFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { BrowserScript } from './browser-script/browserScript.ts';
 import { Fonts } from './fonts/fonts.ts';
+import { Guide } from './guide/guide.ts';
 import { Icons } from './icons/icons.ts';
 import { PageHistory } from './page-history/pageHistory.ts';
 import { ArticleLayout } from './page-layout/articleLayout.ts';
@@ -23,6 +24,7 @@ export class DocsSite {
   private readonly folder: string;
   private readonly pages: Pages;
   private readonly repository: Repository;
+  private readonly guide: Guide;
   private readonly icons: Icons;
 
   constructor(repositoryFolder: string) {
@@ -30,6 +32,7 @@ export class DocsSite {
     this.folder = join(repositoryFolder, 'app', 'doc');
     this.pages = new Pages(join(this.folder, 'pages'));
     this.repository = new Repository(repositoryFolder);
+    this.guide = new Guide(repositoryFolder, this.repository);
     this.icons = new Icons(join(this.folder, 'icons'), join(repositoryFolder, 'docs', 'logo'));
   }
 
@@ -55,6 +58,7 @@ export class DocsSite {
       pages: this.pages,
       history,
       editUrl: this.repository.editUrlOf(join(this.pages.folder, page.file)),
+      guideUrl: this.guide.url,
       renderer: this.rendererOf(page),
       icons: this.icons,
     }).html();
@@ -67,7 +71,8 @@ export class DocsSite {
 
   // The home page isn't among them, as all it has is the other pages' titles.
   private searchEntries() {
-    return this.pages.groups.flatMap(({ name, pages }) => pages.flatMap((page) => new SearchablePage(page, name, this.rendererOf(page).render()).entries()));
+    const pages = this.pages.groups.flatMap(({ name, pages }) => pages.flatMap((page) => new SearchablePage(page, name, this.rendererOf(page).render()).entries()));
+    return [...pages, ...this.guide.entries()];
   }
 
   // What the pages share. The icons are drawn into the pages themselves, so the notice that their

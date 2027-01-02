@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import type { SearchEntry } from '../browser/search-box/search-index/SearchEntry.ts';
+import type { SearchEntry } from '../browser/search-box/search-index/interfaces/SearchEntry.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { DocsSite } from './docsSite.ts';
 import { Pages } from './pages/pages.ts';
@@ -43,9 +43,10 @@ test("links only to what's there, on each page and in the search", (t) => {
   // Then
   const pages = filesIn(docs).filter((file) => file.endsWith('.html'));
   const broken = pages.flatMap((page) => linksOn(join(docs, page)).filter((link) => !isThere(join(docs, page), link)).map((link) => `${page}: ${link}`));
-  // search.json is what the build wrote, an entry for each thing that the search finds.
+  // search.json is what the build wrote, an entry for each thing that the search finds. Those of the
+  // guide are on GitHub.
   const entries = JSON.parse(readFileSync(join(docs, 'search.json'), 'utf8')) as SearchEntry[];
-  const lost = entries.map(({ url }) => url).filter((url) => !isThere(join(docs, 'index.html'), url));
+  const lost = entries.map(({ url }) => url).filter((url) => !url.startsWith('https:') && !isThere(join(docs, 'index.html'), url));
   assert.deepEqual({ broken, lost }, { broken: [], lost: [] });
 });
 

@@ -4,13 +4,14 @@ export class Html {
     return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   }
 
-  // HTML without its tags, as someone reads it.
+  // HTML without its tags, as someone reads it, with a dot between the cells of a table.
   static text(html: string) {
     return html
+      .replace(/<br>|<\/(?:dt|th|td)>/g, ' · ')
       .replace(/<\/?(?:b|strong|em|code|a|kbd|small|span)\b[^>]*>/g, '')
       .replace(/<[^>]*>/g, ' ')
       .replace(/\s+/g, ' ')
-      .trim()
+      .replace(/^[ ·]+|[ ·]+$/g, '')
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
       .replaceAll('&quot;', '"')

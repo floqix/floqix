@@ -1,5 +1,6 @@
 import type { Token } from 'marked';
 import { Html } from '../html/html.ts';
+import { MarkdownFile } from '../markdown-file/markdownFile.ts';
 import { PageLayout } from './pageLayout.ts';
 
 // The home page's layout: its title and lead beside a picture of the app, then each of its sections,
@@ -16,7 +17,7 @@ export class HomeLayout extends PageLayout {
 
   protected main() {
     const { page, renderer } = this.parts;
-    const [picture, start, ...rest] = HomeLayout.sections(page.body);
+    const [picture, start, ...rest] = MarkdownFile.sectionsOf(page.body);
     return `<div class="home">
 <div class="hero">
 <div>
@@ -37,16 +38,6 @@ ${this.about()}
 
   private sectionsHtml(sections: Token[][]) {
     return sections.map((section) => `<section>${this.parts.renderer.render(section)}</section>`).join('\n');
-  }
-
-  // What the page has before its first heading, then each heading with what's under it.
-  private static sections(tokens: Token[]) {
-    const sections: Token[][] = [[]];
-    for (const token of tokens) {
-      if (token.type === 'heading') sections.push([]);
-      sections.at(-1)?.push(token);
-    }
-    return sections;
   }
 
   private static saysWhatEachIsFor(section: Token[]) {

@@ -1,4 +1,4 @@
-import type { SearchEntry } from './search-index/SearchEntry.ts';
+import type { SearchResult } from './search-index/interfaces/SearchResult.ts';
 import { SearchIndex } from './search-index/searchIndex.ts';
 
 // The search field in the header, with what it finds in a list under it. It follows the combobox
@@ -7,7 +7,6 @@ import { SearchIndex } from './search-index/searchIndex.ts';
 // field, brings the list back for what's still in the field. Ctrl+K, or Cmd+K on a Mac, goes to the
 // field from anywhere on the page.
 export class SearchBox {
-  private static readonly NOTHING = 'Nothing found. Try other words.';
   private static readonly FAILED = 'Couldn’t load the search. Check your connection, then reload the page.';
 
   private readonly element: HTMLElement;
@@ -64,24 +63,35 @@ export class SearchBox {
     try {
       const index = await this.load();
       // Someone may have typed on while it loaded, which is searched for by itself.
-      if (typed === this.input.value) this.show(index.find(typed), SearchBox.NOTHING);
+      if (typed === this.input.value) this.show(index.find(typed), this.nothingFound());
     } catch {
       delete this.index;
-      this.show([], SearchBox.FAILED);
+      this.show([], document.createTextNode(SearchBox.FAILED));
     }
   };
 
-  private show(entries: SearchEntry[], otherwise: string) {
+  // What it says when it finds nothing, with a link to the guide, whose sections it looks through too.
+  private nothingFound() {
+    const guide = document.createElement('a');
+    guide.href = this.element.dataset.guide ?? '';
+    guide.textContent = 'guide on GitHub';
+    const message = document.createDocumentFragment();
+    message.append('Nothing found here or in the ', guide, '. Try other words.');
+    return message;
+  }
+
+  // Lists what it found, or says otherwise when that's nothing.
+  private show(results: SearchResult[], otherwise: Node) {
     // Someone may have left the field while the index loaded.
     if (document.activeElement !== this.input) return;
-    this.list.replaceChildren(...entries.map((entry, position) => this.option(entry, position)));
-    this.message.textContent = entries.length > 0 ? '' : otherwise;
+    this.list.replaceChildren(...results.map((result, position) => this.option(result, position)));
+    this.message.replaceChildren(...(results.length > 0 ? [] : [otherwise]));
     this.panel.hidden = false;
     this.input.ariaExpanded = 'true';
     this.select(0);
   }
 
-  private option({ title, place, url }: SearchEntry, position: number) {
+  private option({ title, place, url, excerpt }: SearchResult, position: number) {
     const option = document.createElement('li');
     option.id = `search-result-${position}`;
     option.role = 'option';
@@ -92,9 +102,18 @@ export class SearchBox {
     name.textContent = title;
     const where = document.createElement('span');
     where.textContent = place;
-    link.append(name, where);
+    const line = document.createElement('span');
+    line.className = 'excerpt';
+    line.append(...excerpt.map(({ text, isMatch }) => (isMatch ? SearchBox.marked(text) : text)));
+    link.append(name, where, line);
     option.append(link);
     return option;
+  }
+
+  private static marked(text: string) {
+    const mark = document.createElement('mark');
+    mark.textContent = text;
+    return mark;
   }
 
   private selected() {

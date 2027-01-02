@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Parser } from 'marked';
 import type { Token, Tokens } from 'marked';
 import { MarkdownFile } from './markdownFile.ts';
 
@@ -38,4 +39,26 @@ test('finds the anchor of a heading in a list, as each step of a guide has', () 
 
   // Then
   assert.deepEqual(found, [true, false]);
+});
+
+test('curls the quotes that its words have, and leaves those of its code', () => {
+  // Given
+  const file = new MarkdownFile('It\'s "the plan" ("yours").\n\n```sh On the server\'s terminal\necho "it\'s here"\n```');
+
+  // When
+  const html = new Parser().parse(file.tokens);
+
+  // Then
+  assert.equal(html, '<p>It’s “the plan” (“yours”).</p>\n<pre><code class="language-sh">echo &quot;it&#39;s here&quot;\n</code></pre>\n');
+});
+
+test('has what comes before its first heading, then each heading with what is under it', () => {
+  // Given
+  const { tokens } = new MarkdownFile('All.\n\n## Tasks\n\nWork.\n\n### Status\n');
+
+  // When
+  const sections = MarkdownFile.sectionsOf(tokens).map((section) => section.map(({ raw }) => raw.trim()).filter(Boolean));
+
+  // Then
+  assert.deepEqual(sections, [['All.'], ['## Tasks', 'Work.'], ['### Status']]);
 });

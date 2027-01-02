@@ -46,17 +46,6 @@ test("fails when it doesn't say what it's about", () => {
   assert.throws(read, /tasks\.md has no paragraph after its title/);
 });
 
-test('curls the quotes that its words have', () => {
-  // Given
-  const markdown = `# Claude's "plan"\n\nIt's "the plan" ("yours").\n`;
-
-  // When
-  const { title, lead } = new Page('plan.md', markdown);
-
-  // Then
-  assert.deepEqual({ title, lead }, { title: 'Claude’s “plan”', lead: 'It’s “the plan” (“yours”).' });
-});
-
 test('has the pictures of the app on it, and not the icons', () => {
   // Given
   const markdown = '# Tasks\n\nWork.\n\n![The list.](../../images/tasks.webp)\n\n![](../../icons/check.svg) Done\n';

@@ -1,4 +1,4 @@
-import type { SearchEntry } from '../../browser/search-box/search-index/SearchEntry.ts';
+import type { SearchEntry } from '../../browser/search-box/search-index/interfaces/SearchEntry.ts';
 import { Html } from '../html/html.ts';
 import type { Page } from '../pages/page/page.ts';
 

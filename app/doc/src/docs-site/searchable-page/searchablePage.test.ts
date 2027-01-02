@@ -14,7 +14,7 @@ test('is the page, then each of its headings with what is under it', () => {
   // Then
   assert.deepEqual(entries, [
     { title: 'Tasks', place: 'Features', url: 'tasks/', text: 'Work for Claude. The list.' },
-    { title: 'Status & priority', place: 'Tasks', url: 'tasks/#status', text: 'Done Nothing is left.' },
+    { title: 'Status & priority', place: 'Tasks', url: 'tasks/#status', text: 'Done · Nothing is left.' },
     { title: 'Sort', place: 'Tasks', url: 'tasks/#sort', text: 'Click a header.' },
   ]);
 });

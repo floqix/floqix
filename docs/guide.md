@@ -74,7 +74,7 @@ The roll back button, under a reply, goes back to before that turn. Claude forge
 - **Each file goes back whole.** Changes of your own that you've made to it since are lost too, and a file that Claude created is deleted.
 - **What commands changed stays as it is,** commits and pushes included.
 - **Background commands and subagents** that are still running are stopped.
-- **In a container or on an SSH host,** only the conversation goes back.
+- **In a container or on an SSH host,** a rollback takes back only the conversation.
 
 ### Subagents and background commands
 
@@ -95,7 +95,7 @@ The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens
 
 - **Type /** for slash commands: Claude Code's, your skills, those of your plugins, and the prompts of your MCP servers.
 - **Paste or drop files.** Claude sees images in the message, and reads a copy of any other file. To have it change a file, write the file's path instead. Copies of all you attach, images too, stay in the `floqix` folder of your system's temporary files, and Claude can read them from every session on your local machine.
-- **Press the microphone** to dictate. A speech recognition model on your machine transcribes what you say, and you can change it before you send it. It supports only English. Floqix downloads the model, 78 MB, when you first ask for it.
+- **Press the microphone** to dictate. A speech recognition model on your machine transcribes what you say, and you can change it before you send it. Dictation supports only English. Floqix downloads the model, 78 MB, when you first ask for it.
 - **Under the text,** you pick the [model and the effort level](../app/doc/pages/settings.md#in-a-session), and see how full the context window is. A warning shows there when one of your plan's usage limits is near.
 
 ## Skills, MCP servers, and plugins

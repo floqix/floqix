@@ -28,7 +28,6 @@ export class Page {
     this.file = file;
     this.url = file === Page.HOME ? '' : file.replace(/\.md$/, '/');
     this.markdown = new MarkdownFile(text);
-    walkTokens(this.markdown.tokens, Page.curlQuotes);
     const [title, lead, ...body] = this.markdown.tokens.filter((token) => token.type !== 'space');
     if (title?.type !== 'heading' || title.depth !== 1) throw new Error(`${file} doesn't start with its title, as "# Title".`);
     if (lead?.type !== 'paragraph') throw new Error(`${file} has no paragraph after its title, to say what it's about.`);
@@ -78,19 +77,5 @@ export class Page {
   // Text without its formatting, such as a heading's for the page's title in a browser's tab.
   private static plainText(tokens: Token[] = []) {
     return new Parser().parseInline(tokens, new TextRenderer());
-  }
-
-  // Gives words the quotation marks and apostrophes that print has, where the Markdown has " and ', as
-  // all that's written in the repository does. Code keeps its own, but not the words that say where
-  // it runs.
-  private static curlQuotes(token: Token) {
-    if (token.type === 'text' && !token.tokens) token.text = Page.curled(token.text);
-    if (token.type === 'code') token.lang = Page.curled(token.lang ?? '');
-    if (token.type === 'image') [token.text, token.title] = [token.text, token.title ?? ''].map(Page.curled);
-  }
-
-  // Text with curled quotes. A single one is always an apostrophe.
-  private static curled(text: string) {
-    return text.replace(/(^|[\s([])"/g, '$1“').replaceAll('"', '”').replaceAll("'", '’');
   }
 }
