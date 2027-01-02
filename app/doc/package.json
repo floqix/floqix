@@ -16,11 +16,11 @@
       "marked": "Reads the Markdown that the pages are written in, and writes it as HTML, with what PageRenderer changes in that (src/docs-site/page-renderer/pageRenderer.ts). It needs no packages of its own."
     },
     "fonts": {
-      "@fontsource-variable/geist": "Geist, the pages' font, as the app's (src/docs-site/fonts/fonts.ts).",
+      "@fontsource-variable/geist": "Geist, the pages' font, as the app's (src/docs-site/fonts.ts).",
       "@fontsource-variable/geist-mono": "Geist Mono, for commands."
     },
     "TypeScript": {
-      "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck), and writes what the pages run in a browser as JavaScript (src/docs-site/browser-script/browserScript.ts). The rest it doesn't build: Node removes the types as it loads each file.",
+      "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck), and writes what the pages run in a browser as JavaScript (src/docs-site/browserScript.ts). The rest it doesn't build: Node removes the types as it loads each file.",
       "@types/node": "Node's types. Its major version is that of the Node that GitHub builds the website with (Node 24, in .github/workflows/website.yml)."
     }
   },

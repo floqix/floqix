@@ -1,10 +1,11 @@
 import { AppCoverage } from './appCoverage.ts';
 import type { AppFolders } from '../app-folders/appFolders.ts';
 import { AppProcess } from './app-process/appProcess.ts';
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
-import type { Box, Crop } from '../interfaces/Crop.ts';
+import type { Crop } from '../interfaces/Crop.ts';
+import type { PageBox } from '../interfaces/PageBox.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import type { PictureFrame } from './interfaces/PictureFrame.ts';
 import type { Screenshot } from '../interfaces/Screenshot.ts';
@@ -15,7 +16,6 @@ import type { Target } from './interfaces/Target.ts';
 import { PageElements } from './pageElements.ts';
 import { PageLayout } from './page-layout/pageLayout.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
-import { ComponentCrops } from '../screenshots/componentCrops.ts';
 import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from '../wait.ts';
 
@@ -105,8 +105,7 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     const png = await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
     const problems = await this.layout.problems();
-    // Measured only where they're cut (see ComponentCrops).
-    const measure = ComponentCrops.cutHere();
+    const measure = Screenshots.cutsCrops();
     const crops = await Promise.all(askedCrops.map(async ({ component, name, of }) => ({ component, name, ...(measure ? { box: await this.boxAround(of) } : {}) })));
     const { width, height } = this.size;
     if (width === App.NARROWEST) return { png, problems, crops };
@@ -147,7 +146,7 @@ export class App {
   // The smallest box that holds all that targets point at, as the page shows it now.
   // Fails when one of them doesn't show, as a crop of it would show something else, or a ring
   // be around nothing.
-  private async boxAround(targets: Target[]): Promise<Box> {
+  private async boxAround(targets: Target[]): Promise<PageBox> {
     const found = await Promise.all(
       targets.map(async (target) => {
         const element = await this.elements.locate(target);

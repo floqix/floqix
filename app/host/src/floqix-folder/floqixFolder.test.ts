@@ -7,7 +7,7 @@ import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
 import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { ThrownError } from '../test-helpers/thrownError.ts';
 import { FloqixFolder } from './floqixFolder.ts';

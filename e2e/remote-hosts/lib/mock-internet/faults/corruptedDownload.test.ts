@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { Answer } from '../web-server/answer.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
 import { CorruptedDownload } from './corruptedDownload.ts';
 
 const FILE = Buffer.from('0123456789');
@@ -11,7 +11,7 @@ const FILE = Buffer.from('0123456789');
 // What the site's answer comes as, through fault, when the file comes in chunks of 4 bytes.
 async function through(fault: CorruptedDownload) {
   const chunks = [FILE.subarray(0, 4), FILE.subarray(4, 8), FILE.subarray(8)];
-  const answer = await fault.answer(async () => Answer.streaming(200, {}, Readable.from(chunks)));
+  const answer = await fault.answer(async () => SiteAnswer.streaming(200, {}, Readable.from(chunks)));
   const read = [];
   for await (const chunk of answer.stream()) read.push(chunk as Buffer);
   return Buffer.concat(read);

@@ -1,7 +1,7 @@
 import { OneOffClaude } from '../../../../lib/oneOffClaude.main.ts';
 import { ClaudeStarter } from './claude-starter/claudeStarter.main.ts';
-import type { ClaudeWorkplace } from './ClaudeWorkplace.main.ts';
-import type { SessionAdditions } from './SessionAdditions.main.ts';
+import type { ClaudeWorkplace } from './interfaces/ClaudeWorkplace.main.ts';
+import type { SessionAdditions } from './interfaces/SessionAdditions.main.ts';
 import { SlashCommandReplies } from './slashCommandReplies.main.ts';
 
 // Runs in the main process (see the top of main.ts): the slash commands that a chat's claude

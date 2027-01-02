@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { Answer } from '../web-server/answer.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
 import { Fault } from './fault.ts';
 
 // Each of the site's downloads comes whole, but with one byte of it changed, as a faulty
@@ -17,10 +17,10 @@ export class CorruptedDownload extends Fault {
     this.after = after;
   }
 
-  async answer(ask: () => Promise<Answer>) {
+  async answer(ask: () => Promise<SiteAnswer>) {
     const intact = await ask();
     const body = intact.stream();
-    return Answer.streaming(intact.status, intact.headers, Readable.from(this.after === undefined ? this.lastChanged(body) : this.changed(body, this.after)));
+    return SiteAnswer.streaming(intact.status, intact.headers, Readable.from(this.after === undefined ? this.lastChanged(body) : this.changed(body, this.after)));
   }
 
   private async *changed(body: Readable, after: number) {

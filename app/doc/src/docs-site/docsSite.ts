@@ -1,19 +1,19 @@
 import { copyFileSync, cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BrowserScript } from './browser-script/browserScript.ts';
-import { Fonts } from './fonts/fonts.ts';
-import { Guide } from './guide/guide.ts';
-import { Icons } from './icons/icons.ts';
-import { PageHistory } from './page-history/pageHistory.ts';
-import { ArticleLayout } from './page-layout/articleLayout.ts';
+import { BrowserScript } from './browserScript.ts';
+import { Fonts } from './fonts.ts';
+import { Guide } from './guide.ts';
+import { Icons } from './icons.ts';
+import { PageHistory } from './pageHistory.ts';
+import { ArticleLayout } from './page-layout/article-layout/articleLayout.ts';
 import { HomeLayout } from './page-layout/homeLayout.ts';
 import { HomeRenderer } from './page-renderer/homeRenderer.ts';
 import { PageRenderer } from './page-renderer/pageRenderer.ts';
 import type { Page } from './pages/page/page.ts';
 import { Pages } from './pages/pages.ts';
-import { Repository } from './repository/repository.ts';
-import { SearchablePage } from './searchable-page/searchablePage.ts';
-import { Sitemap } from './sitemap/sitemap.ts';
+import { Repository } from './repository.ts';
+import { SearchablePage } from './searchablePage.ts';
+import { Sitemap } from './sitemap.ts';
 
 // Floqix's documentation as the website publishes it, at https://floqix.com/docs/: a plain HTML page
 // for each Markdown file in app/doc/pages/, and beside them their pictures, what the search looks

@@ -1,6 +1,6 @@
-import { Html } from '../html/html.ts';
+import { Html } from '../html.ts';
 import { Pages } from '../pages/pages.ts';
-import { Repository } from '../repository/repository.ts';
+import { Repository } from '../repository.ts';
 import type { PageParts } from './PageParts.ts';
 
 // A whole HTML page: what every page of the documentation has around what it says, which is the

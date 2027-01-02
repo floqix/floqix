@@ -6,7 +6,7 @@
 // the same moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { PrintedLine } from './interfaces/PrintedLine.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
@@ -513,7 +513,7 @@ test('given turns, it answers each message with the next, and every message afte
 test("while Claude isn't signed in, each message is told so, and once it is, the next gets the first turn", (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const account = new MockAccount();
+  const account = new MockClaudeAccount();
   const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, account);
   cli.write(messageLine(FIRST, 'First'));
   t.mock.timers.tick(2000);
@@ -534,7 +534,7 @@ test("while Claude isn't signed in, each message is told so, and once it is, the
 test("Claude is signed out from a turn on that says its sign-in doesn't work, as claude removes it", (t) => {
   // Given
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
-  const account = MockAccount.signedIn();
+  const account = MockClaudeAccount.signedIn();
   const failing: MockMessage[] = [{ at: 1800, line: JSON.stringify({ type: 'assistant', message: { content: [] }, error: 'authentication_failed' }) }];
   const cli = new RecordingMockClaudeCli([], { turns: [failing], outputs: {} }, account);
 

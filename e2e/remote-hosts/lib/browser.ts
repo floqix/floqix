@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DevTools } from '../../lib/app/dev-tools/devTools.ts';
+import { DevTools } from '../../lib/dev-tools/devTools.ts';
 import type { AppFolders } from '../../lib/app-folders/appFolders.ts';
 import { Wait } from '../../lib/wait.ts';
 import type { LocalPrograms } from './localPrograms.ts';

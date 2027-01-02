@@ -12,8 +12,8 @@ import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import type { Host } from '../../../../lib/bridge.ts';
 import { TestHostClient } from '../../../../lib/host-clients/host-client/testHostClient.main.ts';
 import type { ConnectCommand } from '../../../../lib/hostServerConnection.main.ts';
-import { MockAccount } from '../../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../../../../lib/mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
 import { BusEventReader } from './busEventReader.main.ts';
 import { EventStoringHostServer } from './eventStoringHostServer.main.ts';
 
@@ -258,7 +258,7 @@ test('gives up on a host that takes longer than 3 seconds to reach', async (t) =
 
 test('has no events of a host whose host server is from before it stored them, which is no problem', async (t) => {
   // Given
-  const client = await clientOf(t, 1, new MockHostServer({ account: new MockAccount(), old: true }));
+  const client = await clientOf(t, 1, new MockHostServer({ account: new MockClaudeAccount(), old: true }));
   const reader = new BusEventReader(appStore(t), () => [client]);
 
   // When

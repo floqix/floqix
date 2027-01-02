@@ -1,5 +1,5 @@
-import type { Answer } from '../web-server/answer.ts';
-import type { SiteRequest } from '../web-server/siteRequest.ts';
+import type { SiteAnswer } from '../siteAnswer.ts';
+import type { SiteRequest } from '../siteRequest.ts';
 
 // A site on the mock internet (see MockInternet), in place of a real one that hosts or the
 // browser reach.
@@ -8,5 +8,5 @@ export abstract class Site {
   abstract readonly names: readonly string[];
 
   // What request, for one of its names, gets.
-  abstract answer(request: SiteRequest): Promise<Answer>;
+  abstract answer(request: SiteRequest): Promise<SiteAnswer>;
 }

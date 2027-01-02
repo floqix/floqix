@@ -1,5 +1,5 @@
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
 
 // The page that claude redirects the browser to once it has signed in.
@@ -12,6 +12,6 @@ export class SignedInPageRequestHandler extends ClaudeRequestHandler {
   }
 
   async handle() {
-    return Answer.page('Claude', `<h1>${SignedInPageRequestHandler.TEXT}</h1>`);
+    return SiteAnswer.page('Claude', `<h1>${SignedInPageRequestHandler.TEXT}</h1>`);
   }
 }

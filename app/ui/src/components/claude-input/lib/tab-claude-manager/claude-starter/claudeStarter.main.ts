@@ -12,9 +12,9 @@ import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
 import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
-import { PickedEffort } from '../../pickedEffort.main.ts';
-import type { ClaudeWorkplace } from '../ClaudeWorkplace.main.ts';
-import type { SessionAdditions } from '../SessionAdditions.main.ts';
+import { PickedEffort } from '../pickedEffort.main.ts';
+import type { ClaudeWorkplace } from '../interfaces/ClaudeWorkplace.main.ts';
+import type { SessionAdditions } from '../interfaces/SessionAdditions.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
@@ -54,11 +54,10 @@ export class ClaudeStarter {
   }
 
   // Starts a claude only to say which models it offers and what Claude Code's settings give
-  // (see ModelSettings.options), where a chat's claude would work: in the folder cwd, on
-  // host when the session is on one, or else on the local machine; with the model picked for
-  // the chat (model), when it's to say what it works with then. It calls no model, as it's sent
-  // no message.
-  static startForModels(cwd?: string, host?: HostClient, model?: string) {
+  // (see ModelSettings.options), where a chat's claude would work (workplace); with the model
+  // picked for the chat (model), when it's to say what it works with then. It calls no model, as
+  // it's sent no message.
+  static startForModels({ cwd, host }: ClaudeWorkplace, model?: string) {
     return ClaudeCliProvider.forModels([...ClaudeStarter.MODELS_ARGS, ...ModelPicks.args({ model })], cwd, host);
   }
 

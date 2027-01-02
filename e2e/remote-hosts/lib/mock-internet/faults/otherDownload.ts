@@ -1,4 +1,4 @@
-import { Answer } from '../web-server/answer.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
 import { Fault } from './fault.ts';
 
 // Each of the site's downloads is another file than it should be, the one at path, such as the
@@ -12,6 +12,6 @@ export class OtherDownload extends Fault {
   }
 
   async answer() {
-    return Answer.file(this.path, 'application/octet-stream');
+    return SiteAnswer.file(this.path, 'application/octet-stream');
   }
 }

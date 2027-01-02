@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): you've allowed or denied what Claude asked to
 // do (see AnswerGivenEvent).
-import type { ClaudeRun } from '../../chat-runs/claudeRun.main.ts';
+import type { ClaudeRun } from '../../chat-runs/claude-run/claudeRun.main.ts';
 import { AnswerGivenEvent } from './answerGivenEvent.main.ts';
 
 export class PermissionAnsweredEvent extends AnswerGivenEvent {

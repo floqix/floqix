@@ -1,4 +1,4 @@
-import type { MeasuredCrop } from './Crop.ts';
+import type { MeasuredCrop } from './MeasuredCrop.ts';
 
 // A screenshot of the app's page, as a test takes it (see App.screenshot) and
 // Screenshots.check checks it: the image, a PNG (png), what was wrong with the page's

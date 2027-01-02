@@ -19,10 +19,9 @@ import { HostLine } from '../hostLine.ts';
 import type { InstallStage } from '../install-stage/installStage.ts';
 import { InstallStages } from '../install-stage/installStages.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
-import type { MockHost } from './mock-host-server/interfaces/MockHost.main.ts';
-import { MockAccount } from './mock-host-server/mockAccount.main.ts';
-import { MockFloqixFolders } from './mock-host-server/mockFloqixFolders.main.ts';
-import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
+import type { MockHost } from '../mock-host-server/interfaces/MockHost.main.ts';
+import { MockClaudeAccount } from '../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
 import { MockHostsFeeder } from './mockHostsFeeder.main.ts';
 import { OutsideEvents } from './outside-event/outsideEvents.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
@@ -92,7 +91,7 @@ export class MockHosts {
     const install = (stage: InstallStage) => MockHosts.installStage(stage);
     const variants = [...MockHosts.VARIANTS].filter(([name]) => line.includes(name));
     const update = VersionNumbers.isNewer(MockHosts.FIRST_TO_UPDATE_ITSELF, MockHosts.STARTING_VERSION) ? undefined : () => MockHosts.installUpdate(line);
-    const host: MockHost = { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update, floqixFolders: new MockFloqixFolders() };
+    const host: MockHost = { account: new MockClaudeAccount(), paceMs: MockHosts.PACE_MS, install, version: MockHosts.STARTING_VERSION, update };
     MockHosts.hosts.set(line.trim(), Object.assign(host, ...variants.map(([, variant]) => variant)));
   }
 
@@ -138,7 +137,7 @@ export class MockHosts {
   // Claude's sign-in on the host line says how to reach, or none on one that hasn't been set
   // up.
   static accountOf(line: string) {
-    return MockHosts.hosts.get(line.trim())?.account ?? new MockAccount();
+    return MockHosts.hosts.get(line.trim())?.account ?? new MockClaudeAccount();
   }
 
   // What joins the app to the mock host server of the host line says how to reach, in place
