@@ -183,7 +183,7 @@ export class AppContainer extends Host {
   // the reason is another.
   static notMounted(why: string, mount?: string) {
     if (!mount) return undefined;
-    if (/bind source path does not exist/i.test(why)) return new SetupProblem(`There's no folder at ${mount} on this host. Enter another folder in the app, then run the command it shows.`);
+    if (/bind source path does not exist/i.test(why)) return new SetupProblem(`There's no folder at ${mount} on this host. Create it, then run the command again. Or enter another folder in the app, then run the command it shows.`);
     if (/mounts denied|is not shared/i.test(why)) return new SetupProblem(`Docker Desktop doesn't share ${mount} with containers. Add it in Docker Desktop's settings, under Resources > File sharing, then run the command again.`);
     return undefined;
   }

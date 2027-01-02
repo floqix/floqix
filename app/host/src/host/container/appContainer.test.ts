@@ -228,7 +228,7 @@ test('says what to do about a folder that Docker couldn’t mount', () => {
 
   // Then
   assert.deepEqual(problems, [
-    "There's no folder at /srv/data on this host. Enter another folder in the app, then run the command it shows.",
+    "There's no folder at /srv/data on this host. Create it, then run the command again. Or enter another folder in the app, then run the command it shows.",
     "Docker Desktop doesn't share /srv/data with containers. Add it in Docker Desktop's settings, under Resources > File sharing, then run the command again.",
   ]);
 });
