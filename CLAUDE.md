@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host. `PRODUCT.md` says who it's for and why they'd want it, and has the words that every page, list and card says it in. Wherever you say what Floqix is, take them from there. What each part of it does, and where it stops, is in the documentation, in `app/doc/pages/`, and what that has no page for yet in `docs/guide.md`.
+Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host. `PRODUCT.md` says who it's for and why they'd want it, and has the words that every page, list and card says it in. Wherever you say what Floqix is, take them from there. What each part of it does, and where it stops, is in the documentation, in `app/doc/pages/`, and what it stores and sends, and what isn't built yet, in `docs/guide.md`.
 
 ## Folders
 
@@ -11,7 +11,7 @@ Floqix is an open-source desktop app that runs Claude Code on your local machine
   - `app/host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `app/host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
   - `app/doc/` holds the documentation, which is published with the website, at https://floqix.com/docs/: its pages in Markdown, their pictures of the app, and the program that builds the one and takes the other, with its notes in `app/doc/CLAUDE.md` and its design in `app/doc/DESIGN.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
-- `docs/` holds what people read on GitHub beyond the README: how to work on the app, and the guide to what the documentation has no page for yet, with the screenshots that the README and the website show, and its notes in `docs/CLAUDE.md`.
+- `docs/` holds what people read on GitHub beyond the README: how to work on the app, and the guide, which says what it stores and sends and what isn't built yet, with the screenshots that the README and the website show, and its notes in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
 - `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md` and its design in `site/DESIGN.md`.
 - `PRODUCT.md`, which every page takes its words from, is also what the `impeccable` skill reads, whichever folder it designs in. A folder with a design of its own keeps it there, in a `DESIGN.md` and an `.impeccable/` folder, and is listed in `.impeccable/config.json`: `site/` and `app/doc/`. Run Impeccable with `--target` and a file in that folder.
@@ -53,9 +53,9 @@ As the user asked, a page you make for them to look at is there for them to revi
 
 ## README and documentation
 
-As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. It's short, so the rest is elsewhere: in the documentation, `app/doc/pages/`, which says what each part of the app does, how to get something done with it, and where it stops; in `docs/guide.md`, for the parts that have no page there yet; and in `docs/development.md`, which says how to run, test and build the app from source. All of them stay true: when a change makes anything in one of them wrong or out of date, update it in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in the guide's "Not built yet" being built.
+As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. It's short, so the rest is elsewhere: in the documentation, `app/doc/pages/`, which says what each part of the app does, how to get something done with it, and where it stops; in `docs/guide.md`, which says what it stores and sends, and what isn't built yet; and in `docs/development.md`, which says how to run, test and build the app from source. All of them stay true: when a change makes anything in one of them wrong or out of date, update it in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in the guide's "Not built yet" being built.
 
-A new feature goes in the documentation (see "Writing a page" in `app/doc/CLAUDE.md`), and in the README only where the `product_features` skill gives it a place there. When what the pictures show changes, make them again: the documentation's as `app/doc/CLAUDE.md` says, and the README's as `docs/CLAUDE.md` does.
+A new feature goes in the documentation (see "Writing a page" in `app/doc/CLAUDE.md`), and in the README only where the `product_features` skill gives it a place there. As the user asked, each top-level page of the app has a page of its own in the documentation, and each of its branches a sub page, such as Containers and SSH hosts under Hosts, so one that you add to the app gets its page in the same change (see "Which pages there are" in `app/doc/CLAUDE.md`). When what the pictures show changes, make them again: the documentation's as `app/doc/CLAUDE.md` says, and the README's as `docs/CLAUDE.md` does.
 
 ## Early development
 

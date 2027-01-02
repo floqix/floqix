@@ -11,18 +11,21 @@ import { HomeRenderer } from './page-renderer/homeRenderer.ts';
 import { PageRenderer } from './page-renderer/pageRenderer.ts';
 import type { Page } from './pages/page/page.ts';
 import { Pages } from './pages/pages.ts';
+import { Redirects } from './redirects/redirects.ts';
 import { Repository } from './repository.ts';
 import { SearchablePage } from './searchablePage.ts';
 import { Sitemap } from './sitemap.ts';
 
 // Floqix's documentation as the website publishes it, at https://floqix.com/docs/: a plain HTML page
-// for each Markdown file in app/doc/pages/, and beside them their pictures, what the search looks
-// through, and the stylesheet, script and fonts that they share.
+// for each Markdown file in app/doc/pages/, and beside them a redirect from each URL that a page had
+// before it moved, their pictures, what the search looks through, and the stylesheet, script and fonts
+// that they share.
 export class DocsSite {
   private readonly repositoryFolder: string;
   // app/doc/, which has all of its source.
   private readonly folder: string;
   private readonly pages: Pages;
+  private readonly redirects: Redirects;
   private readonly repository: Repository;
   private readonly guide: Guide;
   private readonly icons: Icons;
@@ -31,6 +34,7 @@ export class DocsSite {
     this.repositoryFolder = repositoryFolder;
     this.folder = join(repositoryFolder, 'app', 'doc');
     this.pages = new Pages(join(this.folder, 'pages'));
+    this.redirects = new Redirects(join(this.folder, 'redirects.json'), this.pages);
     this.repository = new Repository(repositoryFolder);
     this.guide = new Guide(repositoryFolder, this.repository);
     this.icons = new Icons(join(this.folder, 'icons'), join(repositoryFolder, 'docs', 'logo'));
@@ -46,6 +50,7 @@ export class DocsSite {
       sitemap.add(Pages.absoluteUrl(page.url), history.changedOn);
     }
     sitemap.save();
+    for (const redirect of this.redirects.all()) DocsSite.write(join(target, redirect.url, 'index.html'), redirect.html());
     DocsSite.write(join(target, 'search.json'), JSON.stringify(this.searchEntries()));
     cpSync(join(this.folder, 'images'), join(target, 'images'), { recursive: true });
     this.writeAssets(join(target, 'assets'));
@@ -71,8 +76,9 @@ export class DocsSite {
 
   // The home page isn't among them, as all it has is the other pages' titles.
   private searchEntries() {
-    const pages = this.pages.groups.flatMap(({ name, pages }) => pages.flatMap((page) => new SearchablePage(page, name, this.rendererOf(page).render()).entries()));
-    return [...pages, ...this.guide.entries()];
+    const pages = this.pages.all().filter((page) => !page.isHome());
+    const entries = pages.flatMap((page) => new SearchablePage(page, this.pages.placeOf(page), this.rendererOf(page).render()).entries());
+    return [...entries, ...this.guide.entries()];
   }
 
   // What the pages share. The icons are drawn into the pages themselves, so the notice that their

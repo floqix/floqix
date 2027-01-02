@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { Parser, TextRenderer, walkTokens } from 'marked';
+import { walkTokens } from 'marked';
 import type { Token, Tokens } from 'marked';
 import { MarkdownFile } from '../../markdown-file/markdownFile.ts';
 import type { PageSection } from './PageSection.ts';
@@ -11,9 +11,9 @@ export class Page {
   // The home page, which lists all the others.
   static readonly HOME = 'index.md';
 
-  // Its file in pages/, such as guides/claude-code-over-ssh.md.
+  // Its file in pages/, such as hosts/ssh-hosts.md.
   readonly file: string;
-  // Its URL, relative to the documentation's home page, such as guides/claude-code-over-ssh/.
+  // Its URL, relative to the documentation's home page, such as hosts/ssh-hosts/.
   readonly url: string;
   readonly title: string;
   readonly lead: string;
@@ -26,20 +26,25 @@ export class Page {
 
   constructor(file: string, text: string) {
     this.file = file;
-    this.url = file === Page.HOME ? '' : file.replace(/\.md$/, '/');
+    this.url = Page.urlOf(file);
     this.markdown = new MarkdownFile(text);
     const [title, lead, ...body] = this.markdown.tokens.filter((token) => token.type !== 'space');
     if (title?.type !== 'heading' || title.depth !== 1) throw new Error(`${file} doesn't start with its title, as "# Title".`);
     if (lead?.type !== 'paragraph') throw new Error(`${file} has no paragraph after its title, to say what it's about.`);
-    this.title = Page.plainText(title.tokens);
-    this.lead = Page.plainText(lead.tokens);
+    this.title = MarkdownFile.textOf(title.tokens);
+    this.lead = MarkdownFile.textOf(lead.tokens);
     this.body = body;
     this.sections = this.body
       .filter((token): token is Tokens.Heading => token.type === 'heading' && token.depth === 2)
-      .map((heading) => ({ anchor: this.anchorOf(heading), title: Page.plainText(heading.tokens) }));
+      .map((heading) => ({ anchor: this.anchorOf(heading), title: MarkdownFile.textOf(heading.tokens) }));
     walkTokens(this.body, (token) => {
       if (token.type === 'image' && token.href.endsWith('.webp')) this.pictures.push(this.imageAt(token.href));
     });
+  }
+
+  // The URL of the page that a file in pages/ holds, relative to the documentation's home page.
+  static urlOf(file: string) {
+    return file === Page.HOME ? '' : file.replace(/\.md$/, '/');
   }
 
   isHome() {
@@ -72,10 +77,5 @@ export class Page {
   urlTo(target: string) {
     const levels = this.url.split('/').length - 1;
     return '../'.repeat(levels) + target || './';
-  }
-
-  // Text without its formatting, such as a heading's for the page's title in a browser's tab.
-  private static plainText(tokens: Token[] = []) {
-    return new Parser().parseInline(tokens, new TextRenderer());
   }
 }

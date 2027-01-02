@@ -11,7 +11,7 @@ Write down what you want done as tasks in Floqix, then start them together. Clau
 
 1. ### Choose how many sessions run at once
 
-   The sessions of a project work in the same folder, so two tasks that change the same files get in each other's way. To have Claude do one task at a time, [limit the project's concurrent sessions](limit-concurrent-sessions.md) to 1.
+   The sessions of a project work in the same folder, so two tasks that change the same files get in each other's way. To have Claude do one task at a time, [limit the project's concurrent sessions](../projects/concurrent-sessions.md) to 1.
 
 2. ### Write each task
 

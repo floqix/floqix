@@ -424,11 +424,11 @@
       },
       "action": {
         "displayName": "Action",
-        "purpose": "the filled button, and a link on the home page that has a line under it. One without is 550, and Previous and Next are 600 at 1.4."
+        "purpose": "the filled button, and the title of each page on the home page. Previous and Next are 600 at 1.4."
       },
       "table": {
         "displayName": "Table",
-        "purpose": "a table's cells. The line under a link on the home page has the same size and height, and the small print there 1.55, without the tabular figures."
+        "purpose": "a table's cells. The line under a title on the home page has the same size and height, the links to sub pages there 1.6, and the small print there 1.55, all without the tabular figures."
       },
       "nav": {
         "displayName": "Nav",
@@ -578,9 +578,9 @@
       "name": "List of Pages",
       "kind": "nav",
       "refersTo": "page-link",
-      "description": "Every page, in groups, at the left of the window. The page someone is on has Pale Indigo behind it. Below 992px the same list opens over the page from the menu in the header.",
-      "html": "<div class=\"ds-stage\"><nav class=\"ds-pages\" aria-label=\"Docs\"><p>Features</p><ul><li><a href=\"#\">Containers and SSH hosts</a></li><li><a href=\"#\" aria-current=\"page\">Tasks</a></li></ul><p>How-to guides</p><ul><li><a href=\"#\">Run Claude Code in a Docker container</a></li><li><a href=\"#\">Give Claude Code a list of tasks to work through</a></li></ul><p>Reference</p><ul><li><a href=\"#\">All settings</a></li></ul></nav></div>",
-      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-pages { box-sizing: border-box; width: 17rem; max-width: 100%; padding: 1.75rem 1rem 2.5rem; border-right: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); font-size: .90625rem; line-height: 1.4; } .ds-pages p { margin: 1.5rem 0 .375rem; padding: 0 .75rem; font-size: .84375rem; font-weight: 600; } .ds-pages p:first-child { margin-top: 0; } .ds-pages ul { margin: 0; padding: 0; list-style: none; } .ds-pages a { display: block; padding: .375rem .75rem; border-radius: 8px; color: var(--text, light-dark(#3d4252, #c3c8d7)); text-decoration: none; } .ds-pages a:hover { background: var(--hover, light-dark(#f5f6fa, #1a1d29)); color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-pages a[aria-current] { background: var(--soft, light-dark(#eef0f9, #1e2231)); color: var(--accent, light-dark(#37489b, #aab7f3)); font-weight: 550; } .ds-pages a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-pages a { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+      "description": "Every page, in groups, at the left of the window, with its sub pages under it, 16px further in. The page someone is on has Pale Indigo behind it. Below 992px the same list opens over the page from the menu in the header.",
+      "html": "<div class=\"ds-stage\"><nav class=\"ds-pages\" aria-label=\"Docs\"><p>Get started</p><ul><li><a href=\"#\">Install Floqix</a></li></ul><p>In the app</p><ul><li><a href=\"#\" aria-current=\"page\">Tasks</a><ul><li><a href=\"#\">Work through a list</a></li></ul></li><li><a href=\"#\">Hosts</a><ul><li><a href=\"#\">Containers</a></li><li><a href=\"#\">SSH hosts</a></li></ul></li></ul></nav></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-pages { box-sizing: border-box; width: 17rem; max-width: 100%; padding: 1.75rem 1rem 2.5rem; border-right: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); font-size: .90625rem; line-height: 1.4; } .ds-pages p { margin: 1.5rem 0 .375rem; padding: 0 .75rem; font-size: .84375rem; font-weight: 600; } .ds-pages p:first-child { margin-top: 0; } .ds-pages ul { margin: 0; padding: 0; list-style: none; } .ds-pages a { display: block; padding: .375rem .75rem; border-radius: 8px; color: var(--text, light-dark(#3d4252, #c3c8d7)); text-decoration: none; } .ds-pages li li a { padding-left: 1.75rem; } .ds-pages a:hover { background: var(--hover, light-dark(#f5f6fa, #1a1d29)); color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-pages a[aria-current] { background: var(--soft, light-dark(#eef0f9, #1e2231)); color: var(--accent, light-dark(#37489b, #aab7f3)); font-weight: 550; } .ds-pages a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-pages a { transition: color .15s, background-color .15s, box-shadow .15s; } }"
     },
     {
       "name": "Step",
@@ -641,7 +641,7 @@
   ],
   "narrative": {
     "northStar": "The Manual Beside the App",
-    "overview": "Someone opens these pages with the app beside them, to find one thing, do it, and go back to work. So everything is where they'd look for it: every page in a list on the left, the one they're reading in the middle, its sections on the right, and a search in the header. The frame is quiet, made of hairlines, plain grounds and one typeface, so that what stands out is the app itself, in pictures of its own screens. Where a step sends someone to a button, the picture under it shows that button, with a ring around it.\n\nIndigo is the one colour the design has of its own. It says where the reader is, what they can press and what to notice, and a faint tint of it lies behind every picture of the app, so that a light screen stands apart from the page around it in both themes. Any other colour belongs to something the page shows: a warning, the status of a task, the logo.\n\nThe tone is calm and exact. Text is 16 pixels with open lines, and stops at about 75 characters. Headings are in the strongest ink and close-set, and what only helps to find the way is smaller and fainter. Nothing moves but the scroll and a short change of colour under the pointer. Light is the default, and the dark theme follows the system until someone switches.",
+    "overview": "Someone opens these pages with the app beside them, to find one thing, do it, and go back to work. So everything is where they'd look for it: every page in a list on the left, the one they're reading in the middle, its sections on the right, and a search in the header. The frame is quiet, made of hairlines, plain grounds and one typeface, so that what stands out is the app itself, in pictures of its own screens. Where a step sends someone to a button, the picture under it shows that button, with a ring around it.\n\nIndigo is the one colour the design has of its own. It says where the reader is, what they can press and what to notice, and a faint tint of it lies behind every picture of the app, so that a light screen stands apart from the page around it in both themes. Any other colour belongs to something the page shows: a warning, the status of a task, the state of a session, the logo.\n\nThe tone is calm and exact. Text is 16 pixels with open lines, and stops at about 75 characters. Headings are in the strongest ink and close-set, and what only helps to find the way is smaller and fainter. Nothing moves but the scroll and a short change of colour under the pointer. Light is the default, and the dark theme follows the system until someone switches.",
     "keyCharacteristics": [
       "Three columns in their usual places: every page, this page, its sections.",
       "The app's own screens, light in both themes, each on a Pale Indigo panel, with one ring around what a step is about.",
@@ -664,7 +664,7 @@
       },
       {
         "name": "The Borrowed Colour Rule",
-        "body": "A colour outside the indigo family belongs to something the page shows: amber to a warning, the five status colours to the app's tasks, gold to the logo. Never use one for anything else, and never give a feature, a section or a page a colour of its own.",
+        "body": "A colour outside the indigo family belongs to something the page shows: amber to a warning, the five status colours to the app's tasks and sessions, gold to the logo. Never use one for anything else, and never give a feature, a section or a page a colour of its own.",
         "section": "colors"
       },
       {

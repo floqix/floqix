@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { PanelPage } from '../../../ui/src/lib/panel-pages/panelPage.ts';
+import { PanelPages } from '../../../ui/src/lib/panel-pages/panelPages.ts';
 import type { SearchEntry } from '../browser/search-box/search-index/interfaces/SearchEntry.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { DocsSite } from './docsSite.ts';
@@ -12,6 +14,14 @@ const REPOSITORY = join(import.meta.dirname, '..', '..', '..', '..');
 const FOLDER = join(REPOSITORY, 'app', 'doc');
 // As much of a description as a search engine shows under a page's title.
 const DESCRIPTION_LENGTH = 160;
+// The pages of the app that have no page of their own here, and the name of the one that they're on: a
+// session's chat, a project's page, and the pages that the Tasks page opens in its place.
+const ON_ANOTHER_PAGE = new Map([
+  [PanelPages.CHAT, 'Sessions'],
+  [PanelPages.PROJECT, 'Projects'],
+  [PanelPages.TASK, 'Tasks'],
+  [PanelPages.NEW_TASK, 'Tasks'],
+]);
 
 function filesIn(folder: string) {
   return readdirSync(folder, { recursive: true, encoding: 'utf8' });
@@ -48,6 +58,19 @@ test("links only to what's there, on each page and in the search", (t) => {
   const entries = JSON.parse(readFileSync(join(docs, 'search.json'), 'utf8')) as SearchEntry[];
   const lost = entries.map(({ url }) => url).filter((url) => !url.startsWith('https:') && !isThere(join(docs, 'index.html'), url));
   assert.deepEqual({ broken, lost }, { broken: [], lost: [] });
+});
+
+test("has a page for each of the app's, with its name there", () => {
+  // Given
+  const appPages = Object.values(PanelPages).filter((page): page is PanelPage => page instanceof PanelPage);
+  const names = appPages.map((page) => ON_ANOTHER_PAGE.get(page) ?? page.title);
+
+  // When
+  const { groups } = new Pages(join(FOLDER, 'pages'));
+
+  // Then
+  const inTheApp = groups.find(({ name }) => name === 'In the app')?.pages.map(({ name }) => name);
+  assert.deepEqual(new Set(inTheApp), new Set(names));
 });
 
 test('says what each page is about in as few words as a search result shows', () => {

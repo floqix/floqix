@@ -232,6 +232,8 @@ components:
     typography: "{typography.nav}"
     rounded: "{rounded.item}"
     padding: "0.375rem 0.75rem"
+  page-link-sub:
+    padding: "0.375rem 0.75rem 0.375rem 1.75rem"
   page-link-hover:
     backgroundColor: "{colors.hover}"
     textColor: "{colors.ink}"
@@ -301,7 +303,7 @@ This records the design of Floqix's documentation as it's built in `src/browser/
 
 Someone opens these pages with the app beside them, to find one thing, do it, and go back to work. So everything is where they'd look for it: every page in a list on the left, the one they're reading in the middle, its sections on the right, and a search in the header. The frame is quiet, made of hairlines, plain grounds and one typeface, so that what stands out is the app itself, in pictures of its own screens. Where a step sends someone to a button, the picture under it shows that button, with a ring around it.
 
-Indigo is the one colour the design has of its own. It says where the reader is, what they can press and what to notice, and a faint tint of it lies behind every picture of the app, so that a light screen stands apart from the page around it in both themes. Any other colour belongs to something the page shows: a warning, the status of a task, the logo.
+Indigo is the one colour the design has of its own. It says where the reader is, what they can press and what to notice, and a faint tint of it lies behind every picture of the app, so that a light screen stands apart from the page around it in both themes. Any other colour belongs to something the page shows: a warning, the status of a task, the state of a session, the logo.
 
 The tone is calm and exact. Text is 16 pixels with open lines, and stops at about 75 characters. Headings are in the strongest ink and close-set, and what only helps to find the way is smaller and fainter. Nothing moves but the scroll and a short change of colour under the pointer. Light is the default, and the dark theme follows the system until someone switches.
 
@@ -355,11 +357,11 @@ A block of commands is dark in both themes, so that what goes in a terminal is p
 ### Borrowed
 - **Warning Amber** (#8a4b00, #eebd7a): the icon of a warning.
 - **Warning Ground** (#fdf4e3, #2b2318): behind a warning.
-- **Status Grey** (#6f6f6f, #a3a7b5): No status and To do. Each status has the hue that the app gives it, at a value that reaches 4.5:1 on these grounds.
-- **Status Blue** (#1d5ad6, #8fb2ff): In progress.
-- **Status Red** (#b00020, #ff9aa5): Blocked.
-- **Status Amber** (#a65a00, #f0b566): User input and Review.
-- **Status Green** (#12803c, #6fce8f): Done.
+- **Status Grey** (#6f6f6f, #a3a7b5): a task's No status and To do, a session that waits its turn or has nothing new, and the side panel's tabs. Each has the hue that the app gives it, at a value that reaches 4.5:1 on these grounds.
+- **Status Blue** (#1d5ad6, #8fb2ff): In progress, and a session that Claude works in.
+- **Status Red** (#b00020, #ff9aa5): Blocked, and a session that stopped on an error.
+- **Status Amber** (#a65a00, #f0b566): User input and Review, and a session that needs an answer.
+- **Status Green** (#12803c, #6fce8f): Done, and a session with an answer that hasn't been read.
 - **Logo Gold** (#c08400, #ffc24b): the leading bird of the logo's mark, with the other two in #5a6bb0 and #2a3570, or #8e9ce6 and #d2d7ee on a dark ground. They're the logo's own, from `../../docs/logo/`, so they aren't in the frontmatter.
 
 ### Named Rules
@@ -367,7 +369,7 @@ A block of commands is dark in both themes, so that what goes in a terminal is p
 
 **The Two Values Rule.** Every colour has a value for each theme, set side by side, and words reach at least 4.5:1 on the ground they rest on in both. Only the app's pictures and the inside of a block of commands look the same in the two.
 
-**The Borrowed Colour Rule.** A colour outside the indigo family belongs to something the page shows: amber to a warning, the five status colours to the app's tasks, gold to the logo. Never use one for anything else, and never give a feature, a section or a page a colour of its own.
+**The Borrowed Colour Rule.** A colour outside the indigo family belongs to something the page shows: amber to a warning, the five status colours to the app's tasks and sessions, gold to the logo. Never use one for anything else, and never give a feature, a section or a page a colour of its own.
 
 ## Typography
 
@@ -386,8 +388,8 @@ Sizes are in rem in the stylesheet, and here in pixels at the browser's usual 16
 - **Subtitle** (600, 17.5px, 1.35, -0.008em): a step, or a part of a section. A step's is on a 30px line, as high as the number beside it.
 - **Lead** (400, 19px, 1.55): the paragraph under a title, in Text. 18px below 992px.
 - **Body** (400, 16px, 1.65): all that's read through: paragraphs, steps, lists, notes, what a name means.
-- **Action** (600, 16px): the filled button, and a link on the home page that has a line under it. One without is 550, and Previous and Next are 600 at 1.4.
-- **Table** (400, 15px, 1.5, tabular figures): a table's cells. The line under a link on the home page has the same size and height, and the small print there 1.55, without the tabular figures.
+- **Action** (600, 16px): the filled button, and the title of each page on the home page. Previous and Next are 600 at 1.4.
+- **Table** (400, 15px, 1.5, tabular figures): a table's cells. The line under a title on the home page has the same size and height, the links to sub pages there 1.6, and the small print there 1.55, all without the tabular figures.
 - **Nav** (400, 14.5px, 1.4): the list of pages, the header's links, and the search with what it finds. 550 for the page someone is on and for a result's title.
 - **Small** (400, 14px, 1.65): breadcrumbs and the footer. The page's sections are this size at 1.4, and 550 for the one being read.
 - **Label** (600, 13.5px, 1.4): a group's name in the list of pages, and "On this page". In Muted, a column header is this size at 550, and where a setting is at 400 and 1.45.
@@ -411,9 +413,9 @@ Headings share their words out evenly over their lines, and paragraphs keep a lo
 A header that stays in view, and under it three columns: every page, this page, its sections. The frame goes by the window's width. What's inside a page goes by the page's own, as the list of pages takes some of the window's width, or none.
 
 - **Header:** 60px high, with a hairline under it and 24px at each side. The logo is at the left, the search in the middle, up to 360px wide, and the links to the rest of Floqix and the theme switch at the right. The two sides share what's left equally, so the search is in the middle of the window. A heading that a link goes to stops 24px under the header.
-- **List of pages:** 272px wide, with a hairline at its right. It stays in view and scrolls by itself, with 28px above it, 16px at its sides and 24px between its groups.
+- **List of pages:** 272px wide, with a hairline at its right. It stays in view and scrolls by itself, with 28px above it, 16px at its sides and 24px between its groups. Where the window is too short for all of it, it starts out scrolled to the page that someone is on.
 - **Page:** up to 704px wide, then a gap of 64px, then its sections in 196px, which stay in view too. Page and sections are centred together in what the list leaves, with 40px above, 48px at the sides and 64px below.
-- **Home page:** up to 1120px wide with 52px above and 56px at each side, and no sections beside it. The lead is beside a window of the app, in up to 580px. Under them comes Get started, then two columns, 7 to 4 and 64px apart: pages with what each is for on the left, and pages with their titles alone on the right.
+- **Home page:** up to 1120px wide with 52px above and 56px at each side, and no sections beside it. The lead is beside a window of the app, in up to 580px. Under them come Get started and In the app, one under the other, each with its pages in two columns.
 - **Rhythm:** 60px above a section's heading and 14px under it, with 44px above a page's first. 32px and 6px for a smaller heading. 12px between paragraphs. Under a paragraph, commands and what someone needs come after 16px, names after 18px, a table after 20px, a note and the steps after 24px, and a picture after 30px. 20px from any of those blocks to the text after it, 30px between steps, and 72px above the footer.
 
 By the window's width:
@@ -424,7 +426,7 @@ By the window's width:
 
 By the room a page has:
 - **Under 576px (36rem):** each row of a table is a block, with every cell after its column's header, and each name is above what it means.
-- **On the home page:** from 480px (30rem), Get started and the pages with a line under them are in two columns, 40px apart. From 704px (44rem), its sections are. From 864px (54rem), the app's window is beside the lead.
+- **On the home page:** from 480px (30rem), the pages of each section are in two columns, 40px apart. From 864px (54rem), the app's window is beside the lead.
 
 ### Named Rules
 **The Room It Has Rule.** The frame answers to the window, and what's inside a page to the page's own width, through container queries. A table never asks how wide the window is.
@@ -472,9 +474,9 @@ Few and plain: one is filled with Indigo, and the rest are quiet until someone p
 
 ### Navigation
 - **Header:** the logo's mark (28px wide), "Floqix" and "Docs", then the links in Ink at 14.5px, 20px apart, which turn Indigo when pointed at.
-- **List of pages:** each group's name (Label) over its pages (Nav, in Text), each with 6px above and below, 12px at its sides and 8px corners. Pointed at, a page gets Hover and Ink. The one someone is on has Pale Indigo behind it and is in Indigo at 550.
+- **List of pages:** each group's name (Label) over its pages (Nav, in Text), each with 6px above and below, 12px at its sides and 8px corners. A page's sub pages are right under it, 16px further in. Pointed at, a page gets Hover and Ink. The one someone is on has Pale Indigo behind it and is in Indigo at 550.
 - **On this page:** the page's sections in Muted, with 5px above and below each, and Ink when pointed at. The one being read is in Indigo at 550: the last whose heading has come up to 30% of the window's height.
-- **Breadcrumbs:** over a page's title, in Muted: Docs, which links home and turns Indigo when pointed at, a 14px chevron, and the group the page is in.
+- **Breadcrumbs:** over a page's title, in Muted: Docs, which links home and turns Indigo when pointed at, a 14px chevron, and what the page is under: the name of its group, or a link like the first to the page that it's a sub page of.
 - **Previous and Next:** under a page, below a hairline, at the left and the right: the word in Muted, and the other page's title under it in Ink at 600, which turns Indigo when pointed at.
 - **Footer:** at 14px in Muted: when the page last changed and a link to edit it, then a hairline and the small print.
 - **Skip link:** Ink with Ground words and 8px corners, out of sight until the keyboard reaches it.
@@ -493,7 +495,7 @@ What there is to look at on a page, and the only images.
 
 ### Names and what they mean
 - **Plain:** the parts of a screen. The name is in bold in a column of 184px, and 20px further what it means, in Text. 12px above and below, and a hairline between two rows.
-- **With icons:** the statuses of a task, in a box with a hairline border and 12px corners, and 16px inside at its sides. The icon (20px, with a 1.7 stroke, in its status's colour) and the name share a column of 148px.
+- **With icons:** the statuses of a task, the states of a session and the side panel's tabs, in a box with a hairline border and 12px corners, and 16px inside at its sides. The icon (20px, with a 1.7 stroke, in its own colour) and the name share a column of 148px.
 
 ### Tables
 Settings, with the choices each has, and anything else in rows and columns.
@@ -511,7 +513,7 @@ Settings, with the choices each has, and anything else in rows and columns.
 ### Links and lists
 - **In a sentence:** Indigo, with a 1px underline 3px below the words, which is 2px when pointed at.
 - **A heading:** it links to itself, and shows it only when pointed at, with a 1px underline in Bullet Indigo.
-- **On the home page:** the page's title in Ink with a chevron after it in Bullet Indigo (18px), and under it a line in Muted that says what the page is for. All of it opens the page, and the title turns Indigo wherever it's pointed at. Pages with their titles alone are in rows, with the chevron at the end and a hairline under each.
+- **On the home page:** the page's title in Ink with a chevron after it in Bullet Indigo (18px), and under it a line in Muted that says what the page is for. All of it opens the page, and the title turns Indigo wherever it's pointed at. Under that line are its sub pages, if it has any: their names in Indigo at 15px, 18px apart, on as many lines as they take, each with a 1px underline when pointed at.
 - **Inline code:** on Field, with 5px corners, 2px above and below and 5px at its sides.
 - **Bulleted lists:** in Text, 8px apart and 28px in, with a 6px bullet in Bullet Indigo.
 

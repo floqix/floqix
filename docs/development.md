@@ -88,6 +88,6 @@ GitHub builds the pages for each pull request that changes them, and publishes t
 | [`app/doc/`](../app/doc/) | The documentation, with its pictures and the program that builds its pages |
 | [`e2e/`](../e2e/) | The end-to-end tests |
 | [`site/`](../site/) | The website, [floqix.com](https://floqix.com/), in plain HTML, CSS, and JavaScript |
-| [`docs/`](.) | This page, the [guide](guide.md), which has what the docs have no page for yet, the screenshots, and the logo |
+| [`docs/`](.) | This page, the [guide](guide.md), which says what Floqix stores and sends and what isn't built yet, the screenshots, and the logo |
 
 How each part works, and why it's built that way, is in the `CLAUDE.md` in its folder, which Claude Code reads as it works there. Start with [`CLAUDE.md`](../CLAUDE.md) at the root and [`app/ui/CLAUDE.md`](../app/ui/CLAUDE.md). The code's style is in the [`coding-style`](../.claude/skills/coding-style/SKILL.md) skill.

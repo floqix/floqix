@@ -1,4 +1,4 @@
-import { Lexer, walkTokens } from 'marked';
+import { Lexer, Parser, TextRenderer, walkTokens } from 'marked';
 import type { Token } from 'marked';
 import { HeadingAnchors } from './headingAnchors.ts';
 
@@ -27,6 +27,11 @@ export class MarkdownFile {
       sections.at(-1)?.push(token);
     }
     return sections;
+  }
+
+  // Words without their formatting, such as a heading's for the page's title in a browser's tab.
+  static textOf(tokens: Token[] = []) {
+    return new Parser().parseInline(tokens, new TextRenderer());
   }
 
   anchorOf(heading: Token) {

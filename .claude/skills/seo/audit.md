@@ -2,6 +2,12 @@
 
 Where Floqix stands in search, and what's left to do. Newest check first. Update it whenever you change something in [SKILL.md](SKILL.md)'s lists, or run the assistant panel.
 
+## 2 January 2027, the documentation's pages
+
+- **To be published with the next version:** 21 pages in place of 11. As the user asked, each page of the app has a page, with sub pages for its parts, such as Containers and SSH hosts under Hosts. New for search are those on permissions, slash commands and attachments, forking and rolling back, subagents and background commands, MCP servers, plugins, and performance.
+- **Seven pages moved,** among them the guides on Docker and SSH. At each old URL there's a page that opens the new one, at the same section, as GitHub Pages has no redirects of its own. It has a `meta` refresh of 0 seconds, which Google takes for a permanent redirect (see sources.md), and a canonical link to the new URL. The website's links go to the new URLs. The README's keep the old ones until the version is out.
+- **Left to do after that version:** point the README's links at the new URLs, and check that IndexNow received the old URLs along with the new ones.
+
 ## 2 January 2027, v1.12.0
 
 - **Published with it:** the documentation, now eleven pages at https://floqix.com/docs/, and the website's new words of 1 January. The sitemap lists 13 pages. Each was new or changed, and IndexNow received them all.
