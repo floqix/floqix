@@ -125,3 +125,108 @@ test("a container that doesn't start says why in the start's step, after what it
   ];
   assert.deepEqual(steps, expected);
 });
+
+// A folder to mount, with its step once it's found, and what starting the container does then.
+const MOUNT = '/srv/code';
+const FOLDER_FOUND = { id: 'folder', state: SetupStepStates.DONE, title: 'Found the folder', detail: MOUNT };
+const RUN_WITH_FOLDER = 'docker run -d --mount "type=bind,source=/srv/code,target=/home/claude/mount" ghcr.io/floqix/floqix';
+
+test('every step waits while nothing has started', () => {
+  // Given
+  const state = { step: 'idle' };
+
+  // When
+  const steps = StartSteps.of(state).map(({ state: { text }, title }) => [text, title]);
+
+  // Then
+  assert.deepEqual(steps, [
+    ['pending', 'Look for Docker'],
+    ['pending', "Download the container's image"],
+    ['pending', 'Start the container'],
+  ]);
+});
+
+test("a folder to mount has a step of its own, after Docker's, and goes in the command that starts the container", () => {
+  // Given
+  const state = { step: 'docker', mount: MOUNT };
+
+  // When
+  const steps = StartSteps.of(state);
+
+  // Then
+  assert.deepEqual(steps, [
+    { id: 'docker', state: SetupStepStates.RUNNING, title: 'Looking for Docker' },
+    { id: 'folder', state: SetupStepStates.PENDING, title: 'Look for the folder' },
+    { id: 'download', state: SetupStepStates.PENDING, title: "Download the container's image", command: PULL },
+    { ...START_TO_COME, command: RUN_WITH_FOLDER },
+  ]);
+});
+
+test('the folder is looked for before anything is downloaded', () => {
+  // Given
+  const state = { step: 'folder', mount: MOUNT };
+
+  // When
+  const steps = StartSteps.of(state);
+
+  // Then
+  const expected = [
+    DOCKER_FOUND,
+    { id: 'folder', state: SetupStepStates.RUNNING, title: 'Looking for the folder', detail: MOUNT },
+    { id: 'download', state: SetupStepStates.PENDING, title: "Download the container's image", command: PULL },
+    { ...START_TO_COME, command: RUN_WITH_FOLDER },
+  ];
+  assert.deepEqual(steps, expected);
+});
+
+test("a folder that isn't there fails its step, which leaves the focus where you type its path, with the rest still to come", () => {
+  // Given
+  const problem = { what: "There's no folder at /srv/code.", fix: 'Create it, then try again, or enter another folder under Advanced.' };
+
+  // When
+  const steps = StartSteps.of({ step: 'failed', at: 'folder', mount: MOUNT, problem });
+
+  // Then
+  const expected = [
+    DOCKER_FOUND,
+    { id: 'folder', state: SetupStepStates.FAILED, title: "There's no folder at /srv/code", fix: problem.fix, keepsFocus: true },
+    { id: 'download', state: SetupStepStates.PENDING, title: "Download the container's image", command: PULL },
+    { ...START_TO_COME, command: RUN_WITH_FOLDER },
+  ];
+  assert.deepEqual(steps, expected);
+});
+
+test("a container that's here without the folder waits for you to say that it may be recreated", () => {
+  // Given
+  const state = { step: 'recreate', mount: MOUNT };
+
+  // When
+  const steps = StartSteps.of(state);
+
+  // Then
+  const expected = [
+    DOCKER_FOUND,
+    FOLDER_FOUND,
+    { id: 'download', state: SetupStepStates.FOUND, title: 'The container is already here', command: PULL },
+    {
+      id: 'start',
+      state: SetupStepStates.NEEDS_INPUT,
+      title: "The container doesn't have the folder mounted",
+      fix: "Docker can change that only by recreating the container, which stops the sessions running there. It keeps its projects, and Claude's sign-in and history. What Claude installed there with sudo is lost.",
+      action: 'Recreate the container',
+      command: RUN_WITH_FOLDER,
+    },
+  ];
+  assert.deepEqual(steps, expected);
+});
+
+test("so does one that still has a folder it's not to have any more", () => {
+  // Given
+  const state = { step: 'recreate' };
+
+  // When
+  const start = StartSteps.of(state).at(-1);
+
+  // Then
+  assert.equal(start?.title, 'The container still has a folder mounted');
+});

@@ -112,6 +112,15 @@ export class HostSignIns {
     void window.hosts.installClaude(id);
   }
 
+  // Stops installing Claude Code on the host whose ID is id, or signing Claude in there, as when
+  // its container is about to be recreated, which would end either. What claude there said last
+  // counts no more, until it's asked again.
+  stop(id: number) {
+    this.states.delete(id);
+    this.changes.notify();
+    void window.hosts.stopSignIn(id);
+  }
+
   // Opens claude's page in your browser, to sign it in on the host whose ID is id: the one
   // that sends the browser back by itself, or the one that shows a code (way). Asked again,
   // it opens the page again.

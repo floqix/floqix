@@ -160,6 +160,7 @@ export type HostProblem = { what: string; fix: string };
 // until now (reach, see HostLine).
 export type PairingRequest = { kind: string; address: string; port: number; code: string; reach?: string };
 
+export type { LocalSetupRequest } from './interfaces/LocalSetupRequest.ts';
 export type { LocalSetupState } from './interfaces/LocalSetupState.ts';
 export type { RemoteSetupState } from './interfaces/RemoteSetupState.ts';
 export type { HostHealth } from './interfaces/HostHealth.ts';

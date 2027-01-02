@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { MeterBar } from '@/components/common/MeterBar';
+import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MeterSizes } from '@/components/common/lib/meter-size/meterSizes';
 import { MeterTones } from '@/components/common/lib/meter-tone/meterTones';
 import { MeasuredTime } from '@/components/MeasuredTime';
@@ -16,15 +17,18 @@ import { StepTimes } from './lib/stepTimes';
 // a chevron, how many of the steps are done, or once all are, how long they took. That opens
 // every step, each with the command it runs in 12px mono, where it runs one, and how long it
 // took. A step that fails opens them by itself, with why and Try again (onRetry), while it's
-// failed. Before any has started, it says only how many there are. One step alone shows as its line, with nothing to open. A screen
-// reader hears the step under way each time it changes; the list is named label.
+// failed. One that waits for you to say that it may go on has a button for it (onAction). Before
+// any has started, it says only how many there are. One step alone shows as its line, with
+// nothing to open. A screen reader hears the step under way each time it changes; the list is
+// named label.
 interface SetupStepSummaryProps {
   steps: SetupStep[];
   label: string;
   onRetry: () => void;
+  onAction?: () => void;
 }
 
-export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProps) {
+export function SetupStepSummary({ steps, label, onRetry, onAction }: SetupStepSummaryProps) {
   const [open, setOpen] = useState(false);
   const times = StepTimes.useStepTimes(steps);
   const current = steps.find((step) => step.state !== SetupStepStates.DONE && step.state !== SetupStepStates.FOUND);
@@ -42,7 +46,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
     return (
       <>
         <Announcement step={current} label={label} />
-        <SetupStepLine step={steps[0]} took={times.of(steps[0].id)} withCommand={false} onRetry={onRetry} />
+        <SetupStepLine step={steps[0]} took={times.of(steps[0])} withCommand={false} onRetry={onRetry} onAction={onAction} />
       </>
     );
   }
@@ -50,7 +54,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
   return (
     <div className="flex flex-col gap-1">
       <Announcement step={current} label={label} />
-      {!shown && current && <SetupStepLine step={current} took={undefined} withCommand={false} onRetry={onRetry} />}
+      {!shown && current && <SetupStepLine step={current} took={undefined} withCommand={false} onRetry={onRetry} onAction={onAction} />}
       <button
         type="button"
         aria-expanded={shown}
@@ -66,7 +70,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
         <ol aria-label={label} className="flex flex-col gap-px border-l border-border pl-3">
           {steps.map((step) => (
             <li key={step.id}>
-              <SetupStepLine step={step} took={times.of(step.id)} withCommand onRetry={onRetry} />
+              <SetupStepLine step={step} took={times.of(step)} withCommand onRetry={onRetry} onAction={onAction} />
             </li>
           ))}
         </ol>
@@ -92,15 +96,21 @@ function Announcement({ step, label }: AnnouncementProps) {
 
 // One step's line, with what came of it and how long it took (took, in ms) after it, the
 // command it runs under it (withCommand), and what it shows or asks of you: a download's
-// progress, what to do while it waits on you, what to check, or Try again once it has failed.
+// progress, what to do while it waits on you, with the button for it where it has one, what to
+// check, or Try again once it has failed.
 interface SetupStepLineProps {
   step: SetupStep;
   took?: number;
   withCommand: boolean;
   onRetry: () => void;
+  onAction?: () => void;
 }
 
-function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps) {
+function SetupStepLine({ step, took, withCommand, onRetry, onAction }: SetupStepLineProps) {
+  function handleAction() {
+    onAction?.();
+  }
+
   return (
     <StepLine state={step.state} title={step.title} detail={step.detail} time={took === undefined ? undefined : StepTimes.words(took)}>
       {withCommand && step.command && <code className="font-mono text-small-code text-muted-foreground [overflow-wrap:anywhere]">{step.command}</code>}
@@ -110,6 +120,13 @@ function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps)
         </div>
       )}
       {step.state === SetupStepStates.NEEDS_INPUT && step.fix && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}
+      {step.action !== undefined && (
+        <div className="pb-1">
+          <button type="button" onClick={handleAction} className={DIALOG_BUTTONS_SMALL.primary}>
+            {step.action}
+          </button>
+        </div>
+      )}
       {step.checks && step.checks.length > 0 && step.state !== SetupStepStates.DONE && (
         <ul className="flex list-disc flex-col gap-0.5 pl-4 text-small-relaxed text-foreground [overflow-wrap:anywhere]">
           {step.checks.map((check) => (
@@ -117,7 +134,7 @@ function SetupStepLine({ step, took, withCommand, onRetry }: SetupStepLineProps)
           ))}
         </ul>
       )}
-      {step.state === SetupStepStates.FAILED && <TryAgain fix={step.fix ?? ''} onRetry={onRetry} />}
+      {step.state === SetupStepStates.FAILED && <TryAgain fix={step.fix ?? ''} keepsFocus={step.keepsFocus} onRetry={onRetry} />}
     </StepLine>
   );
 }

@@ -22,6 +22,6 @@ export abstract class HostKind {
   // The command that sets a host up, for you to run on it: it authorizes the app's public key
   // (appKey, as AppKey gives it: "ssh-ed25519 AAAA… floqix-app") with a pairing code (code),
   // and has the app's SSH server there on port. system is the system it's to run on, one of
-  // systems.
-  abstract command(appKey: string, code: string, port: number, system: CommandSystem): string;
+  // systems. For a container, mount is the host's folder to mount in it (see ContainerCommand).
+  abstract command(appKey: string, code: string, port: number, system: CommandSystem, mount?: string): string;
 }

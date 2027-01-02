@@ -2,9 +2,10 @@
 // SSH host, where Claude runs directly, which a project's sessions can run on: New
 // project's first step, where they run; Add a container or host, from there, which asks
 // which kind to add; Add a container, from its Container tile, one page which asks for the
-// host's address, the local machine's or a remote host's, gets the container running there,
-// connects to it, installs Claude Code in it and signs Claude in; the project in it that New
-// project goes on to; a chat in a container, which installs Claude Code and signs Claude in
+// host's address, the local machine's or a remote host's, and under Advanced for a folder of
+// the host's to mount in the container, gets the container running there, connects to it,
+// installs Claude Code in it and signs Claude in; the project in it that New project goes on
+// to; a chat in a container, which installs Claude Code and signs Claude in
 // when they aren't yet, and a fork of it; a project in a container the app can't reach, in
 // the sidebar and in its chat; Skills in the + menu there, which opens the project's page; and
 // Add a host, from the SSH host tile, the same page as Add a container's for a Linux host, and
@@ -25,6 +26,8 @@
 // then a mock, on which nothing is wrong: the real one would say how the machine that runs the
 // tests is.
 import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -42,6 +45,9 @@ import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// The Advanced settings of a container, in the first step of setting it up, open or collapsed.
+const ADVANCED_SECTION = { selector: '[role="dialog"] li div:has(> button[aria-expanded])', pattern: /^Advanced/ };
 
 const CLAUDE_SIGN_IN = { selector: 'div:has(> div[role="status"])', within: { selector: '[role="dialog"]' } };
 
@@ -83,6 +89,13 @@ const SSH_HOST_TILE = { selector: 'button', pattern: /^SSH host A Linux host/ };
 // pairing code, both generated afresh in each test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
+
+// In Add a container, what opens Advanced, and the field there for the folder to mount; and such
+// a folder on a remote host, and one on the local machine, as its own system writes its path.
+const ADVANCED = { selector: '[role="dialog"] button', pattern: /^Advanced/ };
+const MOUNT_FIELD = { selector: 'input', name: 'Absolute path on the host' };
+const REMOTE_FOLDER = '/srv/garden';
+const LOCAL_FOLDER = path.join(path.parse(os.tmpdir()).root, 'code', 'garden');
 
 // The buttons that sign Claude in, once they can be pressed.
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
@@ -169,6 +182,13 @@ async function addingContainer(t: TestContext, options: HostOptions = {}) {
 async function enterAddress(app: App, address: string) {
   await app.click(ADDRESS_FIELD);
   await app.type(address);
+}
+
+// Opens Advanced in app's Add a container, and enters folder as the one to mount.
+async function enterFolder(app: App, folder: string) {
+  await app.click(ADVANCED);
+  await app.click(MOUNT_FIELD);
+  await app.type(folder);
 }
 
 // The same as addingContainer, with the container on the local machine started and added,
@@ -637,6 +657,19 @@ test('Reconnect gets the container on the local machine running again by itself,
   Screenshots.check({ 'hosts-page-reconnect-local': await app.screenshot() });
 });
 
+test("Reconnect says beside Advanced which folder a container has mounted, and has it in the command that runs the container again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const [host] = OFFLINE_HOST_SESSIONS.hosts;
+  const { app } = await hostsPageWith(t, { ...OFFLINE_HOST_SESSIONS, hosts: [{ ...host, mount: REMOTE_FOLDER }] }, [new CommandRan()]);
+
+  // When
+  await app.click(RECONNECT_BUILD_BOX);
+  await app.find({ ...COMMAND, pattern: / --mount "\/srv\/garden"$/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-reconnect-mounted': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-advanced-section-collapsed-with-folder', of: [ADVANCED_SECTION] }] }) });
+});
+
 test("Reconnect shows the command that sets an SSH host up again, once the app couldn't connect to it by itself", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsPageWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS, [new CommandRan()]);
@@ -821,9 +854,25 @@ test("Container, in Add a container or host, goes straight on to the host's addr
   Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-empty', of: [HOST_SETUP_STEPS] }, { component: '', name: 'command-box-container', of: [COMMAND_BOX] }, { component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'add-host-step-container', of: [DIALOG] }] }) });
 });
 
+test("Advanced, in Add a container, asks for a folder of the host's to mount, and says where it is in the container", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+  // High enough for all of the command, as its mask would cover the dialog's buttons otherwise.
+  await app.resize(800, 760);
+
+  // When
+  await app.click(ADVANCED);
+  await app.find(MOUNT_FIELD);
+
+  // Then
+  Screenshots.check({ 'hosts-advanced': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-advanced-section-empty', of: [ADVANCED_SECTION] }] }) });
+});
+
 test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t, { held: [new Downloaded()] });
+  // High enough for all four steps.
+  await app.resize(800, 760);
 
   // When
   await enterAddress(app, 'localhost');
@@ -855,6 +904,23 @@ test('Add a container goes on to signing Claude in by itself, once Claude Code i
 
   // Then
   Screenshots.check({ 'hosts-sign-in': await app.screenshot({ crops: [{ component: 'host-setup-steps', name: 'sign-in', of: [HOST_SETUP_STEPS] }, { component: 'claude-sign-in-panel', name: 'ready', of: [CLAUDE_SIGN_IN] }] }) });
+});
+
+test('on the local machine, Add a container looks for the folder to mount, and starts the container with it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+  await enterFolder(app, LOCAL_FOLDER);
+
+  // When
+  await enterAddress(app, 'localhost');
+  await app.find(SIGN_IN_BUTTON);
+  // Opens the steps that started the container, in a window high enough for them.
+  await app.resize(800, 960);
+  await app.click({ selector: 'button', pattern: /^4 steps done/, within: { selector: 'li', pattern: /Start the container/ } });
+  await app.find({ name: 'Found the folder' });
+
+  // Then
+  Screenshots.check({ 'hosts-mounted': await app.screenshot({ crops: [{ component: 'local-setup-steps', name: 'started-with-folder', of: [{ ...SETUP_STEP_SUMMARY, within: { selector: 'li:has(> div > h3)', pattern: /Start the container/ } }] }] }) });
 });
 
 test("Sign in with your browser opens Claude's page, and waits for you to sign in there", { timeout: TIMEOUT }, async (t) => {
@@ -910,6 +976,27 @@ test("New project on the container goes on to the project in it, with its folder
   Screenshots.check({ 'hosts-added': await app.screenshot({ crops: [{ component: 'project-folder-field', name: 'folder-container', of: [FOLDER_FIELD] }, { component: 'common/dialog', name: 'with-back-arrow', of: [{ selector: '[role="dialog"]', pattern: /^New project on localhost/ }] }] }) });
 });
 
+test('New project says that Claude in a container sees the folder mounted there too, and where to find it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+  await enterFolder(app, LOCAL_FOLDER);
+  await enterAddress(app, 'localhost');
+  await app.find(SIGN_IN_BUTTON);
+  await app.press('Escape');
+  await app.waitUntilGone(DIALOG);
+
+  // When
+  await app.click({ name: 'New project' });
+  const mounted = { name: 'Container · Claude sees only the container and the folder mounted in it' };
+  await app.find(mounted);
+  const where = await app.screenshot({ crops: [{ component: 'sidebar/components/projects-section/components/new-project-dialog', name: 'machine-list-container-with-folder', of: [{ selector: '[role="dialog"] button', pattern: /^Local machine/ }, ADD_HOST_ROW] }] });
+  await app.click(mounted);
+  await app.find({ name: LOCAL_PROJECT });
+
+  // Then
+  Screenshots.check({ 'hosts-where-mounted': where, 'hosts-mounted-project': await app.screenshot({ crops: [{ component: 'project-folder-field', name: 'folder-container-with-mount', of: [FOLDER_FIELD] }] }) });
+});
+
 test("closing New project, once Add a container has added a container, leaves the focus on the container's row in the sidebar", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await localContainer(t);
@@ -946,6 +1033,22 @@ test('Add a container looks for a remote host as soon as it has its address, and
 
   // Then
   Screenshots.check({ 'hosts-remote-waiting': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'remote-waiting', of: [HOST_SETUP_STEPS] }] }) });
+});
+
+test('the folder to mount goes into the command that runs the container on a remote host', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await remoteAddress(t, { held: [new CommandRan()] });
+  await app.find({ name: 'Found' });
+  // High enough for all of the command, as its mask would cover the dialog's buttons otherwise.
+  await app.resize(800, 760);
+
+  // When
+  await enterFolder(app, REMOTE_FOLDER);
+  await app.find({ ...COMMAND, pattern: / --mount "\/srv\/garden"$/ });
+  await app.find({ name: 'Found' });
+
+  // Then
+  Screenshots.check({ 'hosts-remote-mounting': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-advanced-section-folder', of: [ADVANCED_SECTION] }] }) });
 });
 
 test("Add a container says so when what's typed in can't be a host's address", { timeout: TIMEOUT }, async (t) => {
