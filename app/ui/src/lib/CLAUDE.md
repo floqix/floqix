@@ -34,7 +34,26 @@ As the user asked, the code for each of these is in one folder, behind one publi
 
 ## Services
 
-As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root): `PagePerformance`, in `src/services/page-performance/`, `FeaturesInDevelopment`, which features still being built are on, in `src/services/features-in-development/`, `HostStatuses`, how the connection to each host is, in `src/services/hostStatuses.ts`, `HostHealths`, how each host is, in `src/services/hostHealths.ts`, `HostVersions`, the version of each host's host server and the latest one, in `src/services/host-versions/hostVersions.ts`, and `SessionStore`, the sessions as the app has saved them, in `src/services/session-store/sessionStore.ts`; `AccountUsage`, how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share, in `src/services/account-usage/accountUsage.ts`; `HostSignIns`, signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share, in `src/services/hostSignIns.ts`; and the sidebar's `Sessions`, which the main page gets once the sessions are read, in `src/components/sidebar/services/sessions/`. Only `HostStatuses` and `SessionStore` haven't moved yet. Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
+As the user asked, the page's services are classes that `renderer.tsx` makes once and hands down through React context (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root). What the page keeps for the app's run is in one of them, never in a static field of a class. These are in `src/services/`:
+
+- `PagePerformance`, in `page-performance/`: what the page measures of its own speed.
+- `FeaturesInDevelopment`, in `features-in-development/`: which features still being built are on.
+- `HostStatuses`, in `hostStatuses.ts`: how the connection to each host is.
+- `HostHealths`, in `hostHealths.ts`: how each host is.
+- `HostVersions`, in `host-versions/`: the version of each host's host server, and the latest one.
+- `HostSignIns`, in `hostSignIns.ts`: signing Claude in on each container and host, with Claude Code installed there first, which Add a container, Add a host, the Hosts page and the chats share.
+- `AccountUsage`, in `account-usage/`: how much of your Claude plan is used, which the chats, the banner over them and Settings' Usage tab share.
+- `SessionStore`, in `session-store/`: the sessions as the app has saved them.
+- `KnownProjectCustomizations`, in `knownProjectCustomizations.ts`: what Claude would have in each project, as it was last read, which the project's page and a task's share.
+- `NewProjectOpener`, in `newProjectOpener.ts`: opening the New project dialog from outside the sidebar.
+
+And these are in the `services/` folder of the component they're for:
+
+- `Sessions`, in the sidebar's, `src/components/sidebar/services/sessions/`: the open sessions, which the main page gets once they're read.
+- `ClaudeModels`, in the text box's, `src/components/claude-input/components/text-box/services/claudeModels.ts`: the models claude offers, and what each chat's claude works with.
+- `KnownCustomizations`, in `src/components/project-page/components/project-skills-tab/services/`: your skills, MCP servers and plugins, as they were last read, for a project's page to list as it opens.
+
+Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
 
 ## The app's event bus
 
