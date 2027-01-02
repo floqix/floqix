@@ -10,10 +10,11 @@ Tasks are work for Claude that you write down once. Start one, and Claude works 
 | --- | --- |
 | **Group by, Show** | Group the list by status or project, and choose which statuses it shows. |
 | **New task** | Opens a page for the task's name, project, and description. |
+| **Search tasks** | Finds tasks by words in their name or description. It's the magnifying glass beside New task. |
 | **Status** | Where the task stands. It changes as Claude works, and you can change it with a click. |
 | **Priority** | How much the task matters, from Urgent to Low. |
 | **Open** | Opens the session that works on the task. |
-| **Start** | Has Claude start on a task that has no status yet. |
+| **Start** | Has Claude start on a task that has no status yet. Setting its status to To do does the same. |
 | **⋮ menu** | Edits the task, marks it as done, or deletes it. |
 | **Add a task by name** | Saves a task for later. Type its name and press Enter. |
 
@@ -62,7 +63,7 @@ Claude sets Review and Done itself, or you do. Floqix sets In progress, User inp
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| **Status**<br>Where the task stands.<br><small>The task's row or its page</small> | No status, To do, In progress, Blocked, User input, Review, Done | No status |
+| **Status**<br>Where the task stands. Setting it to To do has Claude start on it.<br><small>The task's row or its page</small> | No status, To do, In progress, Blocked, User input, Review, Done | No status |
 | **Priority**<br>How much the task matters to you. It doesn't change which goes first.<br><small>The task's row or its page</small> | Urgent, High, Medium, Low, No priority | No priority |
 | **Project**<br>Where Claude works on the task.<br><small>The task's row or its page</small> | Any of your projects, No project | No project at first, then the one you chose last |
 | **Group by**<br>What the list is divided by.<br><small>Above the list</small> | None, Status, Project | None |

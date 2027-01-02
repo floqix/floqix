@@ -2,19 +2,19 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host. `PRODUCT.md` says who it's for and why they'd want it, and has the words that every page, list and card says it in. Wherever you say what Floqix is, take them from there. What each part of it does, and where it stops, is in `docs/guide.md`.
+Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host. `PRODUCT.md` says who it's for and why they'd want it, and has the words that every page, list and card says it in. Wherever you say what Floqix is, take them from there. What each part of it does, and where it stops, is in the documentation, in `app/doc/pages/`, and what that has no page for yet in `docs/guide.md`.
 
 ## Folders
 
 - `app/` holds Floqix itself, in `app/ui/` and `app/host/`, which have to stay side by side, as the app runs the host server's code from the folder beside its own, and its documentation, in `app/doc/`:
   - `app/ui/` holds the app, Floqix's desktop app, with its notes in `app/ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
   - `app/host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `app/host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
-  - `app/doc/` is where the documentation will go. It isn't written yet, so the manual is `docs/guide.md` until then.
+  - `app/doc/` holds the documentation, which is published with the website, at https://floqix.com/docs/: its pages in Markdown, their pictures of the app, and the program that builds the one and takes the other, with its notes in `app/doc/CLAUDE.md` and its design in `app/doc/DESIGN.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
-- `docs/` holds what people read on GitHub beyond the README: the guide to the app and how to work on it, with the screenshots that the README and the website show, and its notes in `docs/CLAUDE.md`.
+- `docs/` holds what people read on GitHub beyond the README: how to work on the app, and the guide to what the documentation has no page for yet, with the screenshots that the README and the website show, and its notes in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
 - `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md` and its design in `site/DESIGN.md`.
-- `PRODUCT.md`, which every page takes its words from, is also what the `impeccable` skill reads, whichever folder it designs in. A folder with a design of its own keeps it there, in a `DESIGN.md` and an `.impeccable/` folder, and is listed in `.impeccable/config.json`: `site/`, and `app/doc/`, which isn't designed yet. Run Impeccable with `--target` and a file in that folder.
+- `PRODUCT.md`, which every page takes its words from, is also what the `impeccable` skill reads, whichever folder it designs in. A folder with a design of its own keeps it there, in a `DESIGN.md` and an `.impeccable/` folder, and is listed in `.impeccable/config.json`: `site/` and `app/doc/`. Run Impeccable with `--target` and a file in that folder.
 - `.artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
 
 ## What goes in CLAUDE.md
@@ -51,15 +51,15 @@ As the user asked, a page you make for them to look at is there for them to revi
 - Push every commit to `origin` right after you make it.
 - Stage files by name, never with `git add -A` or `git add .`, so another session's files can't end up in your commit.
 
-## README and guide
+## README and documentation
 
-As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. It's short, so the rest is in `docs/guide.md`, which says what each part of the app does and where it stops, and `docs/development.md`, which says how to run, test and build it from source. All three stay true: when a change makes anything in one of them wrong or out of date, update it in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in the guide's "Not built yet" being built.
+As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. It's short, so the rest is elsewhere: in the documentation, `app/doc/pages/`, which says what each part of the app does, how to get something done with it, and where it stops; in `docs/guide.md`, for the parts that have no page there yet; and in `docs/development.md`, which says how to run, test and build the app from source. All of them stay true: when a change makes anything in one of them wrong or out of date, update it in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in the guide's "Not built yet" being built.
 
-A new feature goes in the guide, and in the README only where the `product_features` skill gives it a place there. When what the README's pictures show changes, make them again, as `docs/CLAUDE.md` says.
+A new feature goes in the documentation (see "Writing a page" in `app/doc/CLAUDE.md`), and in the README only where the `product_features` skill gives it a place there. When what the pictures show changes, make them again: the documentation's as `app/doc/CLAUDE.md` says, and the README's as `docs/CLAUDE.md` does.
 
 ## Early development
 
-As the user asked, people who download Floqix are told it's in early development, wherever they meet it: the README's note at its top, the guide's first lines, the end of the repository's description, the website (under the hero's download button, beside the downloads, in its first question and at the top of the release notes), each release's title and notes (`--title` and `--notes` in `.github/workflows/release.yml`; the version's tag and number stay three numbers, as the user chose), and the app (the banner an installed copy shows until you close it, and Settings' Updates tab). Each points to the issue form for a problem, `.github/ISSUE_TEMPLATE/problem.yml`. As the user asked, they say only that it's in early development, never to expect bugs. Keep them saying the same, and when the user says Floqix is no longer early, take it out of all of them in one change.
+As the user asked, people who download Floqix are told it's in early development, wherever they meet it: the README's note at its top, the guide's first lines, the documentation (each page's footer, and its page on installing Floqix), the end of the repository's description, the website (under the hero's download button, beside the downloads, in its first question and at the top of the release notes), each release's title and notes (`--title` and `--notes` in `.github/workflows/release.yml`; the version's tag and number stay three numbers, as the user chose), and the app (the banner an installed copy shows until you close it, and Settings' Updates tab). Each points to the issue form for a problem, `.github/ISSUE_TEMPLATE/problem.yml`. As the user asked, they say only that it's in early development, never to expect bugs. Keep them saying the same, and when the user says Floqix is no longer early, take it out of all of them in one change.
 
 ## Versions
 

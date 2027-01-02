@@ -5,8 +5,8 @@ Floqix can run Claude Code on a Linux server and show its sessions beside your l
 ## What you need
 
 - [x] **Linux server.** With systemd, on x86-64 or ARM64. Floqix is tested on Ubuntu and Fedora, though not with SELinux on.
-- [x] **OpenSSH's server.** Installed there, but not necessarily running.
-- [x] **User who can run sudo.** Claude works as this user, with its files and tools.
+- [x] **OpenSSH's server.** Installed there, but not necessarily running. If it's missing, the command says how to install it.
+- [x] **User who can run sudo.** Claude works as this user, with its files and tools. It has to be one of the server's own users, not one from a directory service such as LDAP.
 - [x] **Open port.** The server has to allow inbound connections from your laptop on TCP port 2222, or on another one from 1024 up.
 - [x] **Claude account.** To sign in with on the server. You can [use an API key](../containers-and-ssh-hosts.md#claudes-sign-in-on-a-host) instead.
 
