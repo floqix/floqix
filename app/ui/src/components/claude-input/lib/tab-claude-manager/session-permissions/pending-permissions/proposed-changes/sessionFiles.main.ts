@@ -3,7 +3,7 @@
 // local machine the app reads them itself (see TextFiles), and on a host its host server does.
 import { TextFiles } from '../../../../../../../../../host/src/text-files/textFiles.ts';
 import type { HostClient } from '../../../../../../../lib/host-clients/host-client/hostClient.main.ts';
-import type { SessionFile } from './SessionFile.main.ts';
+import type { SessionFile } from './interfaces/SessionFile.main.ts';
 
 export class SessionFiles {
   // How long a file is waited for, in ms, as Claude waits on you until it has been read: a host may

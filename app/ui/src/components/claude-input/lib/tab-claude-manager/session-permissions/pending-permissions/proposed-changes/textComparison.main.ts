@@ -3,7 +3,7 @@
 // it has made.
 import type { SequenceChange } from '../../../../sequence-diff/SequenceChange.ts';
 import { SequenceDiff } from '../../../../sequence-diff/sequenceDiff.ts';
-import type { TextVersions } from './TextVersions.main.ts';
+import type { TextVersions } from './interfaces/TextVersions.main.ts';
 
 export class TextComparison {
   // How many unchanged lines a hunk has on each side of what changes, as claude's own have.
