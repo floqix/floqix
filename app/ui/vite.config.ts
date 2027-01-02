@@ -12,8 +12,19 @@ export default defineConfig({
   },
   build: {
     // A source map beside the page's bundle in dist/, so the e2e tests' coverage counts
-    // the lines of the files the page is built from (see "Coverage" in e2e/CLAUDE.md), and
-    // DevTools shows those files. The installers leave it out (see electron-builder.ts).
+    // the lines of the files the page is built from (see "Coverage" in e2e/CLAUDE.md). The
+    // installers leave it out (see electron-builder.ts).
     sourcemap: true,
+    rolldownOptions: {
+      output: {
+        // Names each file of the bundle. Chromium says which code ran in a long animation frame,
+        // for the Performance page, only when the code's URL is an http:, https:, blob: or data:
+        // one, and Electron loads the page's from file:. Chromium takes the name in this comment
+        // for the URL, there, in stack traces and in DevTools, and loads nothing from it, as a
+        // blob: URL leads only to what the page itself made one for. The e2e tests' coverage
+        // turns the name back into the file (see CoverageRecorder in e2e/lib/main-process/lib/).
+        postFooter: (chunk) => `//# sourceURL=blob:floqix/${chunk.fileName}`,
+      },
+    },
   },
 });

@@ -4,7 +4,7 @@ The Performance page, which the sidebar's Performance row opens in the panel, in
 
 - Responsiveness, what you felt since the page loaded or Clear:
   - Typing: how long your keys took to show, what that time went on (input delay, processing and presentation delay, the three parts of an interaction), and what rendered or ran meanwhile.
-  - Long animation frames: the page's frames over 50 ms, as the browser's Long Animation Frames API reports them, and the code that ran in them.
+  - Long animation frames: the page's frames over 50 ms, as the browser's Long Animation Frames API reports them, and the code that ran in them. In a built app, which is minified, that's a name such as `N0` in the page's bundle, and under `npm run dev`, the function and the file it's in.
   - React renders: how often each part of the app rendered, only under `npm run dev`, as React times renders only in its development build.
 - Processes, what the app uses, live: CPU, in graphs of the whole system and of the app over two minutes; the CPU and memory of each of the app's processes and of each claude it started, with its child processes; and the main process, its event loop delay, its memory, and the IPC messages between it and the page since Clear.
 - Setup, how the app runs, now: what of that costs speed, such as the dev server, DevTools or rendering without the GPU, and the page: its DOM elements, chats, animations and memory.
