@@ -32,6 +32,9 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 
 - `add-button.png`: AddButton, the round + under the text box.
+- `advanced-toggle-collapsed.png`: AdvancedToggle, collapsed over a project's settings, with none set.
+- `advanced-toggle-collapsed-with-setting.png`: the same with a limit set, which it says at its end.
+- `advanced-toggle-expanded.png`: AdvancedToggle, expanded.
 - `age-in-words-never.png`: AgeInWords without a time, for a project with no message yet: a grey dash.
 - `banner.png`: Banner on one line: its icon, its message, its action and its ✕.
 - `banner-narrow.png`: Banner in the narrowest window, its action under its message.

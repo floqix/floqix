@@ -11,6 +11,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `downloading.png`: a step that downloads, with how much has come.
 - `still-waiting.png`: a step that has waited so long that something may be in the way, with what to check.
 - `waits-on-you.png`: a step that waits for you to do something, with what.
+- `asks.png`: a step that waits for you to say that it may go on, with what that takes and a button for it.
 - `failed.png`: a step that failed, which opens the steps by itself, with why and Try again.
 - `done.png`: every step done.
 - `done-open.png`: the same, opened.
