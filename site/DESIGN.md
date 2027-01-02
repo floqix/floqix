@@ -3,12 +3,12 @@ name: Floqix
 description: "Claude Code, in Docker or over SSH: one field of light where every session is a ribbon, and the one that needs you is gold."
 colors:
   void: "#060918"
-  ind-1: "#2A3570"
-  ind-2: "#3A4890"
-  ind-3: "#5A6BB0"
-  peri: "#8E9CE6"
-  btn: "#34418A"
-  btn-edge: "#7F8EE0"
+  deep-ribbon-indigo: "#2A3570"
+  ribbon-indigo: "#3A4890"
+  dusk-blue: "#5A6BB0"
+  periwinkle: "#8E9CE6"
+  action-indigo: "#34418A"
+  action-edge: "#7F8EE0"
   gold: "#FFC24B"
   rose: "#E79CA4"
   mist: "#D2D7EE"
@@ -92,7 +92,7 @@ spacing:
   split: "80px"
 components:
   button-primary:
-    backgroundColor: "{colors.btn}"
+    backgroundColor: "{colors.action-indigo}"
     textColor: "{colors.paper}"
     typography: "{typography.button}"
     rounded: "{rounded.control}"
@@ -115,7 +115,7 @@ components:
     padding: "0 20px"
     height: "56px"
   download-file-main:
-    backgroundColor: "{colors.btn}"
+    backgroundColor: "{colors.action-indigo}"
     textColor: "{colors.paper}"
     typography: "{typography.button}"
     rounded: "{rounded.control}"
