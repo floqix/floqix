@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Containers and SSH hosts · Floqix docs</title>
+<meta name="description" content="Floqix can run Claude Code on your local machine, in a Docker container, or on a Linux server over SSH. You choose one for each project.">
+<link rel="canonical" href="https://floqix.com/docs/containers-and-ssh-hosts/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Containers and SSH hosts · Floqix docs">
+<meta property="og:description" content="Floqix can run Claude Code on your local machine, in a Docker container, or on a Linux server over SSH. You choose one for each project.">
+<meta property="og:url" content="https://floqix.com/docs/containers-and-ssh-hosts/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="../assets/docs.js"></script>
+<meta property="og:type" content="article">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Containers and SSH hosts","description":"Floqix can run Claude Code on your local machine, in a Docker container, or on a Linux server over SSH. You choose one for each project.","url":"https://floqix.com/docs/containers-and-ssh-hosts/","image":["https://floqix.com/docs/images/hosts.webp"],"dateModified":"2027-01-01","author":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"},"publisher":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://floqix.com/docs/"},{"@type":"ListItem","position":2,"name":"Containers and SSH hosts"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="../search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="../install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="../containers-and-ssh-hosts/" aria-current="page">Containers and SSH hosts</a></li><li><a href="../tasks/">Tasks</a></li><li><a href="../skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="../guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></li><li><a href="../guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="../guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="../guides/queue-messages/">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="../settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<article class="page">
+<header>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="../">Docs</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span>Features</span></nav>
+<h1>Containers and SSH hosts</h1>
+<p class="lead">Floqix can run Claude Code on your local machine, in a Docker container, or on a Linux server over SSH. You choose one for each project.</p>
+</header>
+<nav class="sections" aria-labelledby="sections">
+<p id="sections">On this page</p>
+<ul role="list"><li><a href="#choose-where-claude-works">Choose where Claude works</a></li><li><a href="#the-hosts-page">The Hosts page</a></li><li><a href="#what-keeps-going-without-floqix">What keeps going without Floqix</a></li><li><a href="#claudes-sign-in-on-a-host">Claude’s sign-in on a host</a></li><li><a href="#how-floqix-connects-to-another-machine">How Floqix connects to another machine</a></li><li><a href="#what-works-differently-on-a-host">What works differently on a host</a></li></ul>
+</nav>
+<div class="body">
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/hosts-narrow.webp" width="432" height="328"><img src="../images/hosts.webp" alt="The Hosts page lists the local machine, a container, and an SSH host, each with its status, version, and number of sessions. All three are healthy." width="660" height="320"></picture></figure>
+<h2 id="choose-where-claude-works"><a href="#choose-where-claude-works">Choose where Claude works</a></h2>
+<table><thead><tr><th scope="col">What differs</th><th scope="col">On your local machine</th><th scope="col">In a container</th><th scope="col">On an SSH host</th></tr></thead><tbody><tr><th scope="row"><strong>What Claude works with</strong></th><td data-column="On your local machine">Your own files and tools</td><td data-column="In a container">The files in the container and none of your laptop’s folders</td><td data-column="On an SSH host">The files and tools of that machine, as your user there</td></tr><tr><th scope="row"><strong>While your laptop sleeps</strong></th><td data-column="On your local machine">It pauses</td><td data-column="In a container">It keeps working, if the container is on another machine</td><td data-column="On an SSH host">It keeps working</td></tr><tr><th scope="row"><strong>When you close Floqix</strong></th><td data-column="On your local machine">It stops</td><td data-column="In a container">It keeps working</td><td data-column="On an SSH host">It keeps working</td></tr><tr><th scope="row"><strong>What you need</strong></th><td data-column="On your local machine">Claude Code</td><td data-column="In a container">Docker</td><td data-column="On an SSH host">Linux with systemd, and a user who can run <code>sudo</code></td></tr><tr><th scope="row"><strong>How to set it up</strong></th><td data-column="On your local machine"><a href="../install/">Install Floqix</a></td><td data-column="In a container"><a href="../guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></td><td data-column="On an SSH host"><a href="../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></td></tr></tbody></table>
+<p>A project stays where you created it. To work somewhere else, create another one there.</p>
+<div class="note" role="note"><svg class="icon icon-info" role="img" aria-label="Note" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="M12 16v-5h-.5m0 5h1M12 8.5V8"/></svg><div><p>Floqix doesn’t copy your code to a container or an SSH host. Clone it there yourself, or ask Claude to. A container has Git and the GitHub CLI, with no sign-in to GitHub: Claude can start one with <code>gh auth login <span>--web</span></code> and give you the code to enter.</p>
+</div></div>
+<h2 id="the-hosts-page"><a href="#the-hosts-page">The Hosts page</a></h2>
+<p><strong>Hosts</strong>, in the sidebar, lists your local machine and every container and SSH host you’ve added. Click one to see what Floqix checked there and what to do about a check that failed.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/host-narrow.webp" width="432" height="678"><img src="../images/host.webp" alt="An SSH host’s own page. It’s healthy, and each check has passed: its connection and host server, Claude Code with its sign-in and the Claude API, and the machine’s disk, memory, and processes." width="660" height="570" loading="lazy"></picture></figure>
+<h3 id="what-each-status-means"><a href="#what-each-status-means">What each status means</a></h3>
+<dl class="names"><div><dt><strong>Healthy</strong></dt><dd>Every check passed.</dd></div><div><dt><strong>Unhealthy</strong></dt><dd>Something there keeps Claude from working.</dd></div><div><dt><strong>Offline</strong></dt><dd>Floqix can’t reach it. It keeps trying.</dd></div><div><dt><strong>Connecting, Checking</strong></dt><dd>Floqix is connecting, or the first checks are running.</dd></div><div><dt><strong>Connected</strong></dt><dd>Its host server, Floqix’s program that runs Claude there, is too old to run the checks. Update it.</dd></div></dl>
+<h3 id="what-floqix-checks"><a href="#what-floqix-checks">What Floqix checks</a></h3>
+<dl class="names"><div><dt><strong>Connection, Host server</strong></dt><dd>Floqix can’t reach the host, or its host server doesn’t answer.</dd></div><div><dt><strong>Claude Code, Sign-in</strong></dt><dd>Claude Code isn’t installed or doesn’t start, or Claude is signed out.</dd></div><div><dt><strong>Claude API</strong></dt><dd>The host can’t connect to Anthropic, or to the proxy that Claude Code uses.</dd></div><div><dt><strong>Disk</strong></dt><dd>There’s less than 1 GB free, no room for more files, or nothing can be written.</dd></div><div><dt><strong>Memory</strong></dt><dd>There’s less than 256 MB available.</dd></div><div><dt><strong>Processes</strong></dt><dd>A new program doesn’t start and finish within 20 seconds.</dd></div></dl>
+<p>The checks run every five minutes, and every minute while one fails, as long as Floqix is connected. <strong>Check again</strong> runs them now. Your local machine has none for the connection or the memory.</p>
+<h3 id="reconnect-update-or-remove-a-host"><a href="#reconnect-update-or-remove-a-host">Reconnect, update, or remove a host</a></h3>
+<dl class="names"><div><dt><strong>Reconnect</strong></dt><dd>Goes through the setup again and stops at the step that needs you. It fixes a lost connection, a missing Claude Code, and the sign-in, and it takes a new address. Your projects and sessions stay.</dd></div><div><dt><strong>Update</strong></dt><dd>Installs a newer version of the host server, only when you click it. It ends what Claude is doing there, so it warns you first. Your next message goes on from there.</dd></div><div><dt><strong>Remove host</strong></dt><dd>Takes the host out of Floqix, with its projects and sessions, and ends what Claude is doing there. What’s installed on the machine stays.</dd></div></dl>
+<p>To take Floqix off the machine too, see how to remove it <a href="../guides/claude-code-over-ssh/#remove-floqix-from-the-server">from a server</a> or <a href="../guides/claude-code-in-docker/#remove-the-container">with its container</a>.</p>
+<h2 id="what-keeps-going-without-floqix"><a href="#what-keeps-going-without-floqix">What keeps going without Floqix</a></h2>
+<p>A session is at work while Claude is in a turn, or while something it started still runs in the background.</p>
+<table><thead><tr><th scope="col">A session at work</th><th scope="col">Your laptop sleeps</th><th scope="col">Your laptop is offline</th><th scope="col">You close Floqix</th></tr></thead><tbody><tr><th scope="row"><strong>On your local machine</strong></th><td data-column="Your laptop sleeps">It pauses</td><td data-column="Your laptop is offline">It can’t reach Claude</td><td data-column="You close Floqix">It ends, and its chat says so</td></tr><tr><th scope="row"><strong>In a container on your local machine</strong></th><td data-column="Your laptop sleeps">It pauses</td><td data-column="Your laptop is offline">It can’t reach Claude</td><td data-column="You close Floqix">It goes on</td></tr><tr><th scope="row"><strong>In a container on another machine, or on an SSH host</strong></th><td data-column="Your laptop sleeps">It goes on</td><td data-column="Your laptop is offline">It goes on</td><td data-column="You close Floqix">It goes on</td></tr></tbody></table>
+<ul>
+<li>Claude goes on until it’s done or needs you. A question or a permission prompt waits for your answer.</li>
+<li>Queued messages, and sessions waiting their turn, start only while Floqix is open and connected.</li>
+<li>Restarting or updating the host ends the turn, and so does running out of memory there. The chat says so, and your next message goes on from there.</li>
+<li>While a host is offline, its chats show the copy on your local machine. They catch up once it’s back.</li>
+</ul>
+<h2 id="claudes-sign-in-on-a-host"><a href="#claudes-sign-in-on-a-host">Claude’s sign-in on a host</a></h2>
+<p>Each container and SSH host has its own sign-in, as Floqix never copies the one on your local machine. You sign in on Claude’s page, in your browser. <strong>Sign in later</strong> skips that until a chat there needs it.</p>
+<p>To use an API key instead:</p>
+<ul>
+<li><strong>On an SSH host,</strong> set <code>ANTHROPIC_API_KEY</code> in your shell’s profile before you run the command that sets it up. The host server reads it only as it starts. If you change it later, run <code>systemctl <span>--user</span> restart floqix</code>, which ends what Claude is doing there.</li>
+<li><strong>In a container,</strong> give it to <code>docker run</code> with <code><span>-e</span></code>, which means starting the container yourself, as <a href="https://github.com/floqix/floqix/blob/main/app/host/CLAUDE.md#building-and-starting-it">its notes</a> say. On your local machine, <strong>Update</strong> recreates the container without it.</li>
+</ul>
+<h2 id="how-floqix-connects-to-another-machine"><a href="#how-floqix-connects-to-another-machine">How Floqix connects to another machine</a></h2>
+<p>Floqix generates its own SSH key and never reads <code>~/.ssh</code>, so your keys, aliases, and SSH agent have no part in it. Your local machine needs the <code>ssh</code> that comes with Windows, macOS, and most Linux distributions.</p>
+<p>The command that you run on the machine carries a pairing code, which works once, within 15 minutes. With it, Floqix checks that it reached the machine where you ran the command, before it trusts that machine.</p>
+<h2 id="what-works-differently-on-a-host"><a href="#what-works-differently-on-a-host">What works differently on a host</a></h2>
+<p>Floqix is the same in a container and on an SSH host as on your local machine, except for these:</p>
+<dl class="names"><div><dt><strong>Rolling back</strong></dt><dd>Only the conversation goes back. The files stay as they are.</dd></div><div><dt><strong>Files in a message</strong></dt><dd>Images only.</dd></div><div><dt><strong>A project’s folder</strong></dt><dd>You type its path, as you can’t browse for it.</dd></div><div><dt><strong>A session’s CPU and memory</strong></dt><dd>Not measured.</dd></div><div><dt><strong>Commits that Claude reports</strong></dt><dd>You see the title, but not the whole message or a link to GitHub.</dd></div><div><dt><strong>A skill for one session</strong></dt><dd>Not there. <a href="../skills-mcp-servers-and-plugins/#choose-what-claude-has-in-a-project">Turn the skill on for the project</a> instead.</dd></div><div><dt><strong>Files that Claude names</strong></dt><dd>They aren’t links, as they aren’t on your local machine.</dd></div><div><dt><strong>Bypass Permissions</strong></dt><dd>On an SSH host that you set up as root, a message you send in this mode is refused.</dd></div></dl>
+</div>
+<footer>
+<nav class="neighbours" aria-label="Previous and next page"><a class="previous" href="../install/"><span>Previous</span>Install Floqix</a><a class="next" href="../tasks/"><span>Next</span>Tasks</a></nav>
+<p class="updated"><span>Updated <time datetime="2027-01-01">1 January 2027</time> for Floqix v1.12.0</span><a href="https://github.com/floqix/floqix/edit/main/app/doc/pages/containers-and-ssh-hosts.md">Edit this page on GitHub</a></p>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

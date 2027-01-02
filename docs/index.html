@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floqix docs · Desktop app for Claude Code</title>
+<meta name="description" content="Floqix is a desktop app for Claude Code. These pages show what each part of it does, what you can set, and how to get things done.">
+<link rel="canonical" href="https://floqix.com/docs/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Floqix docs · Desktop app for Claude Code">
+<meta property="og:description" content="Floqix is a desktop app for Claude Code. These pages show what each part of it does, what you can set, and how to get things done.">
+<meta property="og:url" content="https://floqix.com/docs/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="assets/docs.js"></script>
+<meta property="og:type" content="website">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="./"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../#download">Download</a><a href="../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="containers-and-ssh-hosts/">Containers and SSH hosts</a></li><li><a href="tasks/">Tasks</a></li><li><a href="skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></li><li><a href="guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="guides/queue-messages/">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../#download">Download</a><a href="../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<div class="home">
+<div class="hero">
+<div>
+<h1>Floqix docs</h1>
+<p class="lead">Floqix is a desktop app for Claude Code. These pages show what each part of it does, what you can set, and how to get things done.</p>
+</div>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="images/window-narrow.webp" width="432" height="568"><img src="images/window.webp" alt="The Floqix window. The sidebar lists sessions in three projects: one needs an answer, one is done, one is working, and one waits its turn. Beside it, a chat asks whether to make an edit, and shows the diff." width="688" height="560"></picture></figure>
+</div>
+<section><h2 id="get-started"><a href="#get-started">Get started</a></h2>
+<ol class="start" role="list"><li><a href="install/">Install Floqix<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>On Windows, macOS, or Linux.</span></li><li><a href="install/#start-your-first-session">Start your first session<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>Choose a folder and give Claude something to do.</span></li></ol>
+</section>
+<div class="columns">
+<div><section><h2 id="features"><a href="#features">Features</a></h2>
+<ul class="topics" role="list"><li><a href="containers-and-ssh-hosts/">Containers and SSH hosts<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>Run Claude Code in Docker or on a Linux server.</span></li><li><a href="tasks/">Tasks<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>Write work down once, and have Claude start on it.</span></li><li><a href="skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>Choose which ones Claude has in each project.</span></li></ul>
+<p>Permission prompts, forks, rollbacks, and the side panel don’t have a page yet. The <a href="https://github.com/floqix/floqix/blob/main/docs/guide.md">guide on GitHub</a> covers them.</p>
+</section>
+<section><h2 id="reference"><a href="#reference">Reference</a></h2>
+<ul class="topics" role="list"><li><a href="settings/">All settings<svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a><span>What each one does, its choices and default, and where it is.</span></li></ul>
+</section></div>
+<div><section><h2 id="how-to-guides"><a href="#how-to-guides">How-to guides</a></h2>
+<ul class="titles" role="list"><li><a href="guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></li><li><a href="guides/claude-code-in-docker/">Run Claude Code in a Docker container</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></li><li><a href="guides/task-list/">Give Claude Code a list of tasks to work through</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></li><li><a href="guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></li><li><a href="guides/queue-messages/">Queue a message while Claude Code is working</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></li></ul>
+</section></div>
+</div>
+<footer>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</div>
+</main>
+</div>
+</body>
+</html>

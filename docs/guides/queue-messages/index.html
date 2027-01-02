@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue a message while Claude Code is working · Floqix docs</title>
+<meta name="description" content="You don’t have to wait for Claude to finish. Send your next message right away, and Floqix holds it until Claude is done with what it’s on.">
+<link rel="canonical" href="https://floqix.com/docs/guides/queue-messages/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Queue a message while Claude Code is working · Floqix docs">
+<meta property="og:description" content="You don’t have to wait for Claude to finish. Send your next message right away, and Floqix holds it until Claude is done with what it’s on.">
+<meta property="og:url" content="https://floqix.com/docs/guides/queue-messages/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../favicon.ico" sizes="32x32">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../apple-touch-icon.png">
+<link rel="preload" href="../../assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="../../assets/docs.js"></script>
+<meta property="og:type" content="article">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Queue a message while Claude Code is working","description":"You don’t have to wait for Claude to finish. Send your next message right away, and Floqix holds it until Claude is done with what it’s on.","url":"https://floqix.com/docs/guides/queue-messages/","image":["https://floqix.com/docs/images/queue.webp"],"dateModified":"2027-01-01","author":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"},"publisher":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://floqix.com/docs/"},{"@type":"ListItem","position":2,"name":"Queue a message while Claude Code is working"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="../../search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../../../#download">Download</a><a href="../../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="../../install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="../../containers-and-ssh-hosts/">Containers and SSH hosts</a></li><li><a href="../../tasks/">Tasks</a></li><li><a href="../../skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="../../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="../../guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></li><li><a href="../../guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="../../guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="../../guides/queue-messages/" aria-current="page">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="../../settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../../../#download">Download</a><a href="../../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<article class="page">
+<header>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="../../">Docs</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span>How-to guides</span></nav>
+<h1>Queue a message while Claude Code is working</h1>
+<p class="lead">You don’t have to wait for Claude to finish. Send your next message right away, and Floqix holds it until Claude is done with what it’s on.</p>
+</header>
+<nav class="sections" aria-labelledby="sections">
+<p id="sections">On this page</p>
+<ul role="list"><li><a href="#queue-a-message">Queue a message</a></li><li><a href="#steer-claude-without-stopping-it">Steer Claude without stopping it</a></li><li><a href="#stop-claude">Stop Claude</a></li><li><a href="#when-the-queue-waits">When the queue waits</a></li></ul>
+</nav>
+<div class="body">
+<h2 id="queue-a-message"><a href="#queue-a-message">Queue a message</a></h2>
+<p>Type it while Claude works and press Enter. It waits above the text box, and Claude gets it when its turn ends. Queue as many as you like: they go one at a time, from the top.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/queue-narrow.webp" width="432" height="588"><img src="../../images/queue.webp" alt="A chat where Claude is working. Two queued messages wait above the text box, each with Steer and buttons to edit, delete, and move it." width="652" height="548"></picture></figure>
+<dl class="names"><div><dt><strong>Change it</strong></dt><dd>Click the pencil.</dd></div><div><dt><strong>Delete it</strong></dt><dd>Click the trash can.</dd></div><div><dt><strong>Move it</strong></dt><dd>Drag it by its handle.</dd></div><div><dt><strong>Send it now</strong></dt><dd>Click <strong>Steer</strong>.</dd></div></dl>
+<h2 id="steer-claude-without-stopping-it"><a href="#steer-claude-without-stopping-it">Steer Claude without stopping it</a></h2>
+<p>To have Claude read a message in the turn it’s on, press Ctrl+Enter (Cmd+Enter on a Mac) instead of Enter. Claude reads it at its next step, such as once the command that it’s running has ended. While the text box is empty, the same keys steer the next message in the queue.</p>
+<p>Steer when Claude is going the wrong way, or to add something it needs now. Queue what can wait.</p>
+<h2 id="stop-claude"><a href="#stop-claude">Stop Claude</a></h2>
+<p>Press Escape. Claude stops and gets everything in the queue at once, as one message. To stop it without sending anything, delete what’s queued first.</p>
+<h2 id="when-the-queue-waits"><a href="#when-the-queue-waits">When the queue waits</a></h2>
+<ul>
+<li><strong>After an error,</strong> it waits until you send something, which goes first.</li>
+<li><strong>While Floqix is closed or can’t reach the host,</strong> nothing is sent, even where Claude goes on without it. The queue is kept and goes on once you’re back. Where closing Floqix ended Claude’s work, as on your local machine, it waits until you send something.</li>
+<li><strong>While you edit a message,</strong> it isn’t sent.</li>
+</ul>
+</div>
+<footer>
+<nav class="neighbours" aria-label="Previous and next page"><a class="previous" href="../../guides/limit-concurrent-sessions/"><span>Previous</span>Limit how many Claude Code sessions run at once</a><a class="next" href="../../settings/"><span>Next</span>All settings</a></nav>
+<p class="updated"><span>Updated <time datetime="2027-01-01">1 January 2027</time> for Floqix v1.12.0</span><a href="https://github.com/floqix/floqix/edit/main/app/doc/pages/guides/queue-messages.md">Edit this page on GitHub</a></p>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks · Floqix docs</title>
+<meta name="description" content="Tasks are work for Claude that you write down once. Start one, and Claude works on it in a new session while its status shows where it stands.">
+<link rel="canonical" href="https://floqix.com/docs/tasks/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Tasks · Floqix docs">
+<meta property="og:description" content="Tasks are work for Claude that you write down once. Start one, and Claude works on it in a new session while its status shows where it stands.">
+<meta property="og:url" content="https://floqix.com/docs/tasks/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="../assets/docs.js"></script>
+<meta property="og:type" content="article">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Tasks","description":"Tasks are work for Claude that you write down once. Start one, and Claude works on it in a new session while its status shows where it stands.","url":"https://floqix.com/docs/tasks/","image":["https://floqix.com/docs/images/tasks.webp"],"dateModified":"2027-01-01","author":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"},"publisher":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://floqix.com/docs/"},{"@type":"ListItem","position":2,"name":"Tasks"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="../search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="../install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="../containers-and-ssh-hosts/">Containers and SSH hosts</a></li><li><a href="../tasks/" aria-current="page">Tasks</a></li><li><a href="../skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="../guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></li><li><a href="../guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="../guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="../guides/queue-messages/">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="../settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<article class="page">
+<header>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="../">Docs</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span>Features</span></nav>
+<h1>Tasks</h1>
+<p class="lead">Tasks are work for Claude that you write down once. Start one, and Claude works on it in a new session while its status shows where it stands.</p>
+</header>
+<nav class="sections" aria-labelledby="sections">
+<p id="sections">On this page</p>
+<ul role="list"><li><a href="#whats-on-the-page">What’s on the page</a></li><li><a href="#give-claude-a-task">Give Claude a task</a></li><li><a href="#what-each-status-means">What each status means</a></li><li><a href="#what-you-can-set">What you can set</a></li><li><a href="#ask-claude-about-your-tasks">Ask Claude about your tasks</a></li><li><a href="#what-happens-when-you-delete-one">What happens when you delete one</a></li></ul>
+</nav>
+<div class="body">
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/tasks-narrow.webp" width="464" height="512"><img src="../images/tasks.webp" alt="The Tasks page. A table lists tasks, each with its project, status, priority, and a button that opens its session." width="704" height="486"></picture></figure>
+<h2 id="whats-on-the-page"><a href="#whats-on-the-page">What’s on the page</a></h2>
+<dl class="names"><div><dt><strong>Group by, Show</strong></dt><dd>Group the list by status or project, and choose which statuses it shows.</dd></div><div><dt><strong>New task</strong></dt><dd>Opens a page for the task’s name, project, and description.</dd></div><div><dt><strong>Search tasks</strong></dt><dd>Finds tasks by words in their name or description. It’s the magnifying glass beside New task.</dd></div><div><dt><strong>Status</strong></dt><dd>Where the task stands. It changes as Claude works, and you can change it with a click.</dd></div><div><dt><strong>Priority</strong></dt><dd>How much the task matters, from Urgent to Low.</dd></div><div><dt><strong>Open</strong></dt><dd>Opens the session that works on the task.</dd></div><div><dt><strong>Start</strong></dt><dd>Has Claude start on a task that has no status yet. Setting its status to To do does the same.</dd></div><div><dt><strong><svg class="icon icon-dots-vertical" role="img" aria-label="Actions" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" color="#6f6f6f"><path d="M12.313 12h-.626m.626-5h-.626m.626 10h-.626"/></svg> menu</strong></dt><dd>Edits the task, marks it as done, or deletes it.</dd></div><div><dt><strong>Add a task by name</strong></dt><dd>Saves a task for later. Type its name and press Enter.</dd></div></dl>
+<h3 id="work-faster-in-the-list"><a href="#work-faster-in-the-list">Work faster in the list</a></h3>
+<ul>
+<li>Drag a row to reorder the list. Of the tasks you start together, the one nearest the top goes first.</li>
+<li>Click a column header to sort by it. A third click brings back your own order.</li>
+<li>Ctrl-click rows (Cmd-click on a Mac), or check their boxes, to start, change, or delete several at once.</li>
+</ul>
+<h2 id="give-claude-a-task"><a href="#give-claude-a-task">Give Claude a task</a></h2>
+<ol class="steps" role="list"><li><h3 id="open-a-new-task"><a href="#open-a-new-task">Open a new task</a></h3>
+<p>Click <strong>Tasks</strong> in the sidebar, then <strong>New task</strong>.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/task-new-narrow.webp" width="464" height="262"><img src="../images/task-new.webp" alt="The top of the Tasks page, with the button New task." width="704" height="236" loading="lazy"></picture></figure>
+</li><li><h3 id="describe-what-you-want-done"><a href="#describe-what-you-want-done">Describe what you want done</a></h3>
+<p>Name the task, choose its project, and say what Claude should do. Claude works in that project’s folder, with its skills and MCP servers. Without a project, it works on your local machine.</p>
+<p>Paste images if they help, or type / to name a skill.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/task-describe-narrow.webp" width="404" height="548"><img src="../images/task-describe.webp" alt="The New task page, with a task’s name, its project, and a description that says what to do and how to tell that it’s done." width="588" height="485" loading="lazy"></picture></figure>
+</li><li><h3 id="click-create-and-start"><a href="#click-create-and-start">Click Create and start</a></h3>
+<p>Claude starts on it in a new session. To save the task for later, click <strong>Create task</strong> instead.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/task-start-narrow.webp" width="404" height="139"><img src="../images/task-start.webp" alt="The foot of the New task page, with the buttons Cancel, Create and start, and Create task." width="588" height="117" loading="lazy"></picture></figure>
+</li></ol>
+<div class="note" role="note"><svg class="icon icon-info" role="img" aria-label="Note" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="M12 16v-5h-.5m0 5h1M12 8.5V8"/></svg><div><p>The tasks of a project work in the same folder, as its other sessions do. Keep apart those that change the same files, or <a href="../guides/limit-concurrent-sessions/">limit the project to one session at a time</a>.</p>
+</div></div>
+<h2 id="what-each-status-means"><a href="#what-each-status-means">What each status means</a></h2>
+<dl class="names with-icons"><div><dt><svg class="icon icon-no-status" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#6f6f6f"><path d="M21 12a9 9 0 0 1-.706 3.5M12 21a9 9 0 0 1-3.5-.706M3 12c0-1.241.251-2.424.706-3.5M12 3c1.241 0 2.424.251 3.5.706m-9.864 1.93A9 9 0 0 1 8.5 3.706m9.864 14.658a9 9 0 0 1-2.864 1.93m2.864-14.658a9 9 0 0 1 1.93 2.864M5.636 18.364a9 9 0 0 1-1.93-2.864"/></svg> <strong>No status</strong></dt><dd>You haven’t started it. Its row has a <strong>Start</strong> button.</dd></div><div><dt><svg class="icon icon-to-do" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#6f6f6f"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/></svg> <strong>To do</strong></dt><dd>You’ve started it. Claude picks it up as soon as it can, or waits its turn while the project is at its limit.</dd></div><div><dt><svg class="icon icon-in-progress" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#1d5ad6"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="M12 17a5 5 0 0 0 0-10z"/></svg> <strong>In progress</strong></dt><dd>Claude is working on it.</dd></div><div><dt><svg class="icon icon-blocked" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#b00020"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-3-6L6 18"/></svg> <strong>Blocked</strong></dt><dd>Claude can’t go on, such as when it lacks access to something, or it stopped on an error.</dd></div><div><dt><svg class="icon icon-user-input" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#a65a00"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="M12 13.496c0-2.003 2-1.503 2-3.506 0-2.659-4-2.659-4 0m2 6.007v-.5"/></svg> <strong>User input</strong></dt><dd>Claude needs your permission or an answer, or ended its turn without saying that it was done.</dd></div><div><dt><svg class="icon icon-review" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#a65a00"><path d="M2.55 13.406c-.272-.373-.408-.56-.502-.92a2.5 2.5 0 0 1 0-.971c.094-.361.23-.548.502-.92C4.039 8.55 7.303 5 12 5s7.961 3.55 9.45 5.594c.272.373.408.56.502.92a2.5 2.5 0 0 1 0 .971c-.094.361-.23.548-.502.92C19.961 15.45 16.697 19 12 19s-7.961-3.55-9.45-5.594"/><path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg> <strong>Review</strong></dt><dd>Claude has finished, and the work is ready for you to check.</dd></div><div><dt><svg class="icon icon-done" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" color="#12803c"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="m8.667 12.633 1.505 1.721a1 1 0 0 0 1.564-.073L15.333 9.3"/></svg> <strong>Done</strong></dt><dd>Nothing is left to check. Done tasks are hidden at first.</dd></div></dl>
+<p>Claude sets Review and Done itself, or you do. Floqix sets In progress, User input, and Blocked as the session goes.</p>
+<h2 id="what-you-can-set"><a href="#what-you-can-set">What you can set</a></h2>
+<table><thead><tr><th scope="col">Setting</th><th scope="col">Choices</th><th scope="col">Default</th></tr></thead><tbody><tr><th scope="row"><strong>Status</strong><br>Where the task stands. Setting it to To do has Claude start on it.<br><small>The task’s row or its page</small></th><td data-column="Choices">No status, To do, In progress, Blocked, User input, Review, Done</td><td data-column="Default">No status</td></tr><tr><th scope="row"><strong>Priority</strong><br>How much the task matters to you. It doesn’t change which goes first.<br><small>The task’s row or its page</small></th><td data-column="Choices">Urgent, High, Medium, Low, No priority</td><td data-column="Default">No priority</td></tr><tr><th scope="row"><strong>Project</strong><br>Where Claude works on the task.<br><small>The task’s row or its page</small></th><td data-column="Choices">Any of your projects, No project</td><td data-column="Default">No project at first, then the one you chose last</td></tr><tr><th scope="row"><strong>Group by</strong><br>What the list is divided by.<br><small>Above the list</small></th><td data-column="Choices">None, Status, Project</td><td data-column="Default">None</td></tr><tr><th scope="row"><strong>Show</strong><br>Which statuses are in the list.<br><small>Above the list</small></th><td data-column="Choices">Each status, on or off</td><td data-column="Default">All but Done</td></tr></tbody></table>
+<h2 id="ask-claude-about-your-tasks"><a href="#ask-claude-about-your-tasks">Ask Claude about your tasks</a></h2>
+<p>In any session, ask Claude about your tasks. You can also type <code>/task</code> and what you want done. Claude can create a task, change one, and set its status, but only you can start one. It deletes a task only once you allow it.</p>
+<h2 id="what-happens-when-you-delete-one"><a href="#what-happens-when-you-delete-one">What happens when you delete one</a></h2>
+<p>Deleting a task can’t be undone, so Floqix asks first. The session that worked on it stays. Deleting the session leaves the task, which you can start again in a new one.</p>
+<p>Tasks are kept on your local machine. Floqix doesn’t import them from an issue tracker or send them to one.</p>
+</div>
+<footer>
+<nav class="neighbours" aria-label="Previous and next page"><a class="previous" href="../containers-and-ssh-hosts/"><span>Previous</span>Containers and SSH hosts</a><a class="next" href="../skills-mcp-servers-and-plugins/"><span>Next</span>Skills, MCP servers, and plugins</a></nav>
+<p class="updated"><span>Updated <time datetime="2027-01-01">1 January 2027</time> for Floqix v1.12.0</span><a href="https://github.com/floqix/floqix/edit/main/app/doc/pages/tasks.md">Edit this page on GitHub</a></p>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

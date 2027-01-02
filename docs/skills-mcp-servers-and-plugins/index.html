@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills, MCP servers, and plugins · Floqix docs</title>
+<meta name="description" content="Turn your Claude Code skills, MCP servers, and plugins on or off for each project, on your local machine, in a container, or on an SSH host.">
+<link rel="canonical" href="https://floqix.com/docs/skills-mcp-servers-and-plugins/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Skills, MCP servers, and plugins · Floqix docs">
+<meta property="og:description" content="Turn your Claude Code skills, MCP servers, and plugins on or off for each project, on your local machine, in a container, or on an SSH host.">
+<meta property="og:url" content="https://floqix.com/docs/skills-mcp-servers-and-plugins/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.ico" sizes="32x32">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="../assets/docs.js"></script>
+<meta property="og:type" content="article">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Skills, MCP servers, and plugins","description":"Turn your Claude Code skills, MCP servers, and plugins on or off for each project, on your local machine, in a container, or on an SSH host.","url":"https://floqix.com/docs/skills-mcp-servers-and-plugins/","image":["https://floqix.com/docs/images/project-skills.webp"],"dateModified":"2027-01-01","author":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"},"publisher":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://floqix.com/docs/"},{"@type":"ListItem","position":2,"name":"Skills, MCP servers, and plugins"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="../search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="../install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="../containers-and-ssh-hosts/">Containers and SSH hosts</a></li><li><a href="../tasks/">Tasks</a></li><li><a href="../skills-mcp-servers-and-plugins/" aria-current="page">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="../guides/claude-code-in-docker/">Run Claude Code in a Docker container</a></li><li><a href="../guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="../guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="../guides/queue-messages/">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="../settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../../#download">Download</a><a href="../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<article class="page">
+<header>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="../">Docs</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span>Features</span></nav>
+<h1>Skills, MCP servers, and plugins</h1>
+<p class="lead">Turn your Claude Code skills, MCP servers, and plugins on or off for each project, on your local machine, in a container, or on an SSH host.</p>
+</header>
+<nav class="sections" aria-labelledby="sections">
+<p id="sections">On this page</p>
+<ul role="list"><li><a href="#choose-what-claude-has-in-a-project">Choose what Claude has in a project</a></li><li><a href="#add-your-skills">Add your skills</a></li><li><a href="#add-mcp-servers-and-plugins">Add MCP servers and plugins</a></li><li><a href="#resync-your-projects-after-a-change">Resync your projects after a change</a></li><li><a href="#use-a-skill-in-one-session">Use a skill in one session</a></li><li><a href="#see-or-remove-what-you-have">See or remove what you have</a></li><li><a href="#what-floqix-copies">What Floqix copies</a></li></ul>
+</nav>
+<div class="body">
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/project-skills-narrow.webp" width="432" height="735"><img src="../images/project-skills.webp" alt="The page of a project in a container, on its Skills tab, with a switch for each skill and MCP server. One of each is off, and the rest are on." width="660" height="764"></picture></figure>
+<h2 id="choose-what-claude-has-in-a-project"><a href="#choose-what-claude-has-in-a-project">Choose what Claude has in a project</a></h2>
+<p>Claude has all your skills, MCP servers, and plugins in every project until you turn some off.</p>
+<ol class="steps" role="list"><li><h3 id="open-the-projects-page"><a href="#open-the-projects-page">Open the project’s page</a></h3>
+<p>In the sidebar, open the project’s <svg class="icon icon-dots-vertical" role="img" aria-label="actions" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" color="#6f6f6f"><path d="M12.313 12h-.626m.626-5h-.626m.626 10h-.626"/></svg> menu and click <strong>Project settings</strong>. When you create a project, its page opens by itself.</p>
+<figure><picture><img src="../images/project-menu.webp" alt="A project in the sidebar with its menu open: Rename, Project settings, and Delete project." width="434" height="162" loading="lazy"></picture></figure>
+</li><li><h3 id="click-a-switch"><a href="#click-a-switch">Click a switch</a></h3>
+<p>On the <strong>Skills</strong> tab, turn off what Claude doesn’t need in this project. There’s nothing to save.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/project-skills-switch-narrow.webp" width="404" height="360"><img src="../images/project-skills-switch.webp" alt="The MCP servers on a project’s page, each with a switch. One of them is off." width="588" height="360" loading="lazy"></picture></figure>
+</li></ol>
+<p>Each of the project’s sessions has the change from your next message on. One with a command or subagent still running in the background gets it once that’s done. Your other projects stay as they are, and so does Claude Code in a terminal.</p>
+<div class="note" role="note"><svg class="icon icon-info" role="img" aria-label="Note" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/><path d="M12 16v-5h-.5m0 5h1M12 8.5V8"/></svg><div><p>In a container or on an SSH host, this needs version 1.12.0 or later there. The <a href="../containers-and-ssh-hosts/#reconnect-update-or-remove-a-host">Hosts page</a> shows the version and has <strong>Update</strong>.</p>
+</div></div>
+<h3 id="what-has-no-switch"><a href="#what-has-no-switch">What has no switch</a></h3>
+<ul>
+<li><strong>What’s in the project’s own files,</strong> such as <code>.claude/skills</code> and <code>.mcp.json</code>. Claude has it whatever the switches say, and uses it rather than one of yours with the same name. The one exception is a skill in your <code>~/.claude/skills</code>: turning it off hides the project’s skill of that name too.</li>
+<li><strong>What you’ve set up in Claude Code on a host yourself.</strong> It stays there, and comes before a copy of yours with the same name.</li>
+<li><strong>What comes with Floqix or Claude Code,</strong> and what your organization manages.</li>
+</ul>
+<h2 id="add-your-skills"><a href="#add-your-skills">Add your skills</a></h2>
+<p>Floqix lists the skills that you add from a folder, such as <code>~/.claude/skills</code> or a repository that your team shares. Each skill stays in its folder, so you go on editing it there.</p>
+<ol class="steps" role="list"><li><h3 id="choose-a-folder"><a href="#choose-a-folder">Choose a folder</a></h3>
+<p>Click <strong>Skills</strong> in the sidebar, then <strong>Add skills</strong>, and choose the folder. Floqix looks for skills in it and in the folders inside it.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/skills-add-narrow.webp" width="404" height="140"><img src="../images/skills-add.webp" alt="The top of the Skills page, with its three tabs and the button Add skills." width="588" height="138" loading="lazy"></picture></figure>
+</li><li><h3 id="add-the-ones-you-want"><a href="#add-the-ones-you-want">Add the ones you want</a></h3>
+<p>Uncheck those you don’t want, then click <strong>Add 3 skills</strong>, or however many are checked. They’re on in all your projects from then on.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/skills-found-narrow.webp" width="346" height="251"><img src="../images/skills-found.webp" alt="Three skills found in a folder, each with a checkbox and what it’s for, and the button Add 3 skills." width="538" height="251" loading="lazy"></picture></figure>
+</li></ol>
+<h2 id="add-mcp-servers-and-plugins"><a href="#add-mcp-servers-and-plugins">Add MCP servers and plugins</a></h2>
+<p>You add these in Claude Code. Floqix finds a new one when you open the Skills page, and it’s on in all your projects from then on.</p>
+<dl class="names"><div><dt><strong>An MCP server</strong></dt><dd>In a terminal, run <a href="https://code.claude.com/docs/en/mcp"><code>claude mcp add</code></a> with <code><span>--scope</span> user</code>. Without that, Claude Code sets the server up for one folder alone, and Floqix doesn’t list it or copy it.</dd></div><div><dt><strong>A plugin</strong></dt><dd>In a terminal, run <a href="https://code.claude.com/docs/en/plugins/install"><code>claude plugin install</code></a>, or type <code>/plugin</code> in Claude Code.</dd></div><div><dt><strong>A connector</strong></dt><dd>Add it to your claude.ai account.</dd></div></dl>
+<h2 id="resync-your-projects-after-a-change"><a href="#resync-your-projects-after-a-change">Resync your projects after a change</a></h2>
+<p>Floqix copies each skill, MCP server, and plugin to your projects once. When you change a skill, update a plugin, or change a server’s configuration, the copies stay as they were until you resync them.</p>
+<ol class="steps" role="list"><li><h3 id="open-whats-out-of-sync"><a href="#open-whats-out-of-sync">Open what’s out of sync</a></h3>
+<p>On the Skills page, a row says how many projects have an older copy, such as <strong>2 out of sync</strong>. Click it, then click the <strong>Projects</strong> tab.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/skills-out-of-sync-narrow.webp" width="404" height="242"><img src="../images/skills-out-of-sync.webp" alt="Three skills on the Skills page. Two say Synced, and one says 2 out of sync." width="588" height="241" loading="lazy"></picture></figure>
+</li><li><h3 id="click-resync"><a href="#click-resync">Click Resync</a></h3>
+<p><strong>Resync 2 projects</strong> copies yours to each project that needs it. To do one project alone, click <strong>Resync</strong> in its row.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/skill-projects-narrow.webp" width="404" height="336"><img src="../images/skill-projects.webp" alt="The Projects tab of a skill. Two projects are out of sync, each with Resync in its row, and over them is the button Resync 2 projects." width="588" height="333" loading="lazy"></picture></figure>
+</li></ol>
+<div class="note warning" role="note"><svg class="icon icon-warning" role="img" aria-label="Warning" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5V14m0 3.247v-.5m-6.02-5.985C8.608 5.587 9.92 3 12 3s3.393 2.587 6.02 7.762l.327.644c2.182 4.3 3.274 6.45 2.287 8.022C19.648 21 17.208 21 12.327 21h-.654c-4.88 0-7.321 0-8.307-1.572s.105-3.722 2.287-8.022z"/></svg><div><p>A resync overwrites what was changed in the project’s copy, without asking first.</p>
+</div></div>
+<p>On your local machine, Claude uses your MCP servers, your plugins, and the skills in <code>~/.claude/skills</code> where they are, so only your other skills need a resync there.</p>
+<h3 id="what-each-status-means"><a href="#what-each-status-means">What each status means</a></h3>
+<dl class="names"><div><dt><strong>Synced</strong></dt><dd>The copy is the same as yours.</dd></div><div><dt><strong>Out of sync</strong></dt><dd>Yours has changed since, or the copy was changed or deleted in the project.</dd></div><div><dt><strong>Couldn’t sync</strong></dt><dd>It says why. Once you’ve fixed that, click <strong>Try again</strong>.</dd></div><div><dt><strong>Can’t be copied</strong></dt><dd>It says why, such as that the skill is over 20 MB.</dd></div><div><dt><strong>Offline</strong></dt><dd>Floqix can’t reach the container or SSH host. What’s missing there is copied once it’s back.</dd></div><div><dt><strong>Can’t check</strong></dt><dd>The container or SSH host needs an update, on the Hosts page.</dd></div><div><dt><strong>Folder not found</strong></dt><dd>The project’s folder isn’t there.</dd></div><div><dt><strong>Off</strong></dt><dd>You’ve turned it off in that project.</dd></div></dl>
+<h2 id="use-a-skill-in-one-session"><a href="#use-a-skill-in-one-session">Use a skill in one session</a></h2>
+<p>On your local machine, a session can have a skill that’s off in its project. Click <strong>+</strong> under the text box, then <strong>Skills</strong>, and click the skill. Claude has it at once, in that session alone. Click it again to uninstall it.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/session-skills-narrow.webp" width="404" height="369"><img src="../images/session-skills.webp" alt="The menu that + opens, on its list of skills. One that’s off in the project has Install beside it." width="588" height="357" loading="lazy"></picture></figure>
+<p>In a container or on an SSH host, <strong>Skills</strong> opens the project’s page instead, as Claude there can’t read the folders on your local machine.</p>
+<h2 id="see-or-remove-what-you-have"><a href="#see-or-remove-what-you-have">See or remove what you have</a></h2>
+<p><strong>Skills</strong>, in the sidebar, lists the skills you’ve added, and the MCP servers and plugins that Claude Code on your local machine has in every project. Click one to see more of it.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../images/mcp-servers-narrow.webp" width="432" height="464"><img src="../images/mcp-servers.webp" alt="The MCP servers tab of the Skills page. Two servers say how many tools they have, one failed, and one needs a sign-in." width="660" height="446" loading="lazy"></picture></figure>
+<table><thead><tr><th scope="col">Tab</th><th scope="col">What it shows</th><th scope="col">What you can do</th></tr></thead><tbody><tr><th scope="row"><strong>Skills</strong></th><td data-column="What it shows">The skills you’ve added, with their instructions and files</td><td data-column="What you can do">Add skills, or take one off the list. Its folder stays.</td></tr><tr><th scope="row"><strong>MCP servers</strong></th><td data-column="What it shows">Whether each server is connected, its tools, and how it runs</td><td data-column="What you can do">Check one again, or remove it.</td></tr><tr><th scope="row"><strong>Plugins</strong></th><td data-column="What it shows">What each plugin gives Claude, and why one failed to load</td><td data-column="What you can do">Disable, enable, or uninstall one.</td></tr></tbody></table>
+<div class="note warning" role="note"><svg class="icon icon-warning" role="img" aria-label="Warning" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5V14m0 3.247v-.5m-6.02-5.985C8.608 5.587 9.92 3 12 3s3.393 2.587 6.02 7.762l.327.644c2.182 4.3 3.274 6.45 2.287 8.022C19.648 21 17.208 21 12.327 21h-.654c-4.88 0-7.321 0-8.307-1.572s.105-3.722 2.287-8.022z"/></svg><div><p>Removing a server, or disabling or uninstalling a plugin, changes your Claude Code, so it holds in a terminal too. To take one from a single project, use its switch on the project’s page.</p>
+</div></div>
+<ul>
+<li><strong>Removing a server that you added yourself</strong> deletes its configuration. One that comes from somewhere else, such as your claude.ai account, is only blocked, and <strong>Put back</strong> on its page undoes that.</li>
+<li><strong>A server that says Needs sign-in</strong> works once you’ve signed in. Run <code>/mcp</code> in Claude Code, in a terminal, or for a connector, sign in on claude.ai.</li>
+</ul>
+<h2 id="what-floqix-copies"><a href="#what-floqix-copies">What Floqix copies</a></h2>
+<p>The copies of what’s on are in a <code>.floqix</code> folder in the project’s folder. In a container or on an SSH host, they’re what Claude works from. Git ignores the folder, and turning something off deletes its copy.</p>
+<div class="note warning" role="note"><svg class="icon icon-warning" role="img" aria-label="Warning" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5V14m0 3.247v-.5m-6.02-5.985C8.608 5.587 9.92 3 12 3s3.393 2.587 6.02 7.762l.327.644c2.182 4.3 3.274 6.45 2.287 8.022C19.648 21 17.208 21 12.327 21h-.654c-4.88 0-7.321 0-8.307-1.572s.105-3.722 2.287-8.022z"/></svg><div><p>An MCP server is copied with the tokens in its configuration, to containers and SSH hosts too. On Windows, anyone who can read the project’s folder can read them.</p>
+</div></div>
+<ul>
+<li><strong>A sign-in that you made with <code>/mcp</code></strong> isn’t copied.</li>
+<li><strong>A server that runs a program</strong> needs that program on the host.</li>
+<li><strong>A copy outlives what it was made from.</strong> When you remove a skill, a server, or a plugin, its copies stay in your projects, tokens included. Turn it off in each project first.</li>
+<li><strong>Some things aren’t copied:</strong> skills and plugins over 20 MB, or with a link that leads out of their folder, the connectors of your claude.ai account, and skills in <code>~/.claude/skills</code> that you haven’t added to Floqix.</li>
+</ul>
+</div>
+<footer>
+<nav class="neighbours" aria-label="Previous and next page"><a class="previous" href="../tasks/"><span>Previous</span>Tasks</a><a class="next" href="../guides/claude-code-over-ssh/"><span>Next</span>Run Claude Code on a remote server over SSH</a></nav>
+<p class="updated"><span>Updated <time datetime="2027-01-01">1 January 2027</time> for Floqix v1.12.0</span><a href="https://github.com/floqix/floqix/edit/main/app/doc/pages/skills-mcp-servers-and-plugins.md">Edit this page on GitHub</a></p>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

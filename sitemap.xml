@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://floqix.com/</loc></url>
+  <url><loc>https://floqix.com/releases/</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://floqix.com/docs/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/install/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/containers-and-ssh-hosts/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/tasks/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/skills-mcp-servers-and-plugins/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/guides/claude-code-over-ssh/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/guides/claude-code-in-docker/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/guides/task-list/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/guides/limit-concurrent-sessions/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/guides/queue-messages/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://floqix.com/docs/settings/</loc><lastmod>2027-01-01</lastmod></url>
+</urlset>

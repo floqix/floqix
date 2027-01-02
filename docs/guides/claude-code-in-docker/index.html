@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Claude Code in a Docker container · Floqix docs</title>
+<meta name="description" content="Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets the container’s files and none of the machine’s folders.">
+<link rel="canonical" href="https://floqix.com/docs/guides/claude-code-in-docker/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Run Claude Code in a Docker container · Floqix docs">
+<meta property="og:description" content="Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets the container’s files and none of the machine’s folders.">
+<meta property="og:url" content="https://floqix.com/docs/guides/claude-code-in-docker/">
+<meta property="og:site_name" content="Floqix">
+<meta property="og:image" content="https://floqix.com/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../favicon.ico" sizes="32x32">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../apple-touch-icon.png">
+<link rel="preload" href="../../assets/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/docs.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('docs-theme') ?? ''; } catch {}</script>
+<script type="module" src="../../assets/docs.js"></script>
+<meta property="og:type" content="article">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Run Claude Code in a Docker container","description":"Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets the container’s files and none of the machine’s folders.","url":"https://floqix.com/docs/guides/claude-code-in-docker/","image":["https://floqix.com/docs/images/add-host-container.webp"],"dateModified":"2027-01-01","author":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"},"publisher":{"@type":"Organization","name":"Floqix","url":"https://floqix.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Docs","item":"https://floqix.com/docs/"},{"@type":"ListItem","position":2,"name":"Run Claude Code in a Docker container"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header class="header">
+<button class="menu" type="button" popovertarget="pages" aria-label="All pages"><svg class="icon icon-menu" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15m-15 5.5h15"/></svg><svg class="icon icon-x" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<a class="brand" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="256" height="198.78" viewBox="0 0 256 198.78"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#5A6BB0" stroke="#5A6BB0" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#2A3570" stroke="#2A3570" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#C08400" stroke="#C08400" stroke-width="7.05" stroke-linejoin="round"/></svg>Floqix <span>Docs</span></a>
+<div class="search" role="search" data-index="../../search.json" data-guide="https://github.com/floqix/floqix/blob/main/docs/guide.md">
+<label><svg class="icon icon-search" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08"/></svg><input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
+</div>
+<div class="header-end"><nav class="links" aria-label="Floqix"><a href="../../../#download">Download</a><a href="../../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a></nav><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</header>
+<div class="shell">
+<nav class="pages" id="pages" aria-label="Docs" popover>
+<p id="group-0">Get started</p>
+<ul role="list" aria-labelledby="group-0"><li><a href="../../install/">Install Floqix</a></li></ul>
+<p id="group-1">Features</p>
+<ul role="list" aria-labelledby="group-1"><li><a href="../../containers-and-ssh-hosts/">Containers and SSH hosts</a></li><li><a href="../../tasks/">Tasks</a></li><li><a href="../../skills-mcp-servers-and-plugins/">Skills, MCP servers, and plugins</a></li></ul>
+<p id="group-2">How-to guides</p>
+<ul role="list" aria-labelledby="group-2"><li><a href="../../guides/claude-code-over-ssh/">Run Claude Code on a remote server over SSH</a></li><li><a href="../../guides/claude-code-in-docker/" aria-current="page">Run Claude Code in a Docker container</a></li><li><a href="../../guides/task-list/">Give Claude Code a list of tasks to work through</a></li><li><a href="../../guides/limit-concurrent-sessions/">Limit how many Claude Code sessions run at once</a></li><li><a href="../../guides/queue-messages/">Queue a message while Claude Code is working</a></li></ul>
+<p id="group-3">Reference</p>
+<ul role="list" aria-labelledby="group-3"><li><a href="../../settings/">All settings</a></li></ul>
+<div class="pages-more"><a href="../../../#download">Download</a><a href="../../../releases/">Release notes</a><a href="https://github.com/floqix/floqix">GitHub</a><button class="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="icon icon-moon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808"/></svg><svg class="icon icon-sun" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2"/></svg></button></div>
+</nav>
+<main id="content" tabindex="-1">
+<article class="page">
+<header>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="../../">Docs</a><svg class="icon icon-chevron-right" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span>How-to guides</span></nav>
+<h1>Run Claude Code in a Docker container</h1>
+<p class="lead">Floqix can run Claude Code in a container, on your local machine or on another one. Claude gets the container’s files and none of the machine’s folders.</p>
+</header>
+<nav class="sections" aria-labelledby="sections">
+<p id="sections">On this page</p>
+<ul role="list"><li><a href="#what-you-need">What you need</a></li><li><a href="#start-a-container-on-your-local-machine">Start a container on your local machine</a></li><li><a href="#use-a-container-on-another-machine">Use a container on another machine</a></li><li><a href="#what-claude-has-in-the-container">What Claude has in the container</a></li><li><a href="#what-the-container-keeps">What the container keeps</a></li><li><a href="#if-the-container-doesnt-start">If the container doesn’t start</a></li><li><a href="#remove-the-container">Remove the container</a></li></ul>
+</nav>
+<div class="body">
+<h2 id="what-you-need"><a href="#what-you-need">What you need</a></h2>
+<ul class="needs" role="list"><li><svg class="icon icon-check" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 13.626 1.606 1.722c.886.95 1.329 1.424 1.825 1.574.436.131.9.096 1.315-.1.473-.224.852-.761 1.612-1.836L18 7"/></svg><span><strong>Docker.</strong> Running, and your user has to be able to use it. On another Linux machine, Floqix’s command installs it for you.</span></li><li><svg class="icon icon-check" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 13.626 1.606 1.722c.886.95 1.329 1.424 1.825 1.574.436.131.9.096 1.315-.1.473-.224.852-.761 1.612-1.836L18 7"/></svg><span><strong>Claude account.</strong> To sign in with in the container, which has its own sign-in. You can <a href="../../containers-and-ssh-hosts/#claudes-sign-in-on-a-host">use an API key</a> instead.</span></li></ul>
+<p>Each machine has at most one Floqix container, named <code>floqix</code>. All your projects there share it, with its files and its sign-in to Claude.</p>
+<h2 id="start-a-container-on-your-local-machine"><a href="#start-a-container-on-your-local-machine">Start a container on your local machine</a></h2>
+<p>There’s nothing to run in a terminal, and no port opens.</p>
+<ol class="steps" role="list"><li><h3 id="add-a-container"><a href="#add-a-container">Add a container</a></h3>
+<p>Click <strong>+</strong> beside <strong>Projects</strong> in the sidebar, then <strong>Add a container or host</strong>, then <strong>Container</strong>.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/add-host-container-narrow.webp" width="352" height="402"><img src="../../images/add-host-container.webp" alt="The dialog Add a container or host, with Container and SSH host, and what each means for Claude." width="560" height="368"></picture></figure>
+</li><li><h3 id="enter-localhost-as-the-address"><a href="#enter-localhost-as-the-address">Enter localhost as the address</a></h3>
+<p>Floqix downloads the image, about 130 MB, starts the container, and installs Claude Code in it.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-starting-narrow.webp" width="354" height="294"><img src="../../images/container-starting.webp" alt="The Add a container dialog, with localhost as the address, and port 2222. Under them, the container is starting." width="546" height="274" loading="lazy"></picture></figure>
+</li><li><h3 id="sign-claude-in"><a href="#sign-claude-in">Sign Claude in</a></h3>
+<p>Click <strong>Sign in with your browser</strong> and sign in on Claude’s own page.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-sign-in-narrow.webp" width="356" height="217"><img src="../../images/container-sign-in.webp" alt="The last step in the Add a container dialog, Sign Claude in, with the buttons Sign in with your browser and Use a code instead." width="548" height="163" loading="lazy"></picture></figure>
+</li><li><h3 id="create-a-project-in-the-container"><a href="#create-a-project-in-the-container">Create a project in the container</a></h3>
+<p>Click <strong>New project on localhost</strong> and enter a name. Keep the folder <code>/home/claude</code> or enter another one that’s in the container already.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-project-narrow.webp" width="352" height="432"><img src="../../images/container-project.webp" alt="The New project dialog for the container, with a name and the folder /home/claude filled in. Under it, Floqix says which folders stay when the container is recreated." width="560" height="410" loading="lazy"></picture></figure>
+</li><li><h3 id="start-a-session"><a href="#start-a-session">Start a session</a></h3>
+<p>The project’s own page opens. Click <strong>New session</strong> there.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-new-session-narrow.webp" width="404" height="134"><img src="../../images/container-new-session.webp" alt="The top of the project’s own page, with its name, its folder in the container, and the button New session." width="588" height="134" loading="lazy"></picture></figure>
+</li><li><h3 id="have-claude-clone-your-repository"><a href="#have-claude-clone-your-repository">Have Claude clone your repository</a></h3>
+<p>Your code isn’t in the container yet, so ask Claude to clone it. For a private repository on GitHub, Claude can run <code>gh auth login <span>--web</span></code> and give you the code to enter.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-session-narrow.webp" width="432" height="408"><img src="../../images/container-session.webp" alt="A session in the container, where Claude has cloned a repository and run its tests." width="688" height="520" loading="lazy"></picture></figure>
+</li></ol>
+<h2 id="use-a-container-on-another-machine"><a href="#use-a-container-on-another-machine">Use a container on another machine</a></h2>
+<p>The machine can run Linux, macOS, or Windows, on x86-64 or ARM64, though so far Floqix is tested only with Linux machines here. It has to allow inbound connections from your laptop on TCP port 2222, or on another one that you enter.</p>
+<ol class="steps" role="list"><li><h3 id="start-docker-desktop-there-on-macos-or-windows"><a href="#start-docker-desktop-there-on-macos-or-windows">Start Docker Desktop there, on macOS or Windows</a></h3>
+<p>On Linux, skip this: the command installs Docker if it isn’t there.</p>
+</li><li><h3 id="add-a-container-with-the-machines-address"><a href="#add-a-container-with-the-machines-address">Add a container with the machine’s address</a></h3>
+<p>Click <strong>+</strong> beside <strong>Projects</strong>, then <strong>Add a container or host</strong>, then <strong>Container</strong>, and enter the machine’s hostname or IP address.</p>
+</li><li><h3 id="run-the-command-on-that-machine"><a href="#run-the-command-on-that-machine">Run the command on that machine</a></h3>
+<p>Choose its operating system above the command, click <strong>Copy</strong>, and run it there. Floqix connects by itself once the container is up.</p>
+<figure><picture><source media="(max-width: 37.5rem)" srcset="../../images/container-command-narrow.webp" width="342" height="454"><img src="../../images/container-command.webp" alt="The command in the Add a container dialog. Above it are its two versions, for Linux and for macOS or Windows, and the button Copy." width="534" height="361" loading="lazy"></picture></figure>
+</li><li><h3 id="sign-claude-in-and-create-a-project"><a href="#sign-claude-in-and-create-a-project">Sign Claude in and create a project</a></h3>
+<p>This is the same as on your local machine.</p>
+</li></ol>
+<p>The command is one <code>docker run</code>. It runs as root with Docker’s socket, to start the container and authorize the key that Floqix connects with. The container that Claude works in doesn’t get the socket.</p>
+<h2 id="what-claude-has-in-the-container"><a href="#what-claude-has-in-the-container">What Claude has in the container</a></h2>
+<dl class="names"><div><dt><strong>Files</strong></dt><dd>Those in the container and none of the machine’s folders. What comes from your laptop is the images you attach and the <a href="../../skills-mcp-servers-and-plugins/#what-floqix-copies">copies of your skills, MCP servers, and plugins</a> in each project, with your MCP servers’ tokens.</dd></div><div><dt><strong>Tools</strong></dt><dd>Git, the GitHub CLI, and Node.js without npm, on Debian.</dd></div><div><dt><strong>Rights</strong></dt><dd><code>sudo</code> with no password, so Claude can install what else a project needs.</dd></div><div><dt><strong>Network</strong></dt><dd>All that the machine can reach, with no restrictions.</dd></div><div><dt><strong>Ports</strong></dt><dd>None are published for what Claude runs, so you can’t open a dev server in the container at <code>localhost</code>.</dd></div></dl>
+<h2 id="what-the-container-keeps"><a href="#what-the-container-keeps">What the container keeps</a></h2>
+<p>Docker volumes keep <code>/home/claude</code>, <code>/workspace</code>, and Claude’s sign-in and history.</p>
+<div class="note warning" role="note"><svg class="icon icon-warning" role="img" aria-label="Warning" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5V14m0 3.247v-.5m-6.02-5.985C8.608 5.587 9.92 3 12 3s3.393 2.587 6.02 7.762l.327.644c2.182 4.3 3.274 6.45 2.287 8.022C19.648 21 17.208 21 12.327 21h-.654c-4.88 0-7.321 0-8.307-1.572s.105-3.722 2.287-8.022z"/></svg><div><p>Everything else is lost when the container is recreated, such as what Claude installed with <code>sudo</code>. On your local machine, updating the container recreates it. On another machine, so does running the command again, if there’s a newer image or you’ve changed the port.</p>
+</div></div>
+<p>Claude Code updates itself to its latest stable version each time the container starts.</p>
+<h2 id="if-the-container-doesnt-start"><a href="#if-the-container-doesnt-start">If the container doesn’t start</a></h2>
+<h3 id="docker-isnt-installed"><a href="#docker-isnt-installed">Docker isn’t installed</a></h3>
+<p>Install Docker Desktop, or Docker Engine on Linux, and start it. If Floqix doesn’t go on by itself then, close it and open it again.</p>
+<h3 id="docker-isnt-running"><a href="#docker-isnt-running">Docker isn’t running</a></h3>
+<p>Start it, such as by opening Docker Desktop, and Floqix goes on by itself.</p>
+<h3 id="your-user-isnt-allowed-to-use-docker"><a href="#your-user-isnt-allowed-to-use-docker">Your user isn’t allowed to use Docker</a></h3>
+<p>Add your user to the <code>docker</code> group, as <a href="https://docs.docker.com/engine/install/linux-postinstall/">Docker’s steps for Linux</a> say, then log out and back in.</p>
+<h3 id="the-containers-image-didnt-download"><a href="#the-containers-image-didnt-download">The container’s image didn’t download</a></h3>
+<p>Check your internet connection. If Floqix says that Docker’s disk is full, make some room on it. Then click <strong>Try again</strong>.</p>
+<h3 id="the-container-is-from-an-older-version-of-floqix"><a href="#the-container-is-from-an-older-version-of-floqix">The container is from an older version of Floqix</a></h3>
+<p>Remove it with <code>docker rm <span>-f</span> floqix</code>, then click <strong>Try again</strong>. Floqix starts a new one, with your projects and sign-ins still in it. If the container is from a newer version instead, update Floqix.</p>
+<h3 id="still-no-answer"><a href="#still-no-answer">Still no answer</a></h3>
+<p>This is about a container on another machine. If the command has finished there, allow inbound connections on port 2222 in the machine’s firewall, and check the address.</p>
+<h2 id="remove-the-container"><a href="#remove-the-container">Remove the container</a></h2>
+<p>First remove it in Floqix: open <strong>Hosts</strong>, click the container, then click <strong>Remove host</strong>. That also deletes its projects and sessions in Floqix and ends what Claude is doing there.</p>
+<p>Then run this on the machine that has the container. On Linux, put <code>sudo</code> in front if your user isn’t in the <code>docker</code> group.</p>
+<div class="code"><div class="code-head"><span>On the container’s machine</span><button class="copy" type="button">Copy</button></div><pre><code>docker rm <span>-f</span> floqix</code></pre></div>
+<p>Its volumes stay, so a new container starts with the same files and sign-in. To delete those too:</p>
+<div class="code"><div class="code-head"><span>On the container’s machine</span><button class="copy" type="button">Copy</button></div><pre><code>docker volume rm <span>floqix-home</span> <span>floqix-claude</span> <span>floqix-workspace</span> <span>floqix-server</span></code></pre></div>
+</div>
+<footer>
+<nav class="neighbours" aria-label="Previous and next page"><a class="previous" href="../../guides/claude-code-over-ssh/"><span>Previous</span>Run Claude Code on a remote server over SSH</a><a class="next" href="../../guides/task-list/"><span>Next</span>Give Claude Code a list of tasks to work through</a></nav>
+<p class="updated"><span>Updated <time datetime="2027-01-01">1 January 2027</time> for Floqix v1.12.0</span><a href="https://github.com/floqix/floqix/edit/main/app/doc/pages/guides/claude-code-in-docker.md">Edit this page on GitHub</a></p>
+<p>Floqix is in early development. If something doesn’t work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a>.</p>
+<p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic. Docker is a trademark or registered trademark of Docker, Inc. in the United States and/or other countries.</p>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>
