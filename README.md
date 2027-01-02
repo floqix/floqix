@@ -108,7 +108,7 @@ The agent map shows which subagents Claude started, and which ones they started 
 - **What Claude made:** the side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.
 - **CPU and memory:** see how much a session and its commands use, on your local machine.
 - **Your other sessions:** ask Claude which of them need you. It reads one from another project only once you allow it.
-- **Skills, MCP servers, and plugins:** read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.
+- **Skills, MCP servers, and plugins:** choose which ones Claude has in each project, in a container or on an SSH host too.
 - **Dictation:** speak a message, and a model on your own machine transcribes it. It knows only English.
 - **Updates you choose:** Floqix updates only when you click, and Settings can take you back to an earlier version.
 
@@ -132,7 +132,7 @@ Good to know before you do:
 
 - **It runs your own Claude Code.** On your local machine, that's the one you've installed, with your settings, hooks, and MCP servers, and your sign-in, whether that's a Claude plan or an API key. Each container and SSH host has a sign-in of its own.
 - **Floqix has no account** and no telemetry of its own. Claude Code sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.
-- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The guide says [what Floqix copies](docs/guide.md#copies-in-each-project).
+- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The docs say [what Floqix copies](app/doc/pages/skills-mcp-servers-and-plugins.md#what-floqix-copies).
 - **It's tested most on Windows,** where it's built and tried by hand. On macOS and Linux, only its automated tests use it so far.
 
 ## What Floqix doesn't do

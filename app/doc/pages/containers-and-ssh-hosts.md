@@ -99,6 +99,6 @@ Floqix is the same in a container and on an SSH host as on your local machine, e
 | **A project's folder** | You type its path, as you can't browse for it. |
 | **A session's CPU and memory** | Not measured. |
 | **Commits that Claude reports** | You see the title, but not the whole message or a link to GitHub. |
-| **A skill for one session** | Not there. Turn the skill on for the project instead. |
+| **A skill for one session** | Not there. [Turn the skill on for the project](skills-mcp-servers-and-plugins.md#choose-what-claude-has-in-a-project) instead. |
 | **Files that Claude names** | They aren't links, as they aren't on your local machine. |
 | **Bypass Permissions** | On an SSH host that you set up as root, a message you send in this mode is refused. |

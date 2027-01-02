@@ -101,7 +101,7 @@ If your code is on the machine that the container runs on, Claude can work on it
 
 | What | What that means |
 | --- | --- |
-| **Files** | Those in the container and none of the machine's folders, unless you [mount one](#mount-a-folder-in-the-container). The only other files that come from your laptop are the images you attach and the [copies of your skills, MCP servers, and plugins](../../../../docs/guide.md#copies-in-each-project) in each project, with your MCP servers' tokens. |
+| **Files** | Those in the container and none of the machine's folders, unless you [mount one](#mount-a-folder-in-the-container). The only other files that come from your laptop are the images you attach and the [copies of your skills, MCP servers, and plugins](../skills-mcp-servers-and-plugins.md#what-floqix-copies) in each project, with your MCP servers' tokens. |
 | **Tools** | Git, the GitHub CLI, and Node.js without npm, on Debian. |
 | **Rights** | `sudo` with no password, so Claude can install what else a project needs. |
 | **Network** | All that the machine can reach, with no restrictions. |
