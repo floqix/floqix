@@ -7,7 +7,7 @@
 // - sitemap.xml: the site's pages, the release notes dated by the newest version;
 // - index.html: the newest version, its date and a link to its notes in the downloads, and
 //   its softwareVersion and releaseNotes in the page's SoftwareApplication markup, so that
-//   crawlers that run no JavaScript see them too, as page.js fills them in only in a browser.
+//   crawlers that run no JavaScript see them too, as downloads.js fills them in only in a browser.
 //
 // Run it with Node: node site/scripts/releaseNotes.mjs <copy of site/>. It reads the
 // releases and pull requests from GitHub's API, with GITHUB_TOKEN or GH_TOKEN if one is set.

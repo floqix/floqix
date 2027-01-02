@@ -30,7 +30,7 @@ The visitor is a developer who already runs Claude Code, and whose work has outg
 - `index.html`: the page. The hero; "What Floqix does", six features down a spine of light, what sets Floqix apart first; "Also in Floqix", with what anyone would expect of it in its intro; three facts about Floqix; the downloads; the questions, in the words people search with, among them what Floqix doesn't do; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
 - `fieldOfLight.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "What Floqix does", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
-- `page.js`: the download button for the visitor's operating system, and the links to the latest release.
+- `downloads.js`: the download button for the visitor's operating system, and the links to the latest release.
 - `releases/`: the release notes (see "Release notes"): `index.html`, the page without its versions; `releases.js`, its Copy link, the rail's mark on the version in view and the menu of versions on narrow screens; and `summaries.json`, a sentence or two for each version.
 - `scripts/releaseNotes.mjs`: fills the release notes in as the site is published. Not part of the site.
 - `robots.txt`: lets every crawler in, and names the sitemap, which the script writes.
@@ -80,9 +80,9 @@ As the user asked, the website lists every version's pull requests, each as one 
 
 ## Downloads
 
-The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+The page follows each new release with nothing to change here, as the user asked. `downloads.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `downloads.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
-So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `page.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
+So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `downloads.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
 
 ## Publishing
 
