@@ -12,6 +12,7 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 ## In the app
 
 - [Sessions](sessions.md): Work with Claude, and see which sessions need you.
+  - [Messages](sessions/messages.md)
   - [Queue messages](sessions/queue-messages.md)
 - [Projects](projects.md): Give Claude a folder to work in, on your local machine or on a host.
   - [Concurrent sessions](projects/concurrent-sessions.md)

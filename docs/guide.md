@@ -52,13 +52,6 @@ The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens
 - **Changes** shows the edit that Claude last asked about.
 - **Performance** shows how much CPU and memory the session and its commands use, next to the rest of your local machine.
 
-### The text box
-
-- **Type /** for slash commands: Claude Code's, your skills, those of your plugins, and the prompts of your MCP servers.
-- **Paste or drop files.** Claude sees images in the message, and reads a copy of any other file. To have it change a file, write the file's path instead. Copies of all you attach, images too, stay in the `floqix` folder of your system's temporary files, and Claude can read them from every session on your local machine.
-- **Press the microphone** to dictate. A speech recognition model on your machine transcribes what you say, and you can change it before you send it. Dictation supports only English. Floqix downloads the model, 78 MB, when you first ask for it.
-- **Under the text,** you pick the [model and the effort level](../app/doc/pages/settings.md#in-a-session), and see how full the context window is. A warning shows there when one of your plan's usage limits is near.
-
 ## The Performance page
 
 **Performance**, in the sidebar, is for finding out what makes Floqix slow. It shows how fast the app responds, what its processes use, and the events that it has recorded.
@@ -75,7 +68,7 @@ The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens
 
 **It keeps a history of events too,** in that folder and on each host, with up to 1,000 characters of each message you send. Nothing deletes it yet, so it stays when you delete a session.
 
-Uninstalling Floqix leaves all of this, the `.floqix` folder in each project, the [copies of files you've attached](#the-text-box), and your containers and SSH hosts as they are.
+Uninstalling Floqix leaves all of this, the `.floqix` folder in each project, the [copies of files you've attached](../app/doc/pages/sessions/messages.md#attach-files-and-images), and your containers and SSH hosts as they are.
 
 **It has no account, and no telemetry of its own.** Claude Code sends your chats to Anthropic, or to the provider you've set up, with its own telemetry, as it does in a terminal. Floqix connects to:
 

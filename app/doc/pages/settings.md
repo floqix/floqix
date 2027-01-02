@@ -6,14 +6,11 @@ Most settings are beside what they change: in a session, in a project, or on the
 
 ## In a session
 
-These hold for the session you're in, from your next message. New sessions start with the permission mode and the model that you picked last.
+The permission mode holds for the session you're in, from your next message, and a new session starts with the one that you chose last. The model and the effort level are under [Choose the model and the effort level](sessions/messages.md#choose-the-model-and-the-effort-level) on the page about messages.
 
 | Setting | Choices | Default |
 | --- | --- | --- |
 | **Permission mode**<br>What Claude may do without asking you.<br>*Beside the send button* | [Manual, Accept Edits, Auto, Don't Ask, Bypass Permissions](#permission-modes) | Manual |
-| **Model**<br>Which of Claude's models answers you.<br>*Under the text box* | Default, which leaves it to Claude Code's settings, or any model that Claude Code offers | Default |
-| **Effort level**<br>How much Claude reasons. Some models have only some of the levels.<br>*Under the text box* | [Low, Medium, High, Extra high, Max](#effort-levels) | Your default for new sessions |
-| **Default for new sessions**<br>The effort level that every new session starts with, wherever it runs.<br>*At the foot of the effort menu* | Claude Code's default, or one of the levels | Claude Code's default |
 
 ### Permission modes
 
@@ -30,20 +27,6 @@ These are Claude Code's own [permission modes](https://code.claude.com/docs/en/p
 | **Bypass Permissions** | Does nearly everything without asking. Anthropic advises it only where Claude can't do damage, such as in a virtual machine without internet access. On an SSH host that you set up as root, a message in this mode is refused. |
 
 If you allow every edit for the session on a permission prompt, that session switches to Accept Edits. Others stay as they are.
-
-### Effort levels
-
-![The effort menu: Low, Medium, High, Extra high, and Max, each with what it's for, and Default for new sessions at its foot.](../images/effort-levels.webp)
-
-| Level | What it's for |
-| --- | --- |
-| **Low** | Simple tasks that you want done quickly. |
-| **Medium** | Most work. The current models start at it by themselves. |
-| **High** | Tricky work. Claude thinks longer. |
-| **Extra high** | Long and demanding coding work. |
-| **Max** | The hardest tasks. It takes far more tokens and time. |
-
-If your organization sets the level for you, the menu says so, and you can't change it.
 
 ## In a project
 

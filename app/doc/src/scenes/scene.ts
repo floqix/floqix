@@ -54,7 +54,8 @@ export abstract class Scene {
   private static readonly NARROW_PARTS_WINDOW = { width: App.NARROWEST, height: 800 };
   private static readonly PARTS_PADDING = 16;
 
-  private static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
+  // The folder of the documentation's pictures.
+  protected static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
   // The row at the end of a conversation while Claude works, whose timer counts.
   private static readonly THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
   // The models that Claude Code offers, as it describes them, and the levels they work at.

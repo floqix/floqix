@@ -3,6 +3,7 @@ import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
 import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
 import { HostsScene } from './hostsScene.ts';
+import { MessagesScene } from './messagesScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
 import { ProjectsScene } from './projectsScene.ts';
@@ -22,6 +23,7 @@ export class Scenes {
     new FirstSessionScene(),
     new SessionsScene(),
     new ChatScene(),
+    new MessagesScene(),
     new ProjectsScene(),
     new ProjectPageScene(),
     new ContainerScene(),
