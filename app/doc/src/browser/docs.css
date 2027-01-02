@@ -395,6 +395,8 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
   .menu { display: grid; margin-left: -.625rem; }
   .header-end, .search kbd { display: none; }
   .search { justify-self: end; width: min(30rem, 100%); }
+  /* iOS zooms in on a field with smaller text than this. */
+  .search label { gap: .5rem; padding-left: .625rem; font-size: 1rem; }
   .search-results { left: auto; right: 0; translate: none; }
 
   .shell { grid-template-columns: minmax(0, 1fr); }
@@ -431,7 +433,7 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 }
 
 /* Without room for it beside what the search's field says, "Docs" gives way. */
-@media (width < 23.5rem) {
+@media (width < 24rem) {
   .brand span { display: none; }
 }
 
