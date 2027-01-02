@@ -1,19 +1,18 @@
 // Tests for an attempt at pairing with a remote host (pairingAttempt.main.ts): checking the
 // proof of the pairing code against the host key ssh was shown, and how an attempt ends,
-// against a real host server in the test's process (see TestHostServer), and programs that end
-// as ssh does when it can't log in. npm test runs them. They run no ssh, which would need a
-// container to log in to: check.ts, in app/host/scripts/container/ and in
+// against a real host server in the test's process (see TestHostServer), and commands that end
+// as ssh does when it can't log in (see ScriptedConnectCommand). npm test runs them. They run no
+// ssh, which would need a container to log in to: check.ts, in app/host/scripts/container/ and in
 // app/host/scripts/ssh-host/, pairs with one over SSH, as the app does.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
-import { once } from 'node:events';
 import os from 'node:os';
 import { test, type TestContext } from 'node:test';
 import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
+import { ScriptedConnectCommand } from '../../../../../lib/scriptedConnectCommand.main.ts';
 import { MockUnverifiedConnection } from '../../../../../lib/ssh-client/unverified-connection/mockUnverifiedConnection.main.ts';
-import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
+import { TestHostServer } from '../../../../../lib/test-host-server/testHostServer.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
@@ -37,11 +36,9 @@ async function serverWithConnection(t: TestContext, hostKey = TestHostServer.HOS
   return { server, connection: new MockUnverifiedConnection(await server.connectCommand(), hostKey) };
 }
 
-// A connection by a program that runs script, in Node, in place of ssh, and says said.
-async function connectionBy(script: string, said = '') {
-  const command = spawn(process.execPath, ['-e', script]);
-  await once(command, 'spawn');
-  return new MockUnverifiedConnection(command, '', said);
+// A connection that ends before anything answers, once ssh has said said.
+function connectionThatSaid(said: string) {
+  return new MockUnverifiedConnection(ScriptedConnectCommand.thatSaid(said), '', said);
 }
 
 test('pairs with a host server that proves the code for the host key ssh was shown', async (t) => {
@@ -105,7 +102,7 @@ test('fails where it reached the other kind of host', async (t) => {
 
 test("is refused by an SSH server that hasn't authorized the app's key, which ssh may say only as it ends", async () => {
   // Given
-  const connection = await connectionBy('process.exitCode = 255', 'floqix@192.168.1.20: Permission denied (publickey).\r\n');
+  const connection = connectionThatSaid('floqix@192.168.1.20: Permission denied (publickey).\r\n');
 
   // When
   const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
@@ -116,8 +113,7 @@ test("is refused by an SSH server that hasn't authorized the app's key, which ss
 
 test('drops with a connection that ends before anything answers', async () => {
   // Given
-  const said = 'Connection closed by 192.168.1.20 port 2222';
-  const connection = await connectionBy(`console.error('${said}'); process.exitCode = 255`, said);
+  const connection = connectionThatSaid('Connection closed by 192.168.1.20 port 2222\r\n');
 
   // When
   const outcome = await new PairingAttempt(connection, APP_KEY, REQUEST).run(NEVER);
@@ -129,7 +125,7 @@ test('drops with a connection that ends before anything answers', async () => {
 test('ends as soon as it is stopped, as dropped', async () => {
   // Given
   // It accepts the connection and says nothing, as something other than an SSH server may.
-  const connection = await connectionBy('setInterval(() => {}, 1000)');
+  const connection = new MockUnverifiedConnection(new ScriptedConnectCommand());
   const stopping = new AbortController();
   const running = new PairingAttempt(connection, APP_KEY, REQUEST).run(stopping.signal);
 
