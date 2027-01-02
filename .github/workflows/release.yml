@@ -176,10 +176,10 @@ jobs:
   # on the website (--notes, which gh puts above the notes it has GitHub write). They're
   # paragraphs, not list items, as the app's What's new lists only the notes' list items (see
   # app/ui/src/lib/app-updates/app-releases/releaseNotes.main.ts). Then it has website.yml
-  # publish the website's pages, with all that has changed in them since they were last
-  # published, and the version in the release notes and on the home page. As the user asked,
-  # that's the one time they're published without the user saying so (see "Publishing" in
-  # site/CLAUDE.md).
+  # publish the website's pages as they were at the version's tag, as main may have changes
+  # by now that the version doesn't, with the version in the release notes and on the home
+  # page. As the user asked, that's the one time they're published without the user saying so
+  # (see "Publishing" in site/CLAUDE.md).
   # As the user chose, the release's title says so too, such as "v1.4.0 (early development)",
   # which the Releases list shows, while its tag stays the version alone, as the app and the
   # website read the tag, and an installed copy finds the version's update files under it.
@@ -218,4 +218,4 @@ jobs:
       - name: Publish the website with the version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main -f pages=true
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main -f pages=true -f commit="$GITHUB_SHA"
