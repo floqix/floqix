@@ -2,7 +2,7 @@
 version: 1
 slug: "pages-index-md"
 primary_target: "pages/index.md"
-related_targets: ["pages/tasks.md","pages/guides/claude-code-over-ssh.md"]
+related_targets: ["pages/tasks.md","pages/hosts/ssh-hosts.md"]
 ---
 
 # Floqix's documentation
@@ -30,4 +30,4 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Open decisions
 
 - The dark theme wasn't in the demo that the user picked from, which said it would follow. It's there from the start, and follows the system until they choose.
-- Fifteen more pages are to come. Until they are, the home page says which parts of the app have no page yet, and links to the guide on GitHub, which covers them.
+- The user has asked since for the pages to follow the app's: each top-level page of the app has one, with sub pages under it for its branches (see "Which pages there are" in `CLAUDE.md`). So the home page lists them in the app's order, rather than by kind, and the guide on GitHub keeps only what belongs to none of them.

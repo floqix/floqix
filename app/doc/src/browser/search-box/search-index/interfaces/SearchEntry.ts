@@ -3,7 +3,7 @@
 export interface SearchEntry {
   // The page's title, or the section's.
   title: string;
-  // Where it is: the group a page is in, such as How-to guides, or the page or guide a section is in.
+  // Where it is: what a page is listed under, such as Hosts, or the page or guide a section is in.
   place: string;
   // Its URL, which is relative to the documentation's home page for all that's in the documentation.
   url: string;

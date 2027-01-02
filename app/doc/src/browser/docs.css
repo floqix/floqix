@@ -355,6 +355,7 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 /* A page's sub pages, on as many lines as they take. */
 .subpages { display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; margin-top: .4375rem; }
 .subpages a { font-size: .9375rem; line-height: 1.6; color: var(--accent); }
+.subpages a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .home section > p { max-width: var(--measure); margin-top: 1.5rem; font-size: .9375rem; line-height: 1.55; color: var(--muted); }
 
 /* Its columns go by the room it has, as the list of pages takes some of the window's. */

@@ -7,8 +7,8 @@ import { Html } from './html.ts';
 import { MarkdownFile } from './markdown-file/markdownFile.ts';
 import type { Repository } from './repository.ts';
 
-// The guide on GitHub, docs/guide.md, which has what no page of the documentation covers yet. The
-// search looks through its sections too, so that it finds every part of the app.
+// The guide on GitHub, docs/guide.md, which has what belongs to no page of the app, such as what
+// Floqix stores and sends. The search looks through its sections too, so that it finds those.
 export class Guide {
   // Its page on GitHub.
   readonly url: string;
