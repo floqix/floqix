@@ -13,7 +13,7 @@
     if (os !== 'win') {
       const label = { mac: 'Download for macOS', linux: 'Download for Linux', phone: 'Download for desktop' }[os];
       downloadButton.querySelector('.download-label').textContent = label;
-      downloadButton.querySelector('.logo-win').remove();
+      downloadButton.querySelector('.windows-mark').remove();
       downloadButton.removeAttribute('data-asset');
       downloadButton.href = os === 'mac' ? '#os-mac' : os === 'linux' ? '#os-linux' : '#download';
     }

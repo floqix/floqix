@@ -32,10 +32,10 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="top">
-    <a class="mark" href="./" aria-label="Floqix, home"><svg viewBox="0 0 256 198.78" aria-hidden="true" focusable="false"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#8E9CE6" stroke="#8E9CE6" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#D2D7EE" stroke="#D2D7EE" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#FFC24B" stroke="#FFC24B" stroke-width="7.05" stroke-linejoin="round"/></svg>FLOQIX</a>
-    <span class="for">For Claude Code</span>
-    <span class="rule" aria-hidden="true"></span>
+  <header class="header">
+    <a class="logo" href="./" aria-label="Floqix, home"><svg viewBox="0 0 256 198.78" aria-hidden="true" focusable="false"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#8E9CE6" stroke="#8E9CE6" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#D2D7EE" stroke="#D2D7EE" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#FFC24B" stroke="#FFC24B" stroke-width="7.05" stroke-linejoin="round"/></svg>FLOQIX</a>
+    <span class="descriptor">For Claude Code</span>
+    <span class="header-rule" aria-hidden="true"></span>
     <nav aria-label="Site">
       <a href="#features">What it does</a>
       <a href="#download">Download</a>
@@ -43,7 +43,7 @@
       <a href="docs/">Docs</a>
       <a href="releases/">Release notes</a>
       <a href="https://github.com/floqix/floqix">GitHub</a>
-      <a class="round" href="#download" aria-label="Download Floqix">
+      <a class="round-button" href="#download" aria-label="Download Floqix">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 17h12"/></svg>
       </a>
     </nav>
@@ -52,22 +52,22 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <canvas class="field" aria-hidden="true"></canvas>
-      <div class="hero-in">
+      <div class="hero-columns">
         <div class="hero-copy">
           <h1 id="hero-title">Claude Code,<br> in Docker<br> or over SSH.</h1>
-          <p class="sub">Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host that keeps going while your laptop sleeps.</p>
+          <p class="subheadline">Floqix is an open-source desktop app that runs Claude Code on your local machine, in a container, or on an SSH host that keeps going while your laptop sleeps.</p>
           <div class="actions">
-            <a class="btn primary" id="download-button" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">
-              <svg class="logo-win" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
+            <a class="button primary" id="download-button" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">
+              <svg class="windows-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
               <span class="download-label">Download for Windows</span>
               <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
             </a>
-            <a class="btn ghost" href="https://github.com/floqix/floqix">
-              <svg class="logo-gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
+            <a class="button ghost" href="https://github.com/floqix/floqix">
+              <svg class="github-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
               <span>Source on GitHub</span>
             </a>
           </div>
-          <p class="fine"><a href="releases/" data-release-notes><span data-version>Latest release</span></a> for Windows, <a href="#download">macOS</a>, and <a href="#download">Linux</a>. Free, under <span class="whole">Apache-2.0</span>. In&nbsp;early&nbsp;development.</p>
+          <p class="version-line"><a href="releases/" data-release-notes><span data-version>Latest release</span></a> for Windows, <a href="#download">macOS</a>, and <a href="#download">Linux</a>. Free, under <span class="no-wrap">Apache-2.0</span>. In&nbsp;early&nbsp;development.</p>
         </div>
 
         <div class="app-wrap">
@@ -91,32 +91,32 @@
       <div class="wrap">
         <h2 id="features-title">What Floqix does</h2>
         <p class="intro">Choose where each project runs, give Claude the work, and decide what it may change.</p>
-        <div class="line">
+        <div class="timeline">
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
             <div class="text"><h3>Choose where Claude works</h3><p>Each project runs on your local machine, in a container that has none of your laptop's folders, or on an SSH host. On a remote host, Claude keeps working while your laptop sleeps or Floqix is closed.</p></div>
-            <figure class="shot modal" style="--width:515px;--narrow-width:278px"><picture><source media="(max-width: 900px)" srcset="images/new-project-narrow.webp" width="604" height="534"><img src="images/new-project.webp" width="1120" height="802" loading="lazy" alt="The New project dialog, with the places a project can run: the local machine, a container, an SSH host, or one you add."></picture></figure>
+            <figure class="screenshot dialog" style="--width:515px;--narrow-width:278px"><picture><source media="(max-width: 900px)" srcset="images/new-project-narrow.webp" width="604" height="534"><img src="images/new-project.webp" width="1120" height="802" loading="lazy" alt="The New project dialog, with the places a project can run: the local machine, a container, an SSH host, or one you add."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Set up a host with one command</h3><p>Run one command on the remote machine, then sign in from your browser. Floqix installs Claude Code there, checks the connection, disk, and memory every few minutes, and says how to fix what fails.</p></div>
-            <figure class="shot" style="--width:729px;--narrow-width:364px"><picture><source media="(max-width: 900px)" srcset="images/hosts-narrow.webp" width="792" height="562"><img src="images/hosts.webp" width="1584" height="558" loading="lazy" alt="The Hosts page: the local machine, a container, and an SSH host, each of them healthy."></picture></figure>
+            <figure class="screenshot" style="--width:729px;--narrow-width:364px"><picture><source media="(max-width: 900px)" srcset="images/hosts-narrow.webp" width="792" height="562"><img src="images/hosts.webp" width="1584" height="558" loading="lazy" alt="The Hosts page: the local machine, a container, and an SSH host, each of them healthy."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Hand over a list of tasks</h3><p>Write down tasks and press Start. Claude works on each one in its own session and keeps its status up to date. Limit a project's concurrent sessions, and the rest wait their turn.</p></div>
-            <figure class="shot" style="--width:729px;--narrow-width:291px"><picture><source media="(max-width: 900px)" srcset="images/tasks-narrow.webp" width="632" height="648"><img src="images/tasks.webp" width="1584" height="940" loading="lazy" alt="The Tasks page: a list of tasks, some in progress, one ready for review, one that needs your input, and two to start."></picture></figure>
+            <figure class="screenshot" style="--width:729px;--narrow-width:291px"><picture><source media="(max-width: 900px)" srcset="images/tasks-narrow.webp" width="632" height="648"><img src="images/tasks.webp" width="1584" height="940" loading="lazy" alt="The Tasks page: a list of tasks, some in progress, one ready for review, one that needs your input, and two to start."></picture></figure>
           </li>
-          <li class="moment ask">
+          <li class="moment asking">
             <div class="text"><h3>Read the diff, then allow it</h3><p>In Manual mode, Claude asks before it edits a file or runs a command that does more than read. Open diff shows the edit beside the chat, with the words that change marked.</p></div>
-            <figure class="shot gold" style="--width:691px;--narrow-width:353px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="768" height="544"><img src="images/changes.webp" width="1502" height="664" loading="lazy" alt="An edit that's waiting for your answer, as a diff: the lines it adds, the lines it deletes, and how many of each."></picture></figure>
+            <figure class="screenshot gold" style="--width:691px;--narrow-width:353px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="768" height="544"><img src="images/changes.webp" width="1502" height="664" loading="lazy" alt="An edit that's waiting for your answer, as a diff: the lines it adds, the lines it deletes, and how many of each."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Fork a reply into its own worktree</h3><p>A fork is a new session that carries on from a reply. In a Git repository, it gets a worktree and a branch, with your uncommitted changes, so the two sessions edit separate copies.</p></div>
-            <figure class="shot" style="--width:768px;--narrow-width:221px"><picture><source media="(max-width: 900px)" srcset="images/fork-narrow.webp" width="480" height="292"><img src="images/fork.webp" width="1670" height="1280" loading="lazy" alt="A session in the sidebar with its fork under it, already at work."></picture></figure>
+            <figure class="screenshot" style="--width:768px;--narrow-width:221px"><picture><source media="(max-width: 900px)" srcset="images/fork-narrow.webp" width="480" height="292"><img src="images/fork.webp" width="1670" height="1280" loading="lazy" alt="A session in the sidebar with its fork under it, already at work."></picture></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>Follow Claude's subagents</h3><p>The agent map shows which subagents Claude started, and which ones they started in turn, with each one's state, time, and tokens. Open one for its prompt, tool calls, and report.</p></div>
-            <figure class="shot modal" style="--width:515px;--narrow-width:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="506"><img src="images/agent-map.webp" width="1120" height="686" loading="lazy" alt="The agent map: four subagents, each with how long it has worked and how many tokens it has used."></picture></figure>
+            <figure class="screenshot dialog" style="--width:515px;--narrow-width:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="506"><img src="images/agent-map.webp" width="1120" height="686" loading="lazy" alt="The agent map: four subagents, each with how long it has worked and how many tokens it has used."></picture></figure>
           </li>
           </ol>
         </div>
@@ -145,7 +145,7 @@
     <section class="facts" aria-label="Three facts about Floqix">
       <div><h2>Your own Claude Code</h2><p>On your local machine, Floqix runs the <code>claude</code> you've installed, with your sign-in, settings, hooks, and MCP servers.</p></div>
       <div><h2>No Floqix account</h2><p>Floqix has no account and no telemetry of its own. Claude Code still sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.</p></div>
-      <div><h2>Open source</h2><p>Both the app and its own server, which it installs on your hosts, are on GitHub, under <span class="whole">Apache-2.0</span>.</p></div>
+      <div><h2>Open source</h2><p>Both the app and its own server, which it installs on your hosts, are on GitHub, under <span class="no-wrap">Apache-2.0</span>.</p></div>
     </section>
 
     <section class="download" id="download" aria-labelledby="download-title">
@@ -180,7 +180,7 @@
             <p class="os-note">For x86-64. The AppImage needs <code>libfuse2</code>, and has to be made executable. Floqix is less tested here than on Windows: so far, only its automated tests use it.</p>
           </div>
         </div>
-        <div class="src">
+        <div class="run-from-source">
           <div><h3>Or run it from source</h3><p>You need Node.js 22.18 or later.</p></div>
           <pre><code><span class="prompt" aria-hidden="true">$ </span>git clone https://github.com/floqix/floqix.git
 <span class="prompt" aria-hidden="true">$ </span>cd floqix/app/ui
@@ -215,8 +215,8 @@
     </section>
   </main>
 
-  <footer class="foot">
-    <a class="mark" href="./"><svg viewBox="0 0 256 198.78" aria-hidden="true" focusable="false"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#8E9CE6" stroke="#8E9CE6" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#D2D7EE" stroke="#D2D7EE" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#FFC24B" stroke="#FFC24B" stroke-width="7.05" stroke-linejoin="round"/></svg>FLOQIX</a>
+  <footer class="footer">
+    <a class="logo" href="./"><svg viewBox="0 0 256 198.78" aria-hidden="true" focusable="false"><path d="M2.82 41.58 Q34.38 62.07 58.71 85.93 Q92.68 83.29 130.02 87.88 Q86.65 108.11 48.1 115.08 Q23.05 84.96 2.82 41.58 Z" fill="#8E9CE6" stroke="#8E9CE6" stroke-width="5.64" stroke-linejoin="round"/><path d="M118.33 122.46 Q149.88 142.95 174.21 166.81 Q208.19 164.17 245.53 168.76 Q202.16 188.99 163.6 195.96 Q138.55 165.84 118.33 122.46 Z" fill="#D2D7EE" stroke="#D2D7EE" stroke-width="5.64" stroke-linejoin="round"/><path d="M93.47 3.53 Q132.92 29.14 163.33 58.96 Q205.79 55.66 252.47 61.4 Q198.26 86.68 150.06 95.4 Q118.75 57.74 93.47 3.53 Z" fill="#FFC24B" stroke="#FFC24B" stroke-width="7.05" stroke-linejoin="round"/></svg>FLOQIX</a>
     <nav aria-label="Project">
       <a href="https://github.com/floqix/floqix">GitHub</a>
       <a href="docs/">Docs</a>

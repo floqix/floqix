@@ -28,7 +28,7 @@ The visitor is a developer who already runs Claude Code, and whose work has outg
 ## Files
 
 - `index.html`: the page. The hero; "What Floqix does", six features down a spine of light, what sets Floqix apart first; "Also in Floqix", with what anyone would expect of it in its intro; three facts about Floqix; the downloads; the questions, in the words people search with, among them what Floqix doesn't do; and the footer.
-- `styles.css`: all the styles, with the colours and type as custom properties at the top.
+- `styles.css`: all the styles, with the colours and type as custom properties at the top, under the names that `DESIGN.md` gives them.
 - `fieldOfLight.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "What Floqix does", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `downloads.js`: the download button for the visitor's operating system, and the links to the latest release.
 - `releases/`: the release notes (see "Release notes"): `index.html`, the page without its versions; `releases.js`, its Copy link, the rail's mark on the version in view and the menu of versions on narrow screens; and `summaries.json`, a sentence or two for each version.

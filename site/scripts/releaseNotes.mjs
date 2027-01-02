@@ -166,7 +166,7 @@ ${versions.map((version, i) => NotesPage.version(version, i === 0)).join('\n')}
               <button class="copy-link" type="button" data-version="${version.tag}" hidden>Copy link</button>
             </div>
             ${version.summary ? `<p class="release-summary">${Text.html(version.summary)}</p>` : ''}
-            ${groups}${under.length ? `<details class="release-under">
+            ${groups}${under.length ? `<details class="release-under-the-hood">
               <summary>${UNDER_THE_HOOD.title} <span>${under.length}</span></summary>
               <ul>${under.map(NotesPage.pull).join('')}</ul>
               <p><a href="${version.url}">${version.tag} on GitHub</a></p>

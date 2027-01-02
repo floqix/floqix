@@ -364,7 +364,7 @@
   const heroCanvas = hero && hero.querySelector('.field');
   const appWindow = hero && hero.querySelector('.app');
   const title = hero && hero.querySelector('h1');
-  const header = document.querySelector('.top');
+  const header = document.querySelector('.header');
   if (heroCanvas && appWindow && title) {
     const field = createField(heroCanvas, {
       still: true,
@@ -382,7 +382,7 @@
         // the label's words (not its dot) and the status line. At most 8.
         const shades = [];
         if (header) { const box = boxWithin(header, heroBox); shades.push([0, 0, heroBox.width, box.bottom + 18, 0.72]); }
-        for (const copy of hero.querySelectorAll('.sub, .actions, .fine')) { const box = boxWithin(copy, heroBox); shades.push([box.left - 6, box.top - 4, box.right + 8, box.bottom + 4, 0.88]); }
+        for (const copy of hero.querySelectorAll('.subheadline, .actions, .version-line')) { const box = boxWithin(copy, heroBox); shades.push([box.left - 6, box.top - 4, box.right + 8, box.bottom + 4, 0.88]); }
         for (const label of hero.querySelectorAll('.label')) {
           if (!label.offsetParent) continue;
           const labelBox = boxWithin(label, heroBox), dotBox = boxWithin(label.querySelector('.dot'), heroBox);
@@ -398,7 +398,7 @@
     if (field) {
       // What the ribbons and shades are laid out from. The version line, the last of the copy,
       // moves whenever the copy above it reflows.
-      const versionLine = hero.querySelector('.fine');
+      const versionLine = hero.querySelector('.version-line');
       const readKey = () => {
         const heroBox = hero.getBoundingClientRect(), windowBox = appWindow.getBoundingClientRect(), titleBox = title.getBoundingClientRect();
         const versionBox = versionLine ? versionLine.getBoundingClientRect() : heroBox;
@@ -412,10 +412,10 @@
   }
 
   // ---- The spine down "What Floqix does" ----
-  const line = document.querySelector('.line');
-  const spineCanvas = line && line.querySelector('.spine');
+  const timeline = document.querySelector('.timeline');
+  const spineCanvas = timeline && timeline.querySelector('.spine');
   if (spineCanvas) {
-    const moments = [...line.querySelectorAll('.moment')];
+    const moments = [...timeline.querySelectorAll('.moment')];
     const field = createField(spineCanvas, {
       transparent: true,
       maxPixelRatio: 1,
@@ -427,7 +427,7 @@
         const points = [];
         for (let y = top, i = 0; y <= bottom; y += 140, i++) points.push([centre + Math.sin(i * 1.7) * 3, y]);
         if (points[points.length - 1][1] < bottom) points.push([centre, bottom]);
-        const asking = moments.findIndex(moment => moment.classList.contains('ask'));
+        const asking = moments.findIndex(moment => moment.classList.contains('asking'));
         const length = Math.max(1, bottom - top);
         const warmFrom = asking >= 0 ? (nodeYs[asking] - top) / length : 0;
         const warmTo = asking >= 0 && nodeYs[asking + 1] ? (nodeYs[asking + 1] - top) / length : warmFrom;
@@ -442,9 +442,9 @@
         const spineBox = spineCanvas.getBoundingClientRect();
         return [spineBox.width, spineBox.height, ...moments.map(moment => moment.getBoundingClientRect().top - spineBox.top)].map(Math.round).join();
       };
-      line.classList.add('has-spine');
+      timeline.classList.add('has-spine');
       field.relayout(readKey);
-      new ResizeObserver(() => field.relayout(readKey)).observe(line);
+      new ResizeObserver(() => field.relayout(readKey)).observe(timeline);
       if (document.fonts) document.fonts.ready.then(() => field.relayout(readKey));
       field.update();
     }
