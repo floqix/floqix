@@ -1,3 +1,5 @@
+import { DnsLabels } from './dnsLabels.ts';
+
 // A query that a host asks the mock DNS server, as RFC 1035 lays one out, and the answers it
 // can get: the address of the name it asks for, or that there's no such name.
 export class DnsQuery {
@@ -20,15 +22,13 @@ export class DnsQuery {
 
   constructor(message: Buffer) {
     this.message = message;
-    const labels = [];
-    let at = DnsQuery.HEADER;
-    for (let length = message[at]; length > 0; length = message[at]) {
-      labels.push(message.toString('latin1', at + 1, at + 1 + length));
-      at += 1 + length;
-    }
-    this.name = labels.join('.').toLowerCase();
-    this.type = message.readUInt16BE(at + 1);
-    this.question = message.subarray(DnsQuery.HEADER, at + 5);
+    const labels = new DnsLabels(message, DnsQuery.HEADER);
+    const name = [];
+    while (labels.hasNextLabel()) name.push(labels.nextLabel());
+    this.name = name.join('.').toLowerCase();
+    // After the name come the query's type and its class, two bytes each.
+    this.type = message.readUInt16BE(labels.end());
+    this.question = message.subarray(DnsQuery.HEADER, labels.end() + 4);
   }
 
   // The answer that the name is at address, an IPv4 one: to a query for anything else, such
