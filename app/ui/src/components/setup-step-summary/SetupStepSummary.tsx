@@ -42,7 +42,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
     return (
       <>
         <Announcement step={current} label={label} />
-        <SetupStepLine step={steps[0]} took={times.of(steps[0].id)} withCommand={false} onRetry={onRetry} />
+        <SetupStepLine step={steps[0]} took={times.of(steps[0])} withCommand={false} onRetry={onRetry} />
       </>
     );
   }
@@ -66,7 +66,7 @@ export function SetupStepSummary({ steps, label, onRetry }: SetupStepSummaryProp
         <ol aria-label={label} className="flex flex-col gap-px border-l border-border pl-3">
           {steps.map((step) => (
             <li key={step.id}>
-              <SetupStepLine step={step} took={times.of(step.id)} withCommand onRetry={onRetry} />
+              <SetupStepLine step={step} took={times.of(step)} withCommand onRetry={onRetry} />
             </li>
           ))}
         </ol>
