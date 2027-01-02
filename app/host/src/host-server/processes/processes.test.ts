@@ -15,7 +15,7 @@ import { RecordingListener } from '../../test-helpers/recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 import { TempFolder } from '../../test-helpers/tempFolder.ts';
 import { Wait } from '../../test-helpers/wait.ts';
 import { ThrownError } from '../../test-helpers/thrownError.ts';

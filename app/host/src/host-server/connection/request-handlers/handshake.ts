@@ -4,7 +4,7 @@
 // a newer one, whether it can update itself to that, and that it starts claude with the copies
 // in a project's .floqix folder, as one from before that would only keep them.
 import { Protocol } from '../../../protocol/protocol.ts';
-import { Refusal } from '../../../protocol/refusal.ts';
+import { Refusal } from '../../../refusal/refusal.ts';
 import { WrongHostKind } from '../../../protocol/wrongHostKind.ts';
 
 export class Handshake {

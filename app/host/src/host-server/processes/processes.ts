@@ -36,7 +36,7 @@ import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import type { ProcessEventBody } from '../../protocol/interfaces/ProcessEventBody.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { Refusal } from '../../protocol/refusal.ts';
+import { Refusal } from '../../refusal/refusal.ts';
 import { ServerEnvironment } from '../serverEnvironment.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
 

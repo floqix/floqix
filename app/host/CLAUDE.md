@@ -122,8 +122,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `mcp-config/`: JSON that Claude Code keeps MCP servers in, such as a project's `.mcp.json` (`mcpConfig.ts`).
 - `text-files/`: what a file that Claude asks to write holds (`textFiles.ts`), as `readTextFile` answers.
 - `protocol/`: the messages that the app and the server send each other (`protocol.ts`), which the app imports too, with their interfaces, such as `Requests`, in `interfaces/`:
-  - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
   - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
+- `refusal/`: the error a request is rejected with, saying why (`refusal.ts`), which the request handlers, `processes.ts` and `worktrees.ts`, among others, throw.
 - `git/`: running git, and what it says of a repository (`git.ts`), with its errors (`gitError.ts`). Run git through it alone, never with a `spawn` of your own in a project's folder: Windows would run a `git.exe` that the project brought along in place of Git, so it starts git in the home folder, and has it go to the project itself (`-C`).
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.

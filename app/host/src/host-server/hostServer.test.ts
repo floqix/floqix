@@ -18,7 +18,7 @@ import type { Response } from '../protocol/interfaces/Response.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
 import { Protocol } from '../protocol/protocol.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
 import { TestSocket } from '../test-helpers/testSocket.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';

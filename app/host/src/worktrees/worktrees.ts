@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { MadeWorktree } from '../protocol/interfaces/MadeWorktree.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { FilesCommit } from './filesCommit.ts';
 import { ForkNames } from './forkNames.ts';
 import { Git } from '../git/git.ts';

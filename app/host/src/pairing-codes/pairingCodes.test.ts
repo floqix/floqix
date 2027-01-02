@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { PairingCodes } from './pairingCodes.ts';
 import { PairingCode } from './pairing-code/pairingCode.ts';
-import { Refusal } from '../protocol/refusal.ts';
+import { Refusal } from '../refusal/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
 import { TempFolder } from '../test-helpers/tempFolder.ts';
 import { ThrownError } from '../test-helpers/thrownError.ts';
