@@ -146,7 +146,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `sshPidFile.ts`: its PID file, which is there while it listens on its port.
   - `tcpPort.ts`: whether a port of the host is free for it.
   - `testHostKey.ts`: the host key that the tests of pairing give it.
-- `pairing-codes/`: the one-time pairing codes that apps' commands leave, and proving one, as `pair` asks (`pairingCodes.ts`), with what's a code, and its proof, which the app works out too (`pairing-code/pairingCode.ts`).
+- `pairing-code/`: a one-time pairing code, such as an app's command has: what's one, and the proof that a host knows it, which the app works out too, to check it (`pairingCode.ts`).
+- `pairing-codes/`: those that apps' commands leave on this host, and proving one, as `pair` asks (`pairingCodes.ts`).
 
 ## The event bus
 

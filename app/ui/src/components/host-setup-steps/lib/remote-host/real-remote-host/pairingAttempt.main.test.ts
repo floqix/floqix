@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { once } from 'node:events';
 import os from 'node:os';
 import { test, type TestContext } from 'node:test';
-import { PairingCode } from '../../../../../../../host/src/pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../../../../../../host/src/pairing-code/pairingCode.ts';
 import type { PairingRequest } from '../../../../../lib/bridge.ts';
 import { MockUnverifiedConnection } from '../../../../../lib/ssh-client/unverified-connection/mockUnverifiedConnection.main.ts';
 import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';

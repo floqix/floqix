@@ -4,7 +4,7 @@
 import { AppKey } from '../appKey.ts';
 import type { SetupOptions } from '../../host/interfaces/SetupOptions.ts';
 import { SetupProblem } from '../../host/setupProblem.ts';
-import { PairingCode } from '../../pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../pairing-code/pairingCode.ts';
 import { CommandInput } from '../commandInput.ts';
 
 export class SetupCommandInput extends CommandInput implements SetupOptions {

@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import type { Requests } from '../../src/protocol/interfaces/Requests.ts';
-import { PairingCode } from '../../src/pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../../src/pairing-code/pairingCode.ts';
 import { Protocol } from '../../src/protocol/protocol.ts';
 import { Wait } from '../../src/test-helpers/wait.ts';
 import { CheckArchive } from '../lib/checkArchive.ts';

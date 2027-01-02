@@ -16,7 +16,7 @@ import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { MockHostServerUpdater } from './host-server-updater/mockHostServerUpdater.ts';
 import type { Response } from '../protocol/interfaces/Response.ts';
 import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
-import { PairingCode } from '../pairing-codes/pairing-code/pairingCode.ts';
+import { PairingCode } from '../pairing-code/pairingCode.ts';
 import { Protocol } from '../protocol/protocol.ts';
 import { Refusal } from '../refusal/refusal.ts';
 import { TestHostKey } from '../ssh-server/testHostKey.ts';
