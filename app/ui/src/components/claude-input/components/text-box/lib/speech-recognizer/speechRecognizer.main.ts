@@ -1,7 +1,7 @@
 // Runs in the main process (see TextBox.main.ts, which answers the page with one): what
 // transcribes what you dictate, with a speech model on the local machine, which has to be
 // downloaded once (RealSpeechRecognizer), or a mock of it that hears the same words in any
-// sound (MockSpeechRecognizer).
+// sound (MockSpeechRecognizer). SpeechRecognizerProvider says which of them the app has.
 import type { SpeechModelStatus, Transcription } from '../../../../../../lib/bridge.ts';
 
 export abstract class SpeechRecognizer {

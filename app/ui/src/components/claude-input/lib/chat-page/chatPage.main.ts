@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): the page that the chat of a tab is in
 // (see ClaudeInput.tsx), which is told what the chat's claude does. The real one is
-// RealChatPage, and the tests have a mock, MockChatPage.
+// RealChatPage, which ChatPageProvider gives, and the tests have a mock, MockChatPage.
 import type { RunEvent, SettingsInUse, SlashCommand } from '../../../../lib/bridge.ts';
 
 export abstract class ChatPage {

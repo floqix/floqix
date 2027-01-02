@@ -61,7 +61,7 @@ Bridge.handle('skills:load-system-mcp-servers', () => SystemMcpServers.list());
 Bridge.handle('skills:load-removed-mcp-servers', () => Customizations.mcp.removed());
 
 // Removes the MCP server the page sends from Claude Code, for every session (see
-// RealClaudeMcpServers). It's one the page was given; its name is still checked, as it goes
+// ClaudeMcpServers). It's one the page was given; its name is still checked, as it goes
 // to claude or into your settings.
 Bridge.handle('skills:remove-mcp-server', async (_event, server) => {
   if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };

@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the mock of ClaudeMcpServers, with the MCP servers that the mock claude has (see
-// --mock-claude in SkillsPage.main.ts), so the Skills page's MCP servers can be tried and
-// checked at no cost, as each chat works with a mock claude (see MockClaudeCli in
+// ClaudeMcpServersProvider), so the Skills page's MCP servers can be tried and checked at no
+// cost, as each chat works with a mock claude (see MockClaudeCli in
 // src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
 // one (see ReportedMcpServers in reportedMcpServers.main.ts), with a server in each state and of
 // each kind: one on the web, connected, one waiting for you to sign in, a program that

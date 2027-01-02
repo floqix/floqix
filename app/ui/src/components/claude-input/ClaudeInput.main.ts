@@ -5,7 +5,7 @@
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { SessionFolder } from './lib/sessionFolder.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
-import { RealChatPage } from './lib/chat-page/realChatPage.main.ts';
+import { ChatPageProvider } from './lib/chat-page/chatPageProvider.main.ts';
 import { ChatRuns } from './lib/chat-runs/chatRuns.main.ts';
 import { MessageSender } from './lib/message-sender/messageSender.main.ts';
 import { PageInput } from './lib/pageInput.main.ts';
@@ -28,7 +28,7 @@ SessionStore.onChatDeleted((tabId) => {
 });
 
 // Sends Claude a message, one that starts a run, and one steered into the run under way.
-Bridge.handle('claude:ask', (event, request) => MessageSender.ask(new RealChatPage(event.sender, request.tabId), request));
+Bridge.handle('claude:ask', (event, request) => MessageSender.ask(ChatPageProvider.get(event.sender, request.tabId), request));
 Bridge.handle('claude:steer', (_event, request) => MessageSender.steer(request));
 
 // Stops what the run with the ID runId is answering (see MessageSender.stop).
@@ -142,7 +142,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // since the app started; then { type: 'busy', busy }, whether it has work under way; and
 // then { type: 'replayed' }, after the last.
 Bridge.handle('claude:replay-runs', (event, tabId) => {
-  const page = new RealChatPage(event.sender, tabId);
+  const page = ChatPageProvider.get(event.sender, tabId);
   ChatRuns.replay(page);
   TabClaudeManager.replay(page);
   page.tell({ type: 'replayed' });
@@ -158,6 +158,6 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // at work on hosts are taken up first (see TabClaudeManager.takeUpLeft), so their chats are among
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
-  TabClaudeManager.takeUpLeft((tabId) => new RealChatPage(event.sender, tabId));
+  TabClaudeManager.takeUpLeft((tabId) => ChatPageProvider.get(event.sender, tabId));
   return [...new Set([...ChatRuns.tabIds(), ...MessageSender.unreadTabs(), ...TabClaudeManager.busyTabs()])];
 });
