@@ -211,6 +211,8 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 | uptime | how long it has been open | How long the app has been running. |
 | input delay, processing duration, presentation delay | waiting, handling, drawing | The three parts of how long the page takes to respond to a key or a click. |
 | long animation frame | slow frame | A frame that took more than 50 ms, as Chromium reports it. |
+| hang; the page hung, the main process hung | freeze, stall, slow click | The page or the main process was busy with one thing for 200 ms or more, so that a click or a key waited for it. |
+| unresponsive, responsive | frozen, back | What Chromium says of the page once a click or a key has waited some 15 seconds for it, and once it responds again. |
 | median, 95th percentile | typical, the slowest 1 in 20 | How long half of the keys took at most, and how long all but the slowest 5% did. |
 | CPU, GPU | processor, graphics card | |
 | hardware acceleration, software rendering | drawing on the GPU, drawing in software | Whether the GPU renders the page, or the CPU does. |

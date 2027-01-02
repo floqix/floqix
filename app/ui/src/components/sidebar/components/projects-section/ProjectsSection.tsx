@@ -138,6 +138,7 @@ export function ProjectsSection({
     return (
       <ProjectItem
         key={project.id}
+        id={project.id}
         name={project.name}
         path={project.path}
         host={host}

@@ -46,6 +46,10 @@ export class AppFlags {
   // in early development (see EarlyDevelopment).
   static readonly EARLY_DEVELOPMENT_BANNER = new AppFlag('early-development-banner');
 
+  // --no-hang-log logs no hangs (see HangLog), for a check of the events that the event bus gets, as
+  // a slow machine adds hangs of its own to them.
+  static readonly NO_HANG_LOG = new AppFlag('no-hang-log');
+
   // --instance=<name> runs a separate copy of the app, with data of its own (see AppInstance).
   static readonly INSTANCE = new AppFlag('instance');
 

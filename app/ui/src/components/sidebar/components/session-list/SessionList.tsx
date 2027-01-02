@@ -66,6 +66,7 @@ export function SessionList({
           <ReorderItem key={tab.id} id={tab.id}>
             {({ reordering, reorderable, handle }) => (
               <SidebarTab
+                id={tab.id}
                 title={tab.title}
                 selected={tab.id === selectedId}
                 working={tab.working}

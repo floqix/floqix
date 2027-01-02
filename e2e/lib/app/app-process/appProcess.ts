@@ -116,7 +116,8 @@ export class AppProcess {
   // its page's console printed, and rendering on the CPU, as GitHub's runners have no GPU, and
   // a GPU antialiases the edges of icons a little differently; with Chromium's fake
   // microphone, which beeps twice a second, as GitHub's runners have none, and yours would
-  // hear the room; then the mock claude and the rest of what options ask for.
+  // hear the room; with no hang logged, unless options say so; then the mock claude and the
+  // rest of what options ask for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
       AppProcess.UI,
@@ -126,6 +127,7 @@ export class AppProcess {
       '--enable-logging',
       '--disable-gpu',
       '--use-fake-device-for-media-stream',
+      ...(options.logsHangs ? [] : ['--no-hang-log']),
       ...AppProcess.mockClaude(folders, options),
       ...(options.args ?? []),
     ];

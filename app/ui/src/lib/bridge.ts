@@ -225,7 +225,7 @@ export type { SpeechModelStatus } from './interfaces/SpeechModelStatus.ts';
 
 export type { Transcription } from './interfaces/Transcription.ts';
 
-// ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
+// ---- How fast the app is (see PerformanceMonitor.main.ts, and hangLog.main.ts) ---------
 
 export type { ProcessReading } from './interfaces/ProcessReading.ts';
 export type { ClaudeProcessReading } from './interfaces/ClaudeProcessReading.ts';
@@ -238,6 +238,7 @@ export type { BusEventSummary } from './interfaces/BusEventSummary.ts';
 export type { BusEventMetadata } from '../../../host/src/protocol/interfaces/BusEventMetadata.ts';
 export type { BusEventsRequest } from './interfaces/BusEventsRequest.ts';
 export type { BusEventsUpdate } from './interfaces/BusEventsUpdate.ts';
+export type { PageHangReport } from './interfaces/PageHangReport.ts';
 
 // ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 

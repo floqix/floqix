@@ -81,9 +81,10 @@ export class PerformanceStats {
     const bySource = new Map<string, ScriptTotal>();
     for (const frame of frames) {
       for (const script of frame.scripts) {
-        const total = bySource.get(script.source) ?? new ScriptTotal(script);
+        const source = ScriptTotal.sourceOf(script);
+        const total = bySource.get(source) ?? new ScriptTotal(script);
         total.record(script, frame);
-        bySource.set(script.source, total);
+        bySource.set(source, total);
       }
     }
     return [...bySource.values()].map((total) => total.summary()).sort((a, b) => b.ms - a.ms);

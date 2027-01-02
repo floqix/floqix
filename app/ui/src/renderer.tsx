@@ -8,6 +8,7 @@ import { HostHealths } from '@/services/hostHealths';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
+import { PageHangLog } from '@/services/page-hang-log/pageHangLog';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostSignIns } from '@/services/hostSignIns';
@@ -23,7 +24,8 @@ import './styles/app.css';
 // PagePerformance.usePagePerformance (see "Classes" in the coding-style skill, in
 // .claude/skills/ at the repository's root). What the page measures of its own speed, for
 // the Performance page, is made before anything else, so it watches from the moment the
-// page loads. The sessions (Sessions) are made later, once they're
+// page loads, and after it what logs each hang that it finds (PageHangLog). The sessions
+// (Sessions) are made later, once they're
 // read, for the main page alone. The models claude offers (ClaudeModels) are asked for
 // only once a chat's text box shows, and what Claude would have in each project
 // (KnownProjectCustomizations) and what you've added to it yourself (KnownCustomizations)
@@ -31,6 +33,7 @@ import './styles/app.css';
 // (FeaturesInDevelopment) is known from the start, so a feature that's on shows as the
 // page first draws.
 const pagePerformance = new PagePerformance();
+const pageHangLog = new PageHangLog(pagePerformance);
 const hostStatuses = new HostStatuses();
 const hostHealths = new HostHealths();
 const hostVersions = new HostVersions();
@@ -65,7 +68,9 @@ function draw(page: ReactNode) {
                       <SessionStore.Context value={sessionStore}>
                         <FeaturesInDevelopment.Context value={featuresInDevelopment}>
                           <NewProjectOpener.Context value={newProjectOpener}>
-                            <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                            <PageHangLog.Context value={pageHangLog}>
+                              <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                            </PageHangLog.Context>
                           </NewProjectOpener.Context>
                         </FeaturesInDevelopment.Context>
                       </SessionStore.Context>
@@ -92,6 +97,7 @@ if (review) {
 } else {
   sessionStore.load().then((saved) => {
     const sessions = new Sessions(sessionStore, saved);
+    pageHangLog.follow(sessions);
     draw(
       <Sessions.Context value={sessions}>
         <MainPage saved={saved} />
