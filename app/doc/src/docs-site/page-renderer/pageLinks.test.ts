@@ -8,10 +8,10 @@ import { Repository } from '../repository.ts';
 import { PageLinks } from './pageLinks.ts';
 
 // Where a link goes from hosts/ssh-hosts.md, in a repository that has that page, its parent, tasks.md and
-// a guide.
+// a file that isn't a page, docs/development.md.
 function urlOf(t: TestContext, target: string) {
   const repository = new TempFolder(t)
-    .write('docs/guide.md', '# The guide\n\n## Sessions\n')
+    .write('docs/development.md', '# Working on it\n\n## Tests\n')
     .write('pages/index.md', '# Docs\n\nAll.\n\n## Pages\n\n- [Tasks](tasks.md)\n- [Hosts](hosts.md)\n  - [SSH hosts](hosts/ssh-hosts.md)\n')
     .write('pages/tasks.md', '# Tasks\n\nWork.\n\n## Statuses\n')
     .write('pages/hosts.md', '# Hosts\n\nMachines.\n')
@@ -45,13 +45,13 @@ test('goes to a heading on the same page without loading it again', (t) => {
 
 test("goes to GitHub for the repository's other files", (t) => {
   // Given
-  const target = '../../docs/guide.md#sessions';
+  const target = '../../docs/development.md#tests';
 
   // When
   const url = urlOf(t, target);
 
   // Then
-  assert.equal(url, 'https://github.com/floqix/floqix/blob/main/docs/guide.md#sessions');
+  assert.equal(url, 'https://github.com/floqix/floqix/blob/main/docs/development.md#tests');
 });
 
 test('leaves a link to another website as it is', (t) => {
@@ -89,11 +89,11 @@ test("fails on a file that isn't there", (t) => {
 
 test("fails on a heading that one of the repository's other files doesn't have", (t) => {
   // Given
-  const target = '../../docs/guide.md#hosts';
+  const target = '../../docs/development.md#hosts';
 
   // When
   const find = () => urlOf(t, target);
 
   // Then
-  assert.throws(find, /docs\/guide\.md has no heading with the anchor #hosts/);
+  assert.throws(find, /docs\/development\.md has no heading with the anchor #hosts/);
 });

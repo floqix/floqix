@@ -102,7 +102,7 @@ export class Pages {
   }
 
   // The first link to a page in an item of a list. One to a section of a page, or to something that
-  // isn't a page, such as the guide on GitHub, is none.
+  // isn't a page, such as another file in the repository, is none.
   private static linkIn(tokens: Token[]) {
     const links: Tokens.Link[] = [];
     walkTokens(tokens, (token) => {

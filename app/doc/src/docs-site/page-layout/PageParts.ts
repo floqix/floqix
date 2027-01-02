@@ -11,8 +11,6 @@ export interface PageParts {
   history: PageHistory;
   // Where someone can edit the page on GitHub.
   editUrl: string;
-  // The guide on GitHub, whose sections the search finds too.
-  guideUrl: string;
   renderer: PageRenderer;
   icons: Icons;
 }

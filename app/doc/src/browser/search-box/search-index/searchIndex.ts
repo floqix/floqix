@@ -3,8 +3,8 @@ import type { SearchEntry } from './interfaces/SearchEntry.ts';
 import type { SearchResult } from './interfaces/SearchResult.ts';
 import { SearchQuery } from './searchQuery.ts';
 
-// What the search looks through: every page of the documentation, every section of one, and those of
-// the guide on GitHub, which the build writes into search.json.
+// What the search looks through: every page of the documentation and every section of one, which the
+// build writes into search.json.
 export class SearchIndex {
   // How many it finds at most, as someone who doesn't see theirs among these types another word.
   private static readonly MOST = 8;

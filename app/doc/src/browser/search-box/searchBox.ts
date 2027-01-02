@@ -7,6 +7,7 @@ import { SearchIndex } from './search-index/searchIndex.ts';
 // field, brings the list back for what's still in the field. Ctrl+K, or Cmd+K on a Mac, goes to the
 // field from anywhere on the page.
 export class SearchBox {
+  private static readonly NOTHING_FOUND = 'Nothing found. Try other words.';
   private static readonly FAILED = 'Couldn’t load the search. Check your connection, then reload the page.';
 
   private readonly element: HTMLElement;
@@ -63,29 +64,19 @@ export class SearchBox {
     try {
       const index = await this.load();
       // Someone may have typed on while it loaded, which is searched for by itself.
-      if (typed === this.input.value) this.show(index.find(typed), this.nothingFound());
+      if (typed === this.input.value) this.show(index.find(typed), SearchBox.NOTHING_FOUND);
     } catch {
       delete this.index;
-      this.show([], document.createTextNode(SearchBox.FAILED));
+      this.show([], SearchBox.FAILED);
     }
   };
 
-  // What it says when it finds nothing, with a link to the guide, whose sections it looks through too.
-  private nothingFound() {
-    const guide = document.createElement('a');
-    guide.href = this.element.dataset.guide ?? '';
-    guide.textContent = 'guide on GitHub';
-    const message = document.createDocumentFragment();
-    message.append('Nothing found here or in the ', guide, '. Try other words.');
-    return message;
-  }
-
   // Lists what it found, or says otherwise when that's nothing.
-  private show(results: SearchResult[], otherwise: Node) {
+  private show(results: SearchResult[], otherwise: string) {
     // Someone may have left the field while the index loaded.
     if (document.activeElement !== this.input) return;
     this.list.replaceChildren(...results.map((result, position) => this.option(result, position)));
-    this.message.replaceChildren(...(results.length > 0 ? [] : [otherwise]));
+    this.message.textContent = results.length > 0 ? '' : otherwise;
     this.panel.hidden = false;
     this.input.ariaExpanded = 'true';
     this.select(0);

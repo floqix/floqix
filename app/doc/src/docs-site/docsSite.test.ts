@@ -53,10 +53,9 @@ test("links only to what's there, on each page and in the search", (t) => {
   // Then
   const pages = filesIn(docs).filter((file) => file.endsWith('.html'));
   const broken = pages.flatMap((page) => linksOn(join(docs, page)).filter((link) => !isThere(join(docs, page), link)).map((link) => `${page}: ${link}`));
-  // search.json is what the build wrote, an entry for each thing that the search finds. Those of the
-  // guide are on GitHub.
+  // search.json is what the build wrote, an entry for each thing that the search finds.
   const entries = JSON.parse(readFileSync(join(docs, 'search.json'), 'utf8')) as SearchEntry[];
-  const lost = entries.map(({ url }) => url).filter((url) => !url.startsWith('https:') && !isThere(join(docs, 'index.html'), url));
+  const lost = entries.map(({ url }) => url).filter((url) => !isThere(join(docs, 'index.html'), url));
   assert.deepEqual({ broken, lost }, { broken: [], lost: [] });
 });
 

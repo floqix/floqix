@@ -83,11 +83,11 @@ ${this.metadata()}`;
   }
 
   private header() {
-    const { icons, guideUrl } = this.parts;
+    const { icons } = this.parts;
     return `<header class="header">
 <button class="menu" type="button" popovertarget="pages" aria-label="All pages">${icons.html('menu')}${icons.html('x')}</button>
 <a class="brand" href="${this.url('')}">${icons.logo()}Floqix <span>Docs</span></a>
-<div class="search" role="search" data-index="${this.url('search.json')}" data-guide="${guideUrl}">
+<div class="search" role="search" data-index="${this.url('search.json')}">
 <label>${icons.html('search')}<input type="search" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd></label>
 </div>
 <div class="header-end"><nav class="links" aria-label="Floqix">${this.links()}</nav>${this.themeSwitch()}</div>

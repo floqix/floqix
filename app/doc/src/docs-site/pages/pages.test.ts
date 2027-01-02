@@ -16,13 +16,13 @@ All of it.
 
 ## In the app
 
-The [guide](../../../docs/guide.md) has the rest.
+The [notes](../../../docs/development.md) have the rest.
 
 - [Hosts](hosts.md): Where Claude works, such as for its [tasks](tasks.md).
   - [SSH *hosts*](hosts/ssh-hosts.md)
   - [Ports](hosts.md#ports)
 - [Tasks](tasks.md): Work for Claude.
-- [Sessions](../../../docs/guide.md#sessions)
+- [Tests](../../../docs/development.md#tests)
 - [Release notes](https://floqix.com/releases/)
 `;
 
