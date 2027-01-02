@@ -329,6 +329,19 @@ export class App {
   async slowAnimations() {
     await this.page.send('Animation.setPlaybackRate', { playbackRate: 1 / App.SLOWED });
   }
+  // Has the page's clock stand still from now on, so that what counts up each second, such as how
+  // long Claude has worked, says the same for as long as the test takes, on a slow machine too. Only
+  // advanceClock moves it on then. The page's timers run as before, and so does the main process's
+  // clock, by which the mock claude prints a turn.
+  async pauseClock() {
+    await this.page.evaluate('(() => { const now = Date.now(); Date.now = () => now; })()');
+  }
+
+  // Moves the page's clock on by ms, as if that long had passed.
+  async advanceClock(ms: number) {
+    await this.page.evaluate(`(() => { const now = Date.now; Date.now = () => now() + ${ms}; })()`);
+  }
+
 
   // Reloads the page, as the crash panel's Reload does, and waits until React has
   // mounted the new one.
