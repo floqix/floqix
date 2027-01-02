@@ -19,7 +19,7 @@ import type { ConnectOutcome } from '../connect-outcome/connectOutcome.main.ts';
 import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
 import { ProvedOutcome } from '../connect-outcome/provedOutcome.main.ts';
 import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
-import { ConnectFailures } from './connectFailures.main.ts';
+import { ConnectFailures } from './connect-failures/connectFailures.main.ts';
 
 export class PairingAttempt {
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept

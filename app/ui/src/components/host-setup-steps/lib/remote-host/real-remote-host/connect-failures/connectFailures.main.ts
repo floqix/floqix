@@ -2,14 +2,14 @@
 // Electron: how an attempt at connecting to the host server on a remote host failed, by what
 // kept the connection from opening, for the attempts that pair with a host (PairingAttempt)
 // and that connect to one the app has already (ReconnectAttempt).
-import type { PairingRequest } from '../../../../../lib/bridge.ts';
-import { SshClient } from '../../../../../lib/ssh-client/sshClient.main.ts';
+import type { PairingRequest } from '../../../../../../lib/bridge.ts';
+import { SshClient } from '../../../../../../lib/ssh-client/sshClient.main.ts';
 import { WrongHostKind } from './wrongHostKind.main.ts';
-import { SetupProblems } from '../../../../../lib/setupProblems.main.ts';
-import type { ConnectFailure } from '../connect-outcome/connectFailure.main.ts';
-import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
-import { FailedOutcome } from '../connect-outcome/failedOutcome.main.ts';
-import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
+import { SetupProblems } from '../../../../../../lib/setupProblems.main.ts';
+import type { ConnectFailure } from '../../connect-outcome/connectFailure.main.ts';
+import { DroppedOutcome } from '../../connect-outcome/droppedOutcome.main.ts';
+import { FailedOutcome } from '../../connect-outcome/failedOutcome.main.ts';
+import { RefusedOutcome } from '../../connect-outcome/refusedOutcome.main.ts';
 
 export class ConnectFailures {
   // How the attempt at the host that request names failed, by error, which kept the connection

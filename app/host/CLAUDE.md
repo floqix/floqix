@@ -395,7 +395,7 @@ As the user asked, the host server runs claude for the sessions on the local mac
 As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `packaging/ssh-host/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
-- The app finds the words of `Protocol.wrongHostKind`, in `src/protocol/protocol.ts`, in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/`), so change the two together.
+- The app finds the words of `Protocol.wrongHostKind`, in `src/protocol/protocol.ts`, in what it's told (`WrongHostKind` in its `src/components/host-setup-steps/lib/remote-host/real-remote-host/connect-failures/`), so change the two together.
 - An SSH server that hasn't authorized the app's key refuses it before any of this, so the app then says only that.
 
 ## Working on the server

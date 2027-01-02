@@ -2,10 +2,10 @@
 // what ssh and the host server say. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PairingRequest } from '../../../../../lib/bridge.ts';
-import { DroppedOutcome } from '../connect-outcome/droppedOutcome.main.ts';
-import { FailedOutcome } from '../connect-outcome/failedOutcome.main.ts';
-import { RefusedOutcome } from '../connect-outcome/refusedOutcome.main.ts';
+import type { PairingRequest } from '../../../../../../lib/bridge.ts';
+import { DroppedOutcome } from '../../connect-outcome/droppedOutcome.main.ts';
+import { FailedOutcome } from '../../connect-outcome/failedOutcome.main.ts';
+import { RefusedOutcome } from '../../connect-outcome/refusedOutcome.main.ts';
 import { ConnectFailures } from './connectFailures.main.ts';
 
 const REQUEST: PairingRequest = { kind: 'container', address: 'my-pc', port: 2222, code: '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5' };

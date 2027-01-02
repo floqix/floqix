@@ -15,7 +15,7 @@ import { ConnectedOutcome } from '../connect-outcome/connectedOutcome.main.ts';
 import type { ConnectOutcome } from '../connect-outcome/connectOutcome.main.ts';
 import { FailedOutcome } from '../connect-outcome/failedOutcome.main.ts';
 import { UnknownHostOutcome } from '../connect-outcome/unknownHostOutcome.main.ts';
-import { ConnectFailures } from './connectFailures.main.ts';
+import { ConnectFailures } from './connect-failures/connectFailures.main.ts';
 
 export class ReconnectAttempt {
   private readonly sshClient: SshClient;
