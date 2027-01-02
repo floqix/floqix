@@ -24,6 +24,7 @@ import type { SkillSearch } from './SkillSearch.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { BusEventsRequest } from './BusEventsRequest.ts';
 import type { BusEventsUpdate } from './BusEventsUpdate.ts';
+import type { PageHangReport } from './PageHangReport.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionUsageReading } from './SessionUsageReading.ts';
@@ -118,6 +119,7 @@ export interface Requests {
   'performance:traffic': () => ChannelTraffic[];
   'performance:read-bus-events': (request: BusEventsRequest) => BusEventsUpdate;
   'performance:read-session': (tabId: number) => SessionUsageReading;
+  'performance:log-page-hang': (hang: PageHangReport) => void;
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
   'updates:install': (version: string) => UpdateStatus;

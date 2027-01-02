@@ -12,8 +12,9 @@ export default defineConfig({
   },
   build: {
     // A source map beside the page's bundle in dist/, so the e2e tests' coverage counts
-    // the lines of the files the page is built from (see "Coverage" in e2e/CLAUDE.md). The
-    // installers leave it out (see electron-builder.ts).
+    // the lines of the files the page is built from (see "Coverage" in e2e/CLAUDE.md), and so
+    // that what the hang log says of the bundle's code can be traced to those files (see
+    // src/lib/hang-log/CLAUDE.md). The installers leave it out (see electron-builder.ts).
     sourcemap: true,
     rolldownOptions: {
       output: {
