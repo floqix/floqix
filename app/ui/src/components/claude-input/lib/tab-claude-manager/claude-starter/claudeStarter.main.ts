@@ -13,8 +13,8 @@ import type { SessionCustomizations } from '../../../../../lib/customizations/fl
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PickedEffort } from '../pickedEffort.main.ts';
-import type { ClaudeWorkplace } from '../ClaudeWorkplace.main.ts';
-import type { SessionAdditions } from '../SessionAdditions.main.ts';
+import type { ClaudeWorkplace } from '../interfaces/ClaudeWorkplace.main.ts';
+import type { SessionAdditions } from '../interfaces/SessionAdditions.main.ts';
 import { SessionPermissions } from '../session-permissions/sessionPermissions.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';

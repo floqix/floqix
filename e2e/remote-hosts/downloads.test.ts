@@ -13,7 +13,7 @@ import { UnexpectedPage } from './lib/mock-internet/faults/unexpectedPage.ts';
 import { UnknownHostname } from './lib/mock-internet/faults/unknownHostname.ts';
 import { ContainerTestHost } from './lib/test-hosts/containerTestHost.ts';
 import { HostDisk } from './lib/test-hosts/hostDisk.ts';
-import type { CommandRun } from './lib/test-hosts/interfaces/CommandRun.ts';
+import type { CommandRun } from './lib/test-hosts/CommandRun.ts';
 import { SshTestHost } from './lib/test-hosts/sshTestHost.ts';
 import { TestBed } from './lib/testBed.ts';
 

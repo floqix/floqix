@@ -9,7 +9,7 @@
 // SettingsFlag). While it runs, it's given them again as the skills installed in its session change.
 // What it's given then goes on top of what it started with, key by key, but for the folders to read,
 // which are those it started with and those it was last given.
-import type { SessionAdditions } from './SessionAdditions.main.ts';
+import type { SessionAdditions } from './interfaces/SessionAdditions.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 
 export class SessionSettings {

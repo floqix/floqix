@@ -6,9 +6,9 @@ import type { ToolCall } from '../../interfaces/ToolCall.ts';
 import type { ModelReplies } from '../../model-replies/modelReplies.ts';
 import type { ModelRequests } from '../../modelRequests.ts';
 import { ClaudeRequestHandler } from '../claudeRequestHandler.ts';
-import type { ContentBlock } from './ContentBlock.ts';
-import type { MessagesRequest } from './MessagesRequest.ts';
-import type { RequestMessage } from './RequestMessage.ts';
+import type { ContentBlock } from './interfaces/ContentBlock.ts';
+import type { MessagesRequest } from './interfaces/MessagesRequest.ts';
+import type { RequestMessage } from './interfaces/RequestMessage.ts';
 
 // Has the model reply to a conversation, as the Messages API streams a reply: an event for
 // each part of it, as it comes. When it's to use a tool first, the reply is the call, and

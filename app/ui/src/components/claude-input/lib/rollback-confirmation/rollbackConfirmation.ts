@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ChatRollback, Host, RollbackPreview } from '@/lib/bridge';
 import { BridgeRequest } from '../bridgeRequest';
-import type { AskedRollback } from './interfaces/AskedRollback';
+import type { AskedRollback } from './AskedRollback';
 import { LatestAsk } from './latestAsk';
 
 // The confirmation of a chat's rollback (see RollbackDialog, which shows it), from when you

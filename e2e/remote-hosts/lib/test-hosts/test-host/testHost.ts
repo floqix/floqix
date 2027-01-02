@@ -6,8 +6,8 @@ import type { TestNetwork } from '../../testNetwork.ts';
 import type { InstalledHostServer } from '../host-servers/installedHostServer.ts';
 import type { HostDisk } from '../hostDisk.ts';
 import { HostFirewall } from './hostFirewall.ts';
-import type { CommandRun } from '../interfaces/CommandRun.ts';
-import type { ProgramResult } from '../../interfaces/ProgramResult.ts';
+import type { CommandRun } from '../CommandRun.ts';
+import type { ProgramResult } from '../../ProgramResult.ts';
 import { TerminalText } from './terminalText.ts';
 
 // A Linux host of a test's own, on the test's network, that the app sets up and runs Claude

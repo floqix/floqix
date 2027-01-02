@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import type { ProgramResult } from './interfaces/ProgramResult.ts';
+import type { ProgramResult } from './ProgramResult.ts';
 
 // Runs programs on the runner, such as docker and ssh, without holding up the test's own
 // process, which answers the hosts as the mock internet meanwhile (see MockInternet).

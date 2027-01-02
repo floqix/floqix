@@ -1,4 +1,4 @@
-import type { RollbackPreview } from '../../../../../lib/bridge.ts';
+import type { RollbackPreview } from '../../../../lib/bridge.ts';
 
 // A rollback you've asked for and not yet confirmed or cancelled (see
 // RollbackConfirmation): the place in the conversation of the answer it goes back to before
