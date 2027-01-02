@@ -81,9 +81,11 @@ export class Page {
   }
 
   // Gives words the quotation marks and apostrophes that print has, where the Markdown has " and ', as
-  // all that's written in the repository does. Code keeps its own.
+  // all that's written in the repository does. Code keeps its own, but not the words that say where
+  // it runs.
   private static curlQuotes(token: Token) {
     if (token.type === 'text' && !token.tokens) token.text = Page.curled(token.text);
+    if (token.type === 'code') token.lang = Page.curled(token.lang ?? '');
     if (token.type === 'image') [token.text, token.title] = [token.text, token.title ?? ''].map(Page.curled);
   }
 

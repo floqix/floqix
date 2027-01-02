@@ -93,13 +93,13 @@ test("makes small print of where a setting is, which its name's cell ends with i
 
 test('says where commands run, and leaves their quotes as they are', (t) => {
   // Given
-  const body = '```sh On the server\nsudo sh -c "echo \'hi\'" > log\n```';
+  const body = '```sh On the container\'s machine\nsudo sh -c "echo \'hi\'" > log\n```';
 
   // When
   const written = html(t, body);
 
   // Then
-  const head = '<div class="code-head"><span>On the server</span><button class="copy" type="button">Copy</button></div>';
+  const head = '<div class="code-head"><span>On the container’s machine</span><button class="copy" type="button">Copy</button></div>';
   assert.equal(written, `<div class="code">${head}<pre><code>sudo sh -c &quot;echo 'hi'&quot; &gt; log</code></pre></div>\n`);
 });
 
