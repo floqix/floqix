@@ -2,21 +2,25 @@
 
 What people read on GitHub beyond the README, and the pictures that the README and the website show.
 
-- `guide.md`: how to set Floqix up, what each part of it does and where it stops, for someone who uses it.
+- `guide.md`: what each part of Floqix does and where it stops, for someone who uses it, for the parts that the documentation, in `app/doc/`, has no page for yet.
 - `development.md`: how to run, test and build Floqix from source, and what's in each folder, for someone who changes it.
 - `images/`: screenshots of the app, which the website's images are cut from. `images/readme/` has the README's pictures, and `pictures.html`, which draws them.
 - `logo/`: the logo, with its notes in `logo/CLAUDE.md`.
 
 ## The guide
 
-It's the manual, so that the README can be short, until the documentation in `app/doc/` takes its place (see the `CLAUDE.md` there). It follows the code on `main`, which its first lines say can be ahead of the latest release.
+It's what's left of the manual, whose place the documentation in `app/doc/` takes page by page (see the `CLAUDE.md` there). It lists the pages there are at its top, then what's still here. Like them, it follows the code on `main`, which its first lines say can be ahead of the latest release.
 
-- **A change to what the app does changes the guide with it** (see "README and guide" in the repository's `CLAUDE.md`). Read every sentence on the part you changed, and "What differs on a host" and "Not built yet" too.
+- **Each fact is in one place, here or on a page,** as two manuals would soon disagree. So when a page takes a part over, take that part out of the guide in the same change, and add the page to the list at the top. First check that the page says all that the guide did, its limits above all. Once nothing is left here, take the guide out, and point what links to it to the documentation.
+- **A change to what the app does changes the guide or the page with it,** whichever has that part (see "README and documentation" in the repository's `CLAUDE.md`). Read every sentence on the part you changed, and "Not built yet" too.
 - **Each limit goes beside what it limits,** above all what can be lost, what's sent somewhere, and what Claude can reach.
 - **How a thing works inside stays out,** unless someone who uses it has to know. It goes in the `CLAUDE.md` beside the code.
-- **Other pages link to it,** the README to some of its headings. Before you change a heading, search for its anchor, such as `guide.md#what-the-command-changes`.
+- **The documentation's search looks through it too.** It shows a section by its heading and one line of its text, so a heading should make sense without the one above it.
+- **Other pages link to it,** the README and the documentation to some of its headings. Before you change a heading, search for its anchor, such as `guide.md#copies-in-each-project`. The documentation's tests fail on a link to a heading that's gone, but nothing checks the README's links, or the guide's own.
 
 ## The pictures
+
+These are the README's and the website's. The documentation has its own, which a script takes (see "The pictures" in `app/doc/CLAUDE.md`).
 
 Every picture of the app is a screenshot of it, in `images/`, and everything else is made from those. So when what the app shows changes, go through all of this, in order:
 

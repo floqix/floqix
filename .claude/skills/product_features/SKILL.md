@@ -67,7 +67,7 @@ What's expected still belongs in the text, once: a reader who doesn't find it ta
 
 ### The README and the website
 
-- **README:** the banner has the headline and the first picture, and the first sentence says what Floqix is and where it runs Claude Code. Then come the lead's two sections, then those of Show in their order, each with its picture. Mention and Expected go under "Also in Floqix". It's no manual: what a feature does in full, and each of its limits, is in `docs/guide.md`.
+- **README:** the banner has the headline and the first picture, and the first sentence says what Floqix is and where it runs Claude Code. Then come the lead's two sections, then those of Show in their order, each with its picture. Mention and Expected go under "Also in Floqix". It's no manual: what a feature does in full, and each of its limits, is in the documentation, and for what that has no page for yet, in `docs/guide.md`.
 - **Website:** "What Floqix does" is for Lead and Show, "Also in Floqix" for Mention, and the three facts for Trust. What's expected shows in passing, as in the intro to "Also in Floqix".
 - **The repository's description, lists and directories:** the line in "The message" in `PRODUCT.md` that fits the room there. The `seo` skill has the rules for these, and each needs the user's OK.
 - **A version's summary** starts with whichever of its changes is highest in the table above, not the one that took the most work.
@@ -86,7 +86,7 @@ So never hint at one: not "an IDE", "review and ship", "from anywhere", "every p
 
 ## Keeping it true
 
-- **A feature that ships, changes or goes** changes its entry in [features.md](features.md) in the same change, as it does the guide, and its place in the table above if that's now another. One that a reader would expect anyway goes under Expected, however long it took to build.
+- **A feature that ships, changes or goes** changes its entry in [features.md](features.md) in the same change, as it does the documentation, and its place in the table above if that's now another. One that a reader would expect anyway goes under Expected, however long it took to build.
 - **Before a headline or a launch**, go through "How a feature earns its place" again for the lead and for Show, as what readers expect changes from month to month.
 - **To learn what they expect**, read what people ask for, in public issues and forums, and what apps for Claude Code offer that day. Note the facts in your own words, as the `licensing` skill says, and bring here only what follows for Floqix: a feature's place, and what to say of it.
 - **What the user decides about a place or a claim** goes here, with its reason, so that the next page keeps to it.

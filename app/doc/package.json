@@ -1,0 +1,41 @@
+{
+  "name": "floqix-docs",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "//": {
+    "note": [
+      "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
+      "All of them are for building the pages. What's published is plain HTML, CSS and JavaScript, which carries only the fonts."
+    ],
+    "building the pages": {
+      "marked": "Reads the Markdown that the pages are written in, and writes it as HTML, with what PageRenderer changes in that (src/docs-site/page-renderer/pageRenderer.ts). It needs no packages of its own."
+    },
+    "fonts": {
+      "@fontsource-variable/geist": "Geist, the pages' font, as the app's (src/docs-site/fonts.ts).",
+      "@fontsource-variable/geist-mono": "Geist Mono, for commands."
+    },
+    "TypeScript": {
+      "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck), and writes what the pages run in a browser as JavaScript (src/docs-site/browserScript.ts). The rest it doesn't build: Node removes the types as it loads each file.",
+      "@types/node": "Node's types. Its major version is that of the Node that GitHub builds the website with (Node 24, in .github/workflows/website.yml)."
+    }
+  },
+  "scripts": {
+    "start": "node --watch-path=src --watch-path=pages --watch-path=images --watch-path=icons --watch-preserve-output src/serve.ts",
+    "build": "node src/build.ts",
+    "pictures": "node src/pictures.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc && tsc -p tsconfig.browser.json --noEmit"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@types/node": "^24.19.4",
+    "marked": "^18.4.5",
+    "typescript": "~7.1.2"
+  }
+}

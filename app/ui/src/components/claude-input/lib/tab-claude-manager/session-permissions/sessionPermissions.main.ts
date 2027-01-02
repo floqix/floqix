@@ -5,7 +5,7 @@
 // ends. What that claude waits on you to allow or deny goes with the claude (see PendingPermissions).
 import type { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { KeptGrants } from '../../interfaces/KeptGrants.main.ts';
-import type { ClaudeWorkplace } from '../ClaudeWorkplace.main.ts';
+import type { ClaudeWorkplace } from '../interfaces/ClaudeWorkplace.main.ts';
 import { PendingPermissions } from './pending-permissions/pendingPermissions.main.ts';
 import type { PermissionAnsweringClaude } from './PermissionAnsweringClaude.main.ts';
 import { SessionGrants } from './sessionGrants.main.ts';

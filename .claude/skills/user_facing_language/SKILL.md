@@ -1,13 +1,13 @@
 ---
 name: user_facing_language
-description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
+description: How to write anything that people who use Floqix read, and the technical term for each thing. Use it whenever you write or change such text, even one label: in the app (a button, tooltip, aria-label, dialog, error, notification or empty state), on the website, in the documentation, on GitHub (the README, a pull request's title and description, a release) or in the release notes. writing.md gives the voice and the rules for each place. The glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, interface parts, dictation, performance and tests. The terms hold for CLAUDE.md, comments, commits and names in the code too. Use it as you plan a feature, when you review a change, and whenever the user says a word is wrong. Never call a task's ID a key, or a host a computer.
 ---
 
 # User-facing language
 
-What someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the README and the rest of what's on GitHub, and the release notes. This skill has two parts:
+What someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the documentation, the README and the rest of what's on GitHub, and the release notes. This skill has two parts:
 
-- **How to write it**, in [writing.md](writing.md): who reads it, the voice, and the rules for the app, the website, GitHub and the release notes. Read it before you write or change any of these.
+- **How to write it**, in [writing.md](writing.md): who reads it, the voice, and the rules for the app, the website, the documentation, GitHub and the release notes. Read it before you write or change any of these.
 - **What to call each thing**, below: the established term for each thing, and how to find one for something new. The terms hold for the notes and the code too.
 
 ## Terminology
@@ -144,6 +144,8 @@ Claude Code's own words, as the app runs it.
 | image, thumbnail | picture | What you paste or attach, and a small view of one, or of a page. |
 | corrupted, intact | damaged, whole | A file whose contents no longer match its checksum, and one whose contents do. |
 | URL, absolute URL | web address, full address | What a link opens, and one with its scheme and hostname. The link is what you click. |
+| docs | wiki, manual, help | Floqix's documentation, at floqix.com/docs/, in what people read: "Floqix docs", "the docs say". In the notes, it's the documentation. |
+| how-to guide | tutorial, walkthrough | A page of the docs that goes through one thing someone wants done, from what it needs to how to undo it. |
 | OAuth callback, redirect URI, state, authorization code | return address, one-time code | Where a sign-in page redirects the browser once you've signed in, its URL, the value that shows the browser comes from that page, and the code it brings, or shows you to paste. |
 | Git, `git` | | The tool, in what people read: "Forking needs a Git repository". The command is `git`, so the notes and comments, where the app asks it things, say git. |
 | commit hash, abbreviated hash | commit number, a hash cut short | What names a commit, in full or as `git log --oneline` prints it. |
@@ -251,6 +253,7 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 
 - **key**: a key on the keyboard, an SSH key, or the key of a map or a React list. Never what a task goes by.
 - **host**: a machine that sessions run on. In a URL, it's the hostname and port.
+- **guide**: one of the docs' how-to guides. The guide, on GitHub, is `docs/guide.md`, which has what the docs have no page for yet.
 - **container**: Docker's. What Add a container adds is a container, and the machine under it is that container's host.
 - **tab**: one of a row that switches what a panel shows, or the Tab key. The code also calls an open session a `Tab`, from before the app called it a session: keep that in the code, and never show it.
 - **agent**: who works in a session is Claude, one that Claude starts is a subagent, and ssh's is the SSH agent.

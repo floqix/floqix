@@ -6,7 +6,7 @@ import type { AppMcpServer } from '../../../../../../lib/app-mcp-server/appMcpSe
 import type { ToolPermission } from '../../../../../../lib/app-mcp-server/interfaces/ToolPermission.main.ts';
 import type { PermissionRequest, QuestionsReply } from '../../../../../../lib/bridge.ts';
 import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
-import type { ClaudeWorkplace } from '../../ClaudeWorkplace.main.ts';
+import type { ClaudeWorkplace } from '../../interfaces/ClaudeWorkplace.main.ts';
 import { ToolKinds } from '../../toolKinds.main.ts';
 import { AskText } from '../askText.main.ts';
 import type { PermissionAnsweringClaude } from '../PermissionAnsweringClaude.main.ts';
