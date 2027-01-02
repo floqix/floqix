@@ -19,7 +19,7 @@ export abstract class Scene {
   protected static readonly ADDRESS_FIELDS: Target[] = [{ selector: '[role="dialog"] label', name: 'Address' }, { selector: '[role="dialog"] input', nth: 1 }];
   // How much of a dialog shows around its parts, in a picture of some of them: no more than there is
   // before its edges, and before the next step.
-  protected static readonly DIALOG_PADDING = 14;
+  protected static readonly DIALOG_PADDING = 13;
   // What one shows of the page beside the sidebar, or of the chat.
   protected static readonly PANEL: PictureFrame = { of: [{ selector: 'main' }] };
   // The name and the folder of a new project, in its dialog.

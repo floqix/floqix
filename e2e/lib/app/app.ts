@@ -129,11 +129,12 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(timers, false));
     const shown = of ? await this.boxAround(of) : { left: 0, top: 0, ...this.size };
-    // Never past the page's edges, as Chromium would take another part of the page.
-    const left = Math.max(shown.left - padding, 0);
-    const top = Math.max(shown.top - padding, 0);
-    const right = Math.min(shown.left + shown.width + padding, left + width, this.size.width);
-    const bottom = Math.min(shown.top + shown.height + padding, top + height, this.size.height);
+    // Never past the page's edges, as Chromium would take another part of the page, and in whole
+    // pixels, as part of one along an edge would show a line of what's behind.
+    const left = Math.ceil(Math.max(shown.left - padding, 0));
+    const top = Math.ceil(Math.max(shown.top - padding, 0));
+    const right = Math.floor(Math.min(shown.left + shown.width + padding, left + width, this.size.width));
+    const bottom = Math.floor(Math.min(shown.top + shown.height + padding, top + height, this.size.height));
     return this.screenshots.picture({ left, top, width: right - left, height: bottom - top }, ring && (await this.boxAround(ring)));
   }
 
