@@ -23,10 +23,6 @@
 // As the app quits, its processes on hosts end, but for each claude still at work, which
 // runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
 // a moment for the hosts to say so (see quit).
-//
-// In an app started with --mock-hosts, the hosts are mocks (see MockHosts), and in one started
-// with --mock-claude, whose chats on the local machine need no host server there, that is one.
-import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { Host, HostServerVersion } from '../bridge.ts';
@@ -38,13 +34,11 @@ import { NoTarget } from '../host-target/noTarget.ts';
 import { SshTarget } from '../host-target/sshTarget.ts';
 import { HostLine } from '../hostLine.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
-import { LocalHostServer } from './localHostServer.main.ts';
-import { MockLocalContainer } from '../local-container/mockLocalContainer.main.ts';
-import { RealLocalContainer } from '../local-container/real-local-container/realLocalContainer.main.ts';
-import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
+import { LocalContainerProvider } from '../local-container/localContainerProvider.main.ts';
+import type { LocalHostServer } from './local-host-server/localHostServer.main.ts';
+import { LocalHostServerProvider } from './local-host-server/localHostServerProvider.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
-import { MockSshClient } from '../ssh-client/mockSshClient.main.ts';
-import { RealSshClient } from '../ssh-client/real-ssh-client/realSshClient.main.ts';
+import { SshClientProvider } from '../ssh-client/sshClientProvider.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
 type ReachableHost = Host & { reach: string };
@@ -60,11 +54,8 @@ export class HostClients {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
 
-  // Whether the app was started with --mock-claude (see ClaudeStarter).
-  private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
-
   private static readonly hosts = new Map<number, KeptHost>();
-  // The local machine, once its host server has been needed, and that server, as last started.
+  // The local machine, once its host server has been needed, and that server.
   private static localHost?: KeptHost;
   private static localServer?: LocalHostServer;
   // What to call with each client (see onClient).
@@ -170,37 +161,21 @@ export class HostClients {
   private static async open({ reach, linux }: ReachableHost) {
     const target = HostLine.read(reach);
     if (target instanceof NoTarget) throw new Error(target.problem);
-    const command = await (target instanceof SshTarget ? HostClients.sshClient().connect(target) : HostClients.localContainer().connect());
+    const command = await (target instanceof SshTarget ? SshClientProvider.get().connect(target) : LocalContainerProvider.get().connect());
     return HostServerConnection.open(command, linux ? 'ssh-host' : 'container');
   }
 
-  // The app's container on the local machine, or a mock of it in an app started with
-  // --mock-hosts.
-  private static localContainer() {
-    return MockHosts.ON ? new MockLocalContainer() : new RealLocalContainer();
-  }
-
-  // The app's SSH client, or a mock of it in an app started with --mock-hosts.
-  private static sshClient() {
-    return MockHosts.ON ? new MockSshClient() : new RealSshClient(app.getPath('userData'));
-  }
-
-  // Starts the host server on the local machine, from the host folder, which is beside the
-  // app's both in the repository and in an installed copy, with a folder for its data in the
-  // app's own data folder, or a mock of it (see the top of this file), and opens a connection
-  // to it.
+  // Starts the host server on the local machine, and opens a connection to it.
   private static async openLocal() {
-    if (HostClients.MOCK_CLAUDE) return HostServerConnection.open(MockHosts.localMachine(), 'local-machine');
-    const main = path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts');
-    HostClients.localServer = await LocalHostServer.start(main, path.join(app.getPath('userData'), 'host-server'));
-    return HostServerConnection.open(HostClients.localServer, 'local-machine');
+    HostClients.localServer ??= LocalHostServerProvider.get();
+    return HostServerConnection.open(await HostClients.localServer.start(), 'local-machine');
   }
 
   // Ends the claudes on the local machine, and the host server there, and resolves once it
   // has ended.
   private static async quitLocal() {
     await HostClients.localHost?.connection.quit();
-    await HostClients.localServer?.ended;
+    await HostClients.localServer?.ended();
   }
 
   // The names of the app's processes on hosts.

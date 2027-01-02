@@ -10,12 +10,13 @@
 // screenshots must not show it. Started with --early-development-banner, a copy run from
 // source shows it too, to try it.
 import { app } from 'electron';
+import { AppFlags } from '../app-flags/appFlags.main.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { NewIssueLink } from './newIssueLink.main.ts';
 
 export class EarlyDevelopment {
   // Whether this copy shows the banner (see above).
-  private static readonly SHOWS_BANNER = app.isPackaged || app.commandLine.hasSwitch('early-development-banner');
+  private static readonly SHOWS_BANNER = app.isPackaged || AppFlags.EARLY_DEVELOPMENT_BANNER.isGiven();
 
   // Answers the page from the moment main.ts imports this file.
   static {

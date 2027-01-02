@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): the page served by Vite's dev server.
-import { app } from 'electron';
+import { AppFlags } from './app-flags/appFlags.main.ts';
 
 export class DevServerPage {
   // --dev-server=<url> loads the page from Vite's dev server at url instead of from dist/,
@@ -10,7 +10,7 @@ export class DevServerPage {
   // The page's URL there, on the design review named review when there's one (see
   // --review in main.ts), or undefined to load the page from dist/.
   static url(review: string) {
-    const value = app.commandLine.getSwitchValue('dev-server');
+    const value = AppFlags.DEV_SERVER.value();
     if (!value) return undefined;
     const page = URL.parse(value);
     if (page?.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(page.hostname)) {

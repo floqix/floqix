@@ -1,8 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the app's SSH client, as the system's ssh. It logs in with a key of the
-// app's own (publicKey) and trusts only the host keys it was told to (trust), both kept in the
-// app's data folder, so it reads and changes nothing of the user's own SSH. A host whose key
-// it doesn't have yet, it connects to with connectUnverified, and from then on with connect.
+// Electron: the app's SSH client, as the system's ssh. It keeps the app's key and the host keys
+// it trusts in the app's data folder, so it reads and changes nothing of the user's own SSH.
 //
 // This is where the app depends on the operating system for it, as the user agreed: it runs
 // the ssh that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is
@@ -16,31 +14,13 @@ import { once } from 'node:events';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import type { SshTarget } from '../../host-target/sshTarget.ts';
 import { AnsweringAddress } from './answeringAddress.main.ts';
-import { AppKey } from './appKey.main.ts';
-import { UnverifiedConnection } from './unverifiedConnection.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
+import { RealUnverifiedConnection } from './realUnverifiedConnection.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
 import { SshClient } from '../sshClient.main.ts';
-
-export type { UnverifiedConnection };
+import type { UnverifiedConnection } from '../unverified-connection/unverifiedConnection.main.ts';
 
 export class RealSshClient extends SshClient {
-  private readonly folder: string;
-
-  // The SSH client of the app whose files are in its data folder (folder).
-  constructor(folder: string) {
-    super();
-    this.folder = folder;
-  }
-
-  // The app's own public key, for the command that authorizes it on a host, as
-  // "ssh-ed25519 AAAA… floqix-app", generated the first time it's asked for. It rejects with
-  // what kept it from being generated.
-  publicKey() {
-    return AppKey.publicKey(this.folder);
-  }
-
-  // Trusts target's host key at each of its addresses from now on, and no other key there.
   trust(target: SshTarget) {
     return KnownHosts.pin(this.folder, target);
   }
@@ -54,10 +34,7 @@ export class RealSshClient extends SshClient {
     return child;
   }
 
-  // Logs in to the SSH server at address, on port, whose host key the app doesn't have yet:
-  // it takes the one it's shown, for whoever asked to check (see UnverifiedConnection), and
-  // trusts it only for this. It rejects with what kept ssh from starting.
-  connectUnverified(address: string, port: number) {
-    return UnverifiedConnection.open(this.folder, SshClient.USER, { host: address, port });
+  connectUnverified(address: string, port: number): Promise<UnverifiedConnection> {
+    return RealUnverifiedConnection.open(this.folder, SshClient.USER, { host: address, port });
   }
 }
