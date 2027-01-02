@@ -13,8 +13,9 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 
 - [Containers and SSH hosts](containers-and-ssh-hosts.md): Run Claude Code in Docker or on a Linux server.
 - [Tasks](tasks.md): Write work down once, and have Claude start on it.
+- [Skills, MCP servers, and plugins](skills-mcp-servers-and-plugins.md): Choose which ones Claude has in each project.
 
-Permission prompts, forks, rollbacks, skills, and the side panel don't have a page yet. The [guide on GitHub](../../../docs/guide.md) covers them.
+Permission prompts, forks, rollbacks, and the side panel don't have a page yet. The [guide on GitHub](../../../docs/guide.md) covers them.
 
 ## How-to guides
 

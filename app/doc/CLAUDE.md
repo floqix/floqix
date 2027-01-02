@@ -59,7 +59,7 @@ Most of it is what Markdown always makes of it. What the pages are built from lo
 
 They're of the real app, started hidden as the end-to-end tests start it, with a mock claude, mock hosts and staged work. So they cost nothing, and have nothing of yours in them. Build the app in `app/ui/` first (`npm install`, then `npm run build`), then run `npm run pictures` here for all of them, or `npm run pictures -- tasks queue` for those of some scenes.
 
-- **Each scene,** a class in `src/scenes/`, starts the app, does what someone would do there, and takes each picture on the way, named for what it shows: `window`, `first-session`, `project-page`, `container`, `ssh-host`, `hosts`, `tasks`, `concurrency-limit`, `queue` and `settings`. Stage a new one as "Taking the screenshots" in `docs/CLAUDE.md` says: the made-up shop's three projects (`shop.ts`), nothing written into the app's files that the app can do itself, and no path from this machine.
+- **Each scene,** a class in `src/scenes/`, starts the app, does what someone would do there, and takes each picture on the way, named for what it shows: `window`, `first-session`, `project-page`, `container`, `mounted-folder`, `ssh-host`, `hosts`, `tasks`, `concurrency-limit`, `queue`, `settings` and `skills`. Stage a new one as "Taking the screenshots" in `docs/CLAUDE.md` says: the made-up shop's three projects (`shop.ts`), nothing written into the app's files that the app can do itself, and no path from this machine.
 - **A ring goes around what the step is about,** in a picture's `ring`: what someone clicks or fills in, or what they should see. A picture that's there to show what a screen has on it has none. The ring's usual gap suits a button. Fields need more, in `ringGap`, as their labels are at its edge, and an item of a menu needs none, with others right above and below it.
 - **A picture shows the part of the app that the step is about, at its real size,** as text that's been scaled down is hard to read. So it's no wider than a page has room for: 616 pixels under a step, and 660 anywhere else. Only a session beside the sidebar, at 688, and the list of tasks, at 704, need more, and a page shows them a little smaller. `dialogPicture` takes a dialog or some of its parts, and `partsPicture` some parts of a page. Where a step needs the whole window, make the window small, never the picture.
 - **A picture that's wider than about 430 pixels has another for phones,** `tasks-narrow.webp` beside `tasks.webp`, as its text would be too small to read there. `dialogPicture` and `partsPicture` take it with the first, and `narrowPicture` takes it of the page or the chat, in the app's narrowest window or one that's just wide enough. Give the window the height that shows everything the page's words are about, and none that's empty.
@@ -84,10 +84,10 @@ Until a release has published it, https://floqix.com/docs/ isn't there. So for n
 
 ## Still to come
 
-The ten pages that are here come first, of the 25 in the plan that the user picked the design from. The other 15:
+Eleven pages are here, of the 25 in the plan that the user picked the design from. The other 14:
 
 - **To get started:** your first session, which is part of `install.md` for now.
-- **Features:** permission prompts, fork and roll back, the agent map, sessions, projects, the side panel, skills with MCP servers and plugins, dictation, and performance.
+- **Features:** permission prompts, fork and roll back, the agent map, sessions, projects, the side panel, dictation, and performance.
 - **How-to guides:** undo what Claude Code changed, try two approaches with a fork, and choose the skills and MCP servers for each project.
 - **Reference:** keyboard shortcuts, and how to fix a problem.
 

@@ -34,7 +34,7 @@ export function ReconnectHostDialog({ host, hosts, returnFocusTo, onReached, onO
   const signIns = HostSignIns.useHostSignIns();
   const [reached, setReached] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const signedIn = reached && signIns.stateOf(host.id)?.step === 'signed-in';
+  const signedIn = reached && run.reached() !== undefined && signIns.stateOf(host.id)?.step === 'signed-in';
 
   useEffect(() => {
     if (signedIn) closeRef.current?.focus();

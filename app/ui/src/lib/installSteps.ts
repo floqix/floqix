@@ -16,12 +16,14 @@ export class InstallSteps {
   private static readonly LOOK = 'claude auth status';
 
   // The steps for a host's sign-in (state), for a component that follows it as it goes, which
-  // remembers that it saw an install, so its steps stay done once it has finished.
+  // remembers that it saw an install, so its steps stay done once it has finished, for as long
+  // as it's connected to the host.
   static useInstallSteps(state?: SignInState): SetupStep[] {
     const [ran, setRan] = useState(false);
 
     useEffect(() => {
       if (state?.step === 'installing') setRan(true);
+      if (state === undefined) setRan(false);
     }, [state?.step]);
 
     return InstallSteps.of(ran || state?.step === 'installing', state);
@@ -62,7 +64,7 @@ export class InstallSteps {
       if (at < failed) return { ...step, state: SetupStepStates.DONE, title: stage.done };
       return at === failed ? { ...step, state: SetupStepStates.FAILED, title: InstallSteps.failedTitle(state.problem) } : { ...step, state: SetupStepStates.PENDING, title: stage.pending };
     }
-    if (ran && state?.step !== 'not-installed') return { ...step, state: SetupStepStates.DONE, title: stage.done };
+    if (ran && state !== undefined && state.step !== 'not-installed') return { ...step, state: SetupStepStates.DONE, title: stage.done };
     return { ...step, state: SetupStepStates.PENDING, title: stage.pending };
   }
 

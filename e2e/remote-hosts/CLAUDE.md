@@ -32,6 +32,7 @@ Each file is about one step, from the address you enter to a session that Claude
 - `unreachable.test.ts`: a host that the app can't reach.
 - `port-in-use.test.ts`: another program on the host's port.
 - `setup-command.test.ts`: the command on a host that lacks something it needs, such as systemd, Docker or OpenSSH's server.
+- `mounted-folder.test.ts`: a folder of its host's to mount in a container, on a remote host and on the local machine: one that isn't there yet, and a container that's there already, which is recreated for it. An SSH host has none.
 - `downloads.test.ts`: what the command downloads, when it doesn't come, or doesn't fit on the disk.
 - `pairing.test.ts`: something else at the address than what the app waits for, such as the other kind of host.
 - `claude-install.test.ts`: installing Claude Code.

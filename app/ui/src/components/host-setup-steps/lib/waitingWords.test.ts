@@ -13,7 +13,7 @@ import { StillLooking } from './address-state/stillLooking.ts';
 // A host at an address the app looks for its container at, where what it has found is in look
 // (a look step), with the command copied long enough ago to be overdue, or not.
 function hostWith(look: RemoteSetupState, overdue = false): HostSetupView {
-  return { kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup: look, overdue };
+  return { kind: 'container', address: '192.168.1.20', port: '2222', mount: '', remoteSetup: look, overdue };
 }
 
 test("the host is called by its address, without the brackets of an IPv6 one, or the host while there isn't one yet", () => {
@@ -21,7 +21,7 @@ test("the host is called by its address, without the brackets of an IPv6 one, or
   const addresses = [' 192.168.1.20 ', '[fe80::1]', 'build box', ''];
 
   // When
-  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', overdue: false }));
+  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', mount: '', overdue: false }));
 
   // Then
   assert.deepEqual(names, ['192.168.1.20', 'fe80::1', 'the host', 'the host']);
@@ -32,7 +32,7 @@ test('the local machine is called localhost, as its container is, whichever of i
   const addresses = ['localhost', '127.0.0.1', '[::1]'];
 
   // When
-  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', localSetup: { step: 'docker' }, overdue: false }));
+  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', mount: '', localSetup: { step: 'docker' }, overdue: false }));
 
   // Then
   assert.deepEqual(names, ['localhost', 'localhost', 'localhost']);
@@ -43,7 +43,7 @@ test('the local machine is found from the start, and stays found when something 
   const setups = [{ step: 'docker' }, { step: 'failed', at: 'start', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((localSetup) => WaitingWords.addressState({ kind: 'container', address: 'localhost', port: '2222', localSetup, overdue: false }));
+  const said = setups.map((localSetup) => WaitingWords.addressState({ kind: 'container', address: 'localhost', port: '2222', mount: '', localSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, [new HostFound(), new HostFound()]);
@@ -65,7 +65,7 @@ test('the host is found while the app pairs with its container, and once it has,
   const setups = [{ step: 'pair' }, { step: 'connected', reach: 'floqix@192.168.1.20:2222 ssh-ed25519 AAAA' }, { step: 'failed', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((remoteSetup) => WaitingWords.addressState({ kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
+  const said = setups.map((remoteSetup) => WaitingWords.addressState({ kind: 'container', address: '192.168.1.20', port: '2222', mount: '', remoteSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, [new HostFound(), new HostFound(), undefined]);
@@ -73,7 +73,7 @@ test('the host is found while the app pairs with its container, and once it has,
 
 test('without an address, it asks for one', () => {
   // Given
-  const empty: HostSetupView = { kind: 'container', address: '', port: '2222', overdue: false };
+  const empty: HostSetupView = { kind: 'container', address: '', port: '2222', mount: '', overdue: false };
 
   // When
   const line = WaitingWords.line(empty);
@@ -84,13 +84,24 @@ test('without an address, it asks for one', () => {
 
 test('with an address or a port that cannot be one, it waits for that to be put right', () => {
   // Given
-  const wrong: HostSetupView = { kind: 'container', address: 'build box', port: '2222', problem: { onPort: false, text: "build box isn't a valid hostname or IP address." }, overdue: false };
+  const wrong: HostSetupView = { kind: 'container', address: 'build box', port: '2222', mount: '', problem: { onPort: false, text: "build box isn't a valid hostname or IP address." }, overdue: false };
 
   // When
   const line = WaitingWords.line(wrong);
 
   // Then
   assert.equal(line, 'The app starts looking for the container once the address and the port are valid.');
+});
+
+test('with a folder that cannot be mounted, it waits for that to be put right', () => {
+  // Given
+  const wrong: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', mount: 'code', mountProblem: 'Give the absolute path to the folder.', overdue: false };
+
+  // When
+  const line = WaitingWords.line(wrong);
+
+  // Then
+  assert.equal(line, 'The app starts looking for the container once it can mount the folder.');
 });
 
 test('while the command may not have run yet, it says that the app connects by itself, whatever answers', () => {
@@ -107,7 +118,7 @@ test('while the command may not have run yet, it says that the app connects by i
 
 test('a hostname that does not resolve is said at once, as waiting will not change it', () => {
   // Given
-  const unresolved: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', remoteSetup: { step: 'look', found: 'unresolved' }, overdue: false };
+  const unresolved: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', mount: '', remoteSetup: { step: 'look', found: 'unresolved' }, overdue: false };
 
   // When
   const line = WaitingWords.line(unresolved);
@@ -184,7 +195,7 @@ test('once it is overdue on a host that is reachable, how the command ended is w
 
 test("on an SSH host, it waits for the host server, which is what the command starts there", () => {
   // Given
-  const hosts: HostSetupView[] = [{ kind: 'ssh-host', address: '', port: '2222', overdue: false }, { ...hostWith({ step: 'look', found: 'port-closed' }), kind: 'ssh-host' }];
+  const hosts: HostSetupView[] = [{ kind: 'ssh-host', address: '', port: '2222', mount: '', overdue: false }, { ...hostWith({ step: 'look', found: 'port-closed' }), kind: 'ssh-host' }];
 
   // When
   const lines = hosts.map((each) => WaitingWords.line(each));

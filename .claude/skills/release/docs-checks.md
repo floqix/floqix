@@ -4,4 +4,5 @@ Before each version, the pull requests merged since the last check are held agai
 
 | Version | Last pull request | Its merge commit | What the check led to |
 | --- | --- | --- | --- |
+| v1.12.0 | #386 | `b242d8325` | A new page, `skills-mcp-servers-and-plugins.md`, for #367, whose switches for each project only the guide had, and the line on them in the README and on the website |
 | v1.11.0 | #373 | `e0196802c` | No check, as there was no documentation yet |

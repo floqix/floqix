@@ -101,14 +101,15 @@ export class OpeningSessions {
     );
   }
 
-  // Whether something saved as a host is one: { id, name, address }, with reach, or for a
-  // Linux host, linux: { user, port }.
+  // Whether something saved as a host is one: { id, name, address }, with reach, with mount for
+  // a container with a folder mounted, or for a Linux host, linux: { user, port }.
   private static isHost(host: Host) {
     return (
       Number.isSafeInteger(host?.id) &&
       typeof host.name === 'string' &&
       typeof host.address === 'string' &&
       (host.reach === undefined || typeof host.reach === 'string') &&
+      (host.mount === undefined || typeof host.mount === 'string') &&
       (host.linux === undefined || (typeof host.linux?.user === 'string' && Number.isSafeInteger(host.linux?.port)))
     );
   }

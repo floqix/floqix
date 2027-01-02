@@ -9,7 +9,10 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates curl dbus git iproute2 iptables libpam-systemd openssh-server procps python3 sudo systemd systemd-sysv \
     && rm -rf /var/lib/apt/lists/*
-RUN useradd --create-home --shell /bin/bash dev \
+# dev is the host's first user, whose ID is 1000, as whoever installs a host gets. The image comes
+# with a user of its own that has it.
+RUN userdel --remove ubuntu \
+    && useradd --create-home --shell /bin/bash dev \
     && echo 'dev ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/dev
 # The mock internet's certificate authority, which the host trusts beside those it comes
 # with, so curl, Docker and claude reach its sites as they do the real ones.
