@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { CropBox } from '../interfaces/CropBox.ts';
 import type { MeasuredCrop } from '../interfaces/MeasuredCrop.ts';
+import { Pieces } from '../pieces.ts';
 import { Png, type Image } from '../png/png.ts';
 
 // The crops of the reference screenshots that the components' screenshots/ folders hold,
@@ -55,10 +56,10 @@ export class ComponentCrops {
     const width = Math.max(0, right - left);
     const height = Math.max(0, bottom - top);
     const pixels = Buffer.alloc(width * height * 4);
-    for (let row = 0; row < height; row += 1) {
-      const start = ((top + row) * image.width + left) * 4;
-      image.pixels.copy(pixels, row * width * 4, start, start + width * 4);
-    }
+    // Each row of the crop is a part of a row of the image, from the one at its top down.
+    const rows = new Pieces(pixels, width * 4);
+    const imageRows = new Pieces(image.pixels.subarray(top * image.width * 4), image.width * 4);
+    while (rows.hasNext()) rows.next().set(imageRows.next().subarray(left * 4, right * 4));
     return { width, height, pixels };
   }
 
