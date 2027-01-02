@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from '../../host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { HostServer } from '../../host-server/hostServer.ts';
 import { RecordingListener } from '../../test-helpers/recordingListener.ts';
 import { Protocol } from '../../protocol/protocol.ts';

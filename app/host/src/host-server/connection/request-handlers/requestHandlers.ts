@@ -73,7 +73,7 @@ export class RequestHandlers {
       new UpdateRequestHandler(updater),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
-      new PairRequestHandler(log, pairingCodes),
+      new PairRequestHandler(pairingCodes, log),
     ];
   }
 

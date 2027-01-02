@@ -4,7 +4,12 @@
 // each other what has happened through its event bus.
 import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
+import type { ClaudeCli } from './claude-cli/claudeCli.ts';
+import { ClaudeCliProvider } from './claude-cli/claudeCliProvider.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
+import { HealthChecksProvider } from './health-checks/healthChecksProvider.ts';
+import { HostServerUpdaterProvider } from './host-server-updater/hostServerUpdaterProvider.ts';
+import { PairingCodes } from '../pairing-codes/pairingCodes.ts';
 import { Connection } from './connection/connection.ts';
 import type { ConnectionOptions } from './connection/ConnectionOptions.ts';
 import { HostHealth } from './hostHealth.ts';
@@ -19,6 +24,7 @@ export class HostServer {
   readonly processes: Processes;
   readonly eventBus: EventBus;
   readonly busEvents: BusEventStore;
+  private readonly claude: ClaudeCli;
   private readonly log: (message: string) => void;
   private readonly connectionOptions: ConnectionOptions;
   // Where it listens, if it does.
@@ -31,21 +37,22 @@ export class HostServer {
     eventsDir = dataDir,
     kind = 'container',
     version = '',
-    claude,
+    claude = ClaudeCliProvider.get(),
     claudeInstaller,
     browser,
-    pairingCodes,
-    healthChecks,
-    updater,
+    healthChecks = HealthChecksProvider.get(kind, dataDir),
     log = () => {},
+    restart,
+    updater = restart && HostServerUpdaterProvider.get({ kind, version, restart, log }),
   }: HostServerOptions) {
+    this.claude = claude;
     this.log = log;
     this.busEvents = new BusEventStore(() => eventsDir, log);
     this.eventBus = new EventBus(log, this.busEvents);
     this.processes = new Processes({ dataDir, claude, claudeInstaller, browser, eventBus: this.eventBus, log });
     new MessageDispatcher(this.processes, this.eventBus);
-    const health = healthChecks && new HostHealth(healthChecks, this.eventBus, log);
-    this.connectionOptions = { kind, version, pairingCodes, health, updater, busEvents: this.busEvents };
+    const health = new HostHealth(healthChecks, this.eventBus, log);
+    this.connectionOptions = { kind, version, pairingCodes: new PairingCodes(dataDir), health, updater, busEvents: this.busEvents };
   }
 
   // Listens at socketPath, a Unix socket's path (a named pipe's in the tests on Windows), and
@@ -59,6 +66,11 @@ export class HostServer {
   // output: the same stream for a socket, or a program's stdin and stdout.
   serve(input: Readable, output: Writable) {
     new Connection(input, output, this.processes, this.log, this.connectionOptions);
+  }
+
+  // Updates Claude Code, if it's installed, while the server gets on with its work.
+  updateClaude() {
+    this.claude.update(this.log);
   }
 
   // Stops listening, and ends every process, killing those that go on after graceMs, which
