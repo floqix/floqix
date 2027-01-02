@@ -31,14 +31,19 @@ on:
     paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', 'app/doc/**', '!app/doc/*.md', '!app/doc/.impeccable/**', 'e2e/lib/**', 'docs/guide.md', 'app/host/CLAUDE.md', '.github/workflows/website.yml']
   # It publishes only when it's started by hand, from its Actions page or with gh workflow run
   # website.yml: what a host downloads, as host-image.yml has it do once it has published an
-  # image, and the pages too if it's asked for them, with -f pages=true, as release.yml asks
-  # once it has published a release.
+  # image, and the pages too if it's asked for them, with -f pages=true. Those are as they are
+  # on main, or as they were at an earlier commit there, with -f commit=<its hash>, as
+  # release.yml asks once it has published a release: the version's own, so that they don't
+  # say what has merged since, which the version doesn't have.
   workflow_dispatch:
     inputs:
       pages:
-        description: Publish the website's pages too, as they are on main
+        description: Publish the website's pages too
         type: boolean
         default: false
+      commit:
+        description: The commit to publish the pages from, or main as it is if left empty
+        type: string
 
 permissions:
   contents: read
@@ -89,6 +94,7 @@ jobs:
       # which version came with that, but not the files of earlier commits, which are large.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.commit }}
           fetch-depth: 0
           filter: blob:none
 
@@ -140,7 +146,7 @@ jobs:
           git init --quiet --initial-branch website
           git add --all
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "Publish the website's pages as of $GITHUB_SHA"
+            commit --quiet --message "Publish the website's pages as of $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
           git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" website
 
   # Deploys the pages in the website branch, and beside them what a host downloads, as it was
