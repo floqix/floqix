@@ -3,14 +3,14 @@
 import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { CopyHash } from '../copy-hash/copyHash.ts';
+import { FolderFiles } from '../folder-files/folderFiles.ts';
 import { FolderPaths } from '../folder-paths/folderPaths.ts';
 import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
 import { Refusal } from '../refusal/refusal.ts';
-import { CopyHash } from './copyHash.ts';
-import { FolderFiles } from './folderFiles.ts';
-import { Replacement } from './replacement.ts';
+import { Replacement } from '../replacement/replacement.ts';
 
 export class FolderCopies {
   // The folder the copies are in.

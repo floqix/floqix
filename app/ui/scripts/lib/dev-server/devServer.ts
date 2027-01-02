@@ -138,8 +138,8 @@ export class DevServer {
     const events = ['bus-event-store/*', 'bus-events/busEvent', 'bus-events/retention/*', 'event-bus/*'];
     const connections = ['pairing-code/*', 'protocol/*', 'refusal/*'];
     const containers = ['host/container/mountedFolder'];
-    const projects = ['floqix-folder/*', 'floqix-folder/skill-links/*', 'mcp-config/*', 'project-folder/*', 'project-scope/*'];
-    const files = ['folder/*', 'folder-paths/*', 'git/*', 'text-files/*', 'worktrees/*'];
+    const projects = ['floqix-folder/*', 'floqix-folder/skill-links/*', 'mcp-config/*', 'own-customizations/*', 'project-folder/*', 'project-scope/*'];
+    const files = ['copy-hash/*', 'folder/*', 'folder-files/*', 'folder-locks/*', 'folder-paths/*', 'git/*', 'replacement/*', 'text-files/*', 'worktrees/*'];
     const code = fs.globSync([...events, ...connections, ...containers, ...projects, ...files].map((each) => `../host/src/${each}.ts`), { cwd: root });
     return code.filter((file) => !file.endsWith('.test.ts'));
   }

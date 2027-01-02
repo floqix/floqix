@@ -19,8 +19,8 @@
 import { readFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { Replacement } from '../replacement/replacement.ts';
 import type { CopyRecord } from './CopyRecord.ts';
-import { Replacement } from './replacement.ts';
 
 export class CopyRecords {
   private static readonly FILE = 'copies.json';

@@ -138,20 +138,21 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
+- `folder-files/`: the files of a skill's or a plugin's folder, yours or a copy (`folderFiles.ts`).
+- `copy-hash/`: the hash of what a copy holds (`copyHash.ts`).
+- `own-customizations/`: the skills and MCP servers that claude has in a project without the copies (`ownCustomizations.ts`).
 - `floqix-folder/`: a project's `.floqix` folder (`floqixFolder.ts`, see "The .floqix folder"), with the classes only it uses:
   - `folderCopies.ts`: the copies of skills, or of plugins, a folder each.
-  - `folderFiles.ts`: the files of a skill's or a plugin's folder, yours or a copy.
   - `mcpServerCopies.ts`: the copies of MCP servers, in its `.mcp.json`.
   - `skill-links/`: the links that have claude load copies of skills, all of a folder's (`skillLinks.ts`), and those of one project there (`projectSkillLinks.ts`).
-  - `ownCustomizations.ts`: the skills and MCP servers that claude has in the project without the copies.
-  - `copyHash.ts`: the hash of what a copy holds, and `copyIds.ts`, the ID it goes by.
+  - `copyIds.ts`: the ID that a copy goes by.
   - `copyRecords.ts`: what was last written as each copy, when, and which apps have it there, in its `copies.json`.
   - `writeProblem.ts`: why the system wouldn't write a file there, in plain words.
-  - `replacement.ts`: putting a file or a folder where another was, whole.
-  - `folderLocks.ts`: doing one thing at a time in a folder, whoever asks for it.
 - `test-helpers/`: what the tests share (see "Working on the server").
 - `folder/`: a folder on disk that can have links in it, which it deletes without what they lead to (`folder.ts`, see "On the local machine").
 - `folder-paths/`: which paths in a folder the app may name (`folderPaths.ts`), so that nothing is written outside it.
+- `folder-locks/`: doing one thing at a time in a folder, whoever asks for it (`folderLocks.ts`).
+- `replacement/`: putting a file or a folder where another was, whole (`replacement.ts`).
 - `ssh-server/`: the host server's own SSH server (`sshServer.ts`): running it, authorizing an app's key on it, and whether it's listening. With it, the classes only it uses:
   - `sshKeys.ts`: its host key, and the apps' keys it authorizes.
   - `sshPidFile.ts`: its PID file, which is there while it listens on its port.

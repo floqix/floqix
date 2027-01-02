@@ -4,13 +4,13 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { CopyHash } from '../copy-hash/copyHash.ts';
+import { McpConfig } from '../mcp-config/mcpConfig.ts';
 import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
 import type { JsonObject } from '../protocol/interfaces/JsonObject.ts';
 import type { McpServerCopy } from '../protocol/interfaces/McpServerCopy.ts';
-import { McpConfig } from '../mcp-config/mcpConfig.ts';
-import { CopyHash } from './copyHash.ts';
+import { Replacement } from '../replacement/replacement.ts';
 import { CopyIds } from './copyIds.ts';
-import { Replacement } from './replacement.ts';
 
 export class McpServerCopies {
   private static readonly FILE = '.mcp.json';
