@@ -208,8 +208,10 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 /* A heading is a link to itself, which it shows only to who points at it. */
 .body :is(h2, h3) a { color: inherit; text-decoration: none; }
 :is(.body, .home) :is(h2, h3) a:hover { text-decoration: underline; text-decoration-color: var(--bullet); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-/* An icon in a sentence, as big as its words and in their colour. */
+/* An icon in a sentence, as big as its words and in their colour. The app's three dots take little of its
+   width, so the words come closer. */
 .body :is(p, strong) > .icon { display: inline-block; width: 1.125em; height: 1.125em; vertical-align: -.1875em; color: inherit; }
+.body :is(p, strong) > .icon-dots-vertical { margin: 0 -.25em; }
 
 .body :not(pre) > code { padding: .125rem .3125rem; border-radius: 5px; background: var(--field); font-size: .9em; }
 .body :not(pre) > code span { white-space: nowrap; }
