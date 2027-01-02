@@ -132,7 +132,7 @@ Good to know before you do:
 
 - **It runs your own Claude Code.** On your local machine, that's the one you've installed, with your settings, hooks, and MCP servers, and your sign-in, whether that's a Claude plan or an API key. Each container and SSH host has a sign-in of its own.
 - **Floqix has no account** and no telemetry of its own. Claude Code sends your chats to Anthropic, or to the provider you've set up, as it does in a terminal.
-- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The guide says [what Floqix copies](docs/guide.md#copies-in-each-project).
+- **Some of your setup goes to each project,** in a container or on an SSH host too: your plugins, your MCP servers with their tokens, and the skills you've added to Floqix. The docs say [what Floqix copies](app/doc/pages/skills-mcp-servers-and-plugins.md#what-floqix-copies).
 - **It's tested most on Windows,** where it's built and tried by hand. On macOS and Linux, only its automated tests use it so far.
 
 ## What Floqix doesn't do

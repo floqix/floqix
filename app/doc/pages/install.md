@@ -59,7 +59,7 @@ A project is a folder that Claude works in. Create one for a folder that you alr
    ![A permission prompt. It asks whether to make an edit and shows the diff, with the buttons Open diff, Deny, and Allow once.](../images/permission-prompt.webp)
 
 > [!NOTE]
-> A project's page has a switch for each of your skills, MCP servers, and plugins. They're all on at first, so Floqix copies them into the project's `.floqix` folder, with the tokens of your MCP servers. The guide says [what Floqix copies](../../../docs/guide.md#copies-in-each-project).
+> A project's page has a switch for each of your skills, MCP servers, and plugins. They're all on at first, so Floqix copies them into the project's `.floqix` folder, with the tokens of your MCP servers. See [what Floqix copies](skills-mcp-servers-and-plugins.md#what-floqix-copies).
 
 Claude can also work in a container or on a server. See [Containers and SSH hosts](containers-and-ssh-hosts.md).
 
