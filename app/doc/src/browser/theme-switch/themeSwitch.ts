@@ -23,15 +23,22 @@ export class ThemeSwitch {
   private readonly toggle = () => {
     const dark = !this.isDark();
     const theme = dark ? 'dark' : 'light';
-    if (dark === this.system.matches) {
-      document.documentElement.dataset.theme = '';
-      localStorage.removeItem(ThemeSwitch.KEY);
-    } else {
-      document.documentElement.dataset.theme = theme;
-      localStorage.setItem(ThemeSwitch.KEY, theme);
-    }
+    const chosen = dark === this.system.matches ? '' : theme;
+    document.documentElement.dataset.theme = chosen;
     this.show();
+    ThemeSwitch.keep(chosen);
   };
+
+  // Keeps the theme for the other pages and the next visit. An empty one follows the system, so the
+  // one that was kept goes.
+  private static keep(theme: string) {
+    try {
+      if (theme) localStorage.setItem(ThemeSwitch.KEY, theme);
+      else localStorage.removeItem(ThemeSwitch.KEY);
+    } catch {
+      // The browser keeps nothing for websites, so the choice holds for this page alone.
+    }
+  }
 
   private readonly show = () => {
     for (const button of this.buttons) button.setAttribute('aria-pressed', String(this.isDark()));
