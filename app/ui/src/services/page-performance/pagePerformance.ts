@@ -3,7 +3,8 @@
 // takes to show on the screen, and what that time went on; the frames that ran long
 // enough to keep the page from answering you, with the code that ran in them; and, under
 // the dev server, each time a part of the app renders and how long it takes (see
-// recordRender, which MainPage, CentrePanel and ClaudeInput give React's Profilers).
+// recordRender, which MainPage, CentrePanel and ClaudeInput give React's Profilers). It also
+// tells of each time the page hung, for the log on disk (see onHang, and PageHangLog).
 //
 // One PagePerformance measures all of it, a service that the components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it to the
@@ -17,11 +18,15 @@ import type { ChannelTraffic } from '@/lib/bridge';
 import type { LongAnimationFrame } from '@/lib/interfaces/LongAnimationFrame';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
+import { LatestItems } from '@/lib/latestItems';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
+import type { PageHang } from './interfaces/PageHang';
 import { FrameEntry } from './frameEntry';
 import { InteractionParts } from './interactionParts';
 import type { TimedInteraction } from './interfaces/TimedInteraction';
+import type { FoundHang } from './page-hangs/FoundHang';
+import { PageHangs } from './page-hangs/pageHangs';
 import { RenderRecords } from './render-records/renderRecords';
 import { UntypedFields } from './untypedFields';
 import { ServiceContext } from '@/lib/serviceContext';
@@ -56,9 +61,16 @@ export class PagePerformance {
   private clicksBefore = 0;
   private trafficStart: ChannelTraffic[] = [];
   private readonly interactions = new Map<number, TimedInteraction>();
-  private events: TimedEvent[] = [];
-  private frames: LongAnimationFrame[] = [];
+  private readonly frames = new LatestItems<LongAnimationFrame>(PagePerformance.FRAMES);
   private readonly renders = new RenderRecords();
+
+  // The events that say what an interaction's time went on (see InteractionParts), those from
+  // before it was last cleared too, as a click on Clear starts before it clears.
+  private readonly events = new LatestItems<TimedEvent>(PagePerformance.EVENTS);
+
+  // The page's hangs, and who's told of each (see onHang).
+  private readonly hangs = new PageHangs((hang) => this.tellOfHang(hang));
+  private hangListener: (hang: PageHang) => void = () => {};
 
   // Starts watching: takes what has passed between the page and the main process so far
   // as the start (see startTraffic), and has the browser tell it of each slow event and
@@ -104,16 +116,23 @@ export class PagePerformance {
     this.renders.record({ id, at: startTime, ms: actualDuration });
   };
 
+  // Has listener told of each hang of the page (see PageHangs), a second or more after it, those
+  // since the page loaded too, whatever has been cleared.
+  onHang(listener: (hang: PageHang) => void) {
+    this.hangListener = listener;
+  }
+
   // What has been measured since the page loaded or was last cleared (see PageMeasures),
   // as copies.
   measures(): PageMeasures {
+    const events = this.events.all();
     return {
       since: this.since,
       sinceDate: this.sinceDate,
       keys: (performance.eventCounts.get('keydown') ?? 0) - this.keysBefore,
       clicks: (performance.eventCounts.get('pointerdown') ?? 0) - this.clicksBefore,
-      interactions: [...this.interactions.values()].map((interaction) => InteractionParts.of(interaction, this.events)),
-      frames: [...this.frames],
+      interactions: [...this.interactions.values()].map((interaction) => InteractionParts.of(interaction, events)),
+      frames: this.frames.all(),
       renders: this.renders.latest(),
       renderTotals: this.renders.totals(),
       interactionsMeasured: PagePerformance.interactionsMeasured,
@@ -129,8 +148,7 @@ export class PagePerformance {
     this.keysBefore = performance.eventCounts.get('keydown') ?? 0;
     this.clicksBefore = performance.eventCounts.get('pointerdown') ?? 0;
     this.interactions.clear();
-    this.events = [];
-    this.frames = [];
+    this.frames.clear();
     this.renders.clear();
     this.startTraffic();
   }
@@ -170,18 +188,19 @@ export class PagePerformance {
   // interaction it's part of, if any, keeps its slowest event's time, as the browser's
   // own measure of a slow interaction (INP) does.
   private readEvent(entry: PerformanceEventTiming) {
-    if (entry.startTime < this.since) return;
-    this.events.push({ start: entry.processingStart, end: entry.processingEnd, paint: entry.startTime + entry.duration });
-    if (this.events.length > PagePerformance.EVENTS * 2) this.events = this.events.slice(-PagePerformance.EVENTS);
+    this.events.add({ start: entry.processingStart, end: entry.processingEnd, paint: entry.startTime + entry.duration });
     if (!entry.interactionId) return;
-    const kept = this.interactions.get(entry.interactionId);
-    if (kept && kept.ms >= entry.duration) return;
-    this.interactions.set(entry.interactionId, {
+    const interaction = {
       id: entry.interactionId,
       at: entry.startTime,
       kind: /^(pointer|mouse|click|touch)/.test(entry.name) ? 'click' : 'key',
       ms: entry.duration,
-    });
+    };
+    this.hangs.addInteraction(interaction);
+    if (entry.startTime < this.since) return;
+    const kept = this.interactions.get(interaction.id);
+    if (kept && kept.ms >= interaction.ms) return;
+    this.interactions.set(interaction.id, interaction);
     if (this.interactions.size > PagePerformance.INTERACTIONS) {
       const oldest = this.interactions.keys().next();
       if (!oldest.done) this.interactions.delete(oldest.value);
@@ -190,8 +209,12 @@ export class PagePerformance {
 
   // A long animation frame the browser reports (see LongAnimationFrame).
   private readFrame(entry: PerformanceEntry) {
-    if (entry.startTime < this.since) return;
-    this.frames.push(FrameEntry.read(entry));
-    if (this.frames.length > PagePerformance.FRAMES) this.frames = this.frames.slice(-PagePerformance.FRAMES);
+    const frame = FrameEntry.read(entry);
+    this.hangs.addFrame(frame);
+    if (entry.startTime >= this.since) this.frames.add(frame);
+  }
+
+  private tellOfHang({ interaction, ...hang }: FoundHang) {
+    this.hangListener({ ...hang, interaction: interaction && InteractionParts.of(interaction, this.events.all()) });
   }
 }
