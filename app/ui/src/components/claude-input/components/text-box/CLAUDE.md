@@ -55,7 +55,7 @@ Typing a slash at the start of the message, or after a space, opens a menu above
 
 ## Attaching files to a message
 
-With the + and its menu's Files, by dropping files on the box, or by pasting them into it. They show as tiles above your text, and above your message once it's sent. Claude gets the images inside the message, and the other files listed for it to read.
+With the + and its menu's Files, by dropping files on the box, or by pasting them into it. They show as tiles above your text, and above your message once it's sent, and a click on an image opens it large in both. Claude gets the images inside the message, and the other files listed for it to read.
 
 - As the user asked, pasting files, such as a screenshot, attaches them. A copy that holds text as well, as from Excel or Word, pastes its text too, which the user chose over pasting only the files.
 - As the user asked, images go inside the message, ahead of its text, so Claude sees them without opening them.

@@ -108,11 +108,12 @@ const DICTATION_HINTS: DictationPhaseChoices<string> = {
 //
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),
-// and show above the text until the message goes (see AttachedFiles). A message can be
-// files alone. Only files on disk attach, each once: an image pasted from the clipboard,
-// such as a screenshot, is saved to disk first. While files are dragged over it, the
-// box's white takes in 6% of the accent blue, mixed in oklch (drop-target), which leaves
-// it a very faint warm white.
+// and show above the text until the message goes, where a click on an image opens it
+// large, through onOpenImage(name, url) (see AttachedFiles). A message can be files
+// alone. Only files on disk attach, each once: an image pasted from the clipboard, such
+// as a screenshot, is saved to disk first. While files are dragged over it, the box's
+// white takes in 6% of the accent blue, mixed in oklch (drop-target), which leaves it a
+// very faint warm white.
 //
 // Beside the + is how full the conversation's context window is (context, from
 // Claude's last answer; see ContextMeter), then, once the conversation has started a
@@ -197,6 +198,7 @@ interface TextBoxProps {
   onOpenAgentMap: () => void;
   commands?: CommandsSummary;
   onOpenCommands: () => void;
+  onOpenImage: (name: string, url: string) => void;
   onSend: (text: string, permissionMode: string, files: SentFile[], pick: ModelPick) => void;
   onPicksChange: (picks: MessagePicks) => void;
   onStop: () => void;
@@ -245,6 +247,7 @@ export function TextBox({
   onOpenAgentMap,
   commands,
   onOpenCommands,
+  onOpenImage,
   onSend,
   onPicksChange,
   onStop,
@@ -562,7 +565,7 @@ export function TextBox({
         )}
         {dictationNote && <DictationNote note={dictationNote} onClose={dictation.closeNote} onReturnToText={returnToText} />}
         {editing && <EditingQueuedMessage disabled={dictating} onCancel={onCancelEdit} />}
-        {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
+        {files.length > 0 && <AttachedFiles files={files} onOpenImage={onOpenImage} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
             The text is in near-black (foreground) and the placeholder in grey
             (muted-foreground). It starts one line tall and grows with its text up to ten

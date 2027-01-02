@@ -59,7 +59,8 @@ const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-
 // with. It forks while Claude works too, and says when the fork gets the files as they
 // are now: those of a turn before the latest answer, or ones Claude is still changing.
 // A command Claude ran in the background opens its card through onOpenCommand(id), with
-// its step's ID.
+// its step's ID, and a click on an image, sent with a message or in a reply, opens it large
+// through onOpenImage(name, url).
 //
 // The questions Claude waits on you to answer in the run working now (questions,
 // claude's requests for them, in the run with the ID runId) are asked where Claude asked
@@ -93,6 +94,7 @@ interface MessageListProps {
   onFork?: (index: number) => Promise<ForkResult>;
   onOpenCommand?: (id: string) => void;
   onSendAgain?: (account?: string) => void;
+  onOpenImage: (name: string, url: string) => void;
 }
 
 export function MessageList({
@@ -112,6 +114,7 @@ export function MessageList({
   onFork,
   onOpenCommand,
   onSendAgain,
+  onOpenImage,
 }: MessageListProps) {
   const reduceMotion = useReducedMotion();
   // Whether Claude works on a reply now, rather than wait for the session's turn to run.
@@ -130,10 +133,13 @@ export function MessageList({
   // The answers the conversation can be rolled back to before.
   const rollbackable = useMemo(() => RollbackPoints.of(messages), [messages]);
   // The same functions from one render to the next, so a message's Turn isn't drawn
-  // again only because the list was: renderText while the folder stays the same, and
-  // what a turn's buttons call (see TurnHandlers).
-  const renderText = useCallback((step: WrittenStep) => <StepText step={step} cwd={cwd} />, [cwd]);
-  const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand, onSendAgain);
+  // again only because the list was: what a turn's buttons call (see TurnHandlers), and
+  // renderText while the folder stays the same.
+  const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand, onSendAgain, onOpenImage);
+  const renderText = useCallback(
+    (step: WrittenStep) => <StepText step={step} cwd={cwd} onOpenImage={handlers.openImage} />,
+    [cwd, handlers],
+  );
   // What Claude waits on you to answer in the turn under way, and those of its questions
   // whose call hasn't come, which are asked at the turn's end.
   const asking: Asking = { requests: questions, runId, onAnswer };
@@ -199,6 +205,7 @@ export function MessageList({
                 onFork={onFork ? handlers.forkAt : undefined}
                 onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
                 onSendAgain={index === messages.length - 1 && onSendAgain ? handlers.sendAgain : undefined}
+                onOpenImage={handlers.openImage}
               />
             ))}
             {workingSince !== undefined && (

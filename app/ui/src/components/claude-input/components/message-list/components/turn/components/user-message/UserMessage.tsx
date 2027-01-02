@@ -16,9 +16,10 @@ const ENTER = {
 } as const;
 
 // A message you sent (text), at the right of the conversation, with the files you
-// attached to it (files; see SentFiles) in a row above it, and when you sent it (at, a
-// Date.now() time; see ChatTime.format) and a button that copies it (CopyButton) on a row
-// of their own under it. A message of files alone has no bubble, and nothing to copy.
+// attached to it (files; see SentFiles) in a row above it, where a click on an image opens
+// it large, through onOpenImage(name, url), and when you sent it (at, a Date.now() time;
+// see ChatTime.format) and a button that copies it (CopyButton) on a row of their own under
+// it. A message of files alone has no bubble, and nothing to copy.
 //
 // The bubble keeps the message's line breaks as typed, as wide as its text up to 78% of
 // the column or 560px: 10px corners, 12px by 10px of padding, filled the light theme's
@@ -38,9 +39,10 @@ interface UserMessageProps {
   at: number;
   files?: SentFile[];
   restored?: boolean;
+  onOpenImage: (name: string, url: string) => void;
 }
 
-export function UserMessage({ text, at, files = [], restored = false }: UserMessageProps) {
+export function UserMessage({ text, at, files = [], restored = false, onOpenImage }: UserMessageProps) {
   const reduceMotion = useReducedMotion();
   const when = ChatTime.format(at);
   const enter = { ...ENTER, initial: reduceMotion || restored ? false : ENTER.initial };
@@ -51,7 +53,7 @@ export function UserMessage({ text, at, files = [], restored = false }: UserMess
           row. */}
       {files.length > 0 && (
         <motion.div {...enter} className="max-w-[min(78%,560px)]">
-          <SentFiles files={files} />
+          <SentFiles files={files} onOpenImage={onOpenImage} />
         </motion.div>
       )}
       {text && (

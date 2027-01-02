@@ -17,6 +17,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `AddButton`, a round + such as the one under the text box.
 - `PathLine`, in `path-line/`, the path of a file or a folder on one line, such as a project's folder on the Projects page and on its own, and the file of a change in the side panel's Changes tab.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
+- `ImageTile`, an image you've added to the message you're writing or to a task, as a square thumbnail that a click opens large, in `ImageDialog`.
 - `RemoveButton`, the ✕ over the corner of an image or a file you've attached, and in `lib/`, `fileDrop`, the files a drag carries, such as over the text box and a task's page.
 - `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋮.
@@ -24,7 +25,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `MeterBar`, a round-ended bar in three heights, filled by its parts' shares, such as the Performance page's, Settings' Usage tab's and the side panel's Performance tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills dialog, which shows a dash when it's indeterminate, as the Tasks page's box that selects every row is while only some are selected; and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.
 - `Switch`, which turns something on or off at once, such as a feature in Settings' In development tab. The user picked its look in a design review: drawn as the checkbox is, a grey pill that turns near-black when on, with a white thumb that slides across.
-- In `dialog/`, `Dialog`, which every dialog is built on, and `ConfirmDialog`, the one that asks before something can't be undone.
+- In `dialog/`, `Dialog`, which every dialog is built on, `ConfirmDialog`, the one that asks before something can't be undone, and `ImageDialog`, which shows an image large.
 - `ErrorBoundary`, in `error-boundary/`, what takes the place of a part of the app that crashed.
 
 ## Screenshots
@@ -44,6 +45,7 @@ In `screenshots/` (see "A component's screenshots" in `app/ui/CLAUDE.md`):
 - `checkbox-unchecked.png`: Checkbox, unchecked.
 - `delete-button.png`: DeleteButton, on a queued message.
 - `edit-button.png`: EditButton, on a queued message.
+- `image-tile.png`: ImageTile, an image pasted into the text box, with its ✕.
 - `meter-bar-small.png`: MeterBar, small, a part of it filled in grey, as a host's disk.
 - `radio-item.png`: RadioItem, checked (At most) and not (Unlimited), in a project's limit.
 - `remove-button.png`: RemoveButton, the ✕ over the corner of a file attached.

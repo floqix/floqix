@@ -49,13 +49,15 @@ const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 // latest answer, and endsConversation whether the conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
 // RollbackPoints.of), which gives a reply its row even when it has no text to copy, so a
-// turn that only changed files isn't left without a way back.
+// turn that only changed files isn't left without a way back. A click on an image in the
+// message or the reply opens it large, through onOpenImage(name, url).
 //
 // Drawn again only when one of these changes: a message stays the same once it's in the
 // conversation, so the steps Claude takes, which come in many times a second when many
 // chats are working, redraw only the end of the conversation, not every message before
-// it. renderText, onRollback, onFork, onOpenCommand and onSendAgain are the list's, which
-// stay the same functions from one render to the next (see MessageList and TurnHandlers).
+// it. renderText, onRollback, onFork, onOpenCommand, onSendAgain and onOpenImage are the
+// list's, which stay the same functions from one render to the next (see MessageList and
+// TurnHandlers).
 interface TurnProps {
   message: ChatMessage;
   index: number;
@@ -72,6 +74,7 @@ interface TurnProps {
   onFork?: (index: number) => Promise<ForkResult>;
   onOpenCommand?: (id: string) => void;
   onSendAgain?: (account?: string) => void;
+  onOpenImage: (name: string, url: string) => void;
 }
 
 export const Turn = memo(function Turn({
@@ -90,12 +93,13 @@ export const Turn = memo(function Turn({
   onFork,
   onOpenCommand,
   onSendAgain,
+  onOpenImage,
 }: TurnProps) {
   // A message saved when the app last closed (restored) is drawn in place.
   if (MessageRoles.isUser(message)) {
     return (
       <>
-        <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} />
+        <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} onOpenImage={onOpenImage} />
         {message.signedIn && <SignedInLine account={message.signedIn.account} restored={message.restored} />}
       </>
     );
@@ -124,7 +128,7 @@ export const Turn = memo(function Turn({
         // A reply is one hover area with its copy-and-time row, so pointing anywhere on
         // it brings up its time.
         <div className="group/message">
-          <ReplyMarkdown text={message.text} cwd={cwd} />
+          <ReplyMarkdown text={message.text} cwd={cwd} onOpenImage={onOpenImage} />
           {/* A reply with nothing to copy has no time either. */}
           {message.text?.trim() ? (
             <ReplyActions

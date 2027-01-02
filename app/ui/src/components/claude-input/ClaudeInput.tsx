@@ -16,6 +16,7 @@ import { TextBox } from './components/text-box/TextBox';
 import type { SwitchedMode } from './lib/interfaces/SwitchedMode';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
 import type { OpenedCommandCard } from './lib/interfaces/OpenedCommandCard';
+import type { OpenedImage } from './lib/interfaces/OpenedImage';
 import type { ResentMessage } from './lib/interfaces/ResentMessage';
 import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
@@ -44,6 +45,7 @@ import { StepList } from './lib/stepList';
 import { StopKeys } from './lib/stopKeys';
 import { Subagents } from './lib/subagents';
 import { RequestAnswers } from './lib/requestAnswers';
+import { ImageDialog } from '@/components/common/dialog/ImageDialog';
 import { MessageRoles } from '@/lib/messageRoles';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
@@ -516,6 +518,19 @@ export function ClaudeInput({
 
   function closeCommand() {
     setCommandCard((card) => card && { ...card, open: false });
+  }
+
+  // The image opened large, one sent with a message, attached to the next or in a reply (see
+  // ImageDialog), which stays while its dialog closes, so it fades out whole, and whether it's
+  // open.
+  const [openedImage, setOpenedImage] = useState<OpenedImage>();
+
+  function openImage(name: string, url: string) {
+    setOpenedImage({ name, url, open: true });
+  }
+
+  function closeImage() {
+    setOpenedImage((image) => image && { ...image, open: false });
   }
 
   // Said before the window paints, so the sidebar learns that an answer was an error in
@@ -1172,6 +1187,7 @@ export function ClaudeInput({
                     onFork={fork}
                     onOpenCommand={openCommand}
                     onSendAgain={messageToResend && !resend ? sendAgain : undefined}
+                    onOpenImage={openImage}
                   />
                 </Profiler>
               )}
@@ -1218,6 +1234,7 @@ export function ClaudeInput({
                     onOpenAgentMap={() => setMapOpen(true)}
                     commands={commandsSummary}
                     onOpenCommands={() => setCommandsOpen(true)}
+                    onOpenImage={openImage}
                     onSend={send}
                     onPicksChange={updatePicks}
                     onStop={() => void (nextMessage ? stopWaiting(nextMessage) : stop())}
@@ -1257,7 +1274,7 @@ export function ClaudeInput({
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't
             stop Claude too. A hidden chat hides its map, its commands dialog and a
-            command's card, and a rollback's confirmation. */}
+            command's card, an image opened large, and a rollback's confirmation. */}
         <AgentMap
           open={mapOpen && active}
           onOpenChange={setMapOpen}
@@ -1276,6 +1293,9 @@ export function ClaudeInput({
             onBack={closeCommand}
             onClose={closeCommand}
           />
+        )}
+        {openedImage && (
+          <ImageDialog open={openedImage.open && active} name={openedImage.name} src={openedImage.url} onOpenChange={closeImage} />
         )}
         <RollbackDialog
           open={rollback.isOpen() && active}

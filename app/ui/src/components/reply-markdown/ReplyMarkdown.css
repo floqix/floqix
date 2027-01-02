@@ -125,6 +125,12 @@
   border-color: var(--color-border);
 }
 
+/* An image that a click opens large (see replyImages.ts). Keyboard focus shows a 2px grey
+   outline 2px out. */
+.reply-markdown [data-reply-image] {
+  @apply cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+}
+
 /* Each table sits in a frame (see ReplyMarkdown.tsx). A wide table scrolls sideways
    inside it, not the whole conversation. */
 .reply-markdown [data-reply-table] {

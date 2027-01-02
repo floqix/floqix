@@ -44,14 +44,23 @@ export const DialogClose = RadixDialog.Close;
 const QUIET_BUTTON =
   'isolate inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none select-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:text-foreground focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:before:inset-0 motion-reduce:before:transition-none!';
 
+// How wide the panel is, and how tall it may get before its body scrolls, each less in a small
+// window: 420px by 680px, 560px by 680px for a wide one, and for one that fits its content, as
+// wide as its body needs, from 560px to 12px short of the window's edges, and as tall, up to 16px
+// short of them.
+const NARROW = 'max-h-[min(680px,calc(100svh-32px))] w-[min(420px,calc(100vw-24px))]';
+const WIDE = 'max-h-[min(680px,calc(100svh-32px))] w-[min(560px,calc(100vw-24px))]';
+const FITS_CONTENT = 'max-h-[calc(100svh-32px)] w-max max-w-[calc(100vw-24px)] min-w-[min(560px,calc(100vw-24px))]';
+
 // A dialog over the window while open is set, titled title, with description in grey
 // under the title when there is one, and then its body (children), such as fields and
 // its buttons. The ✕, Escape or a click outside close it through onOpenChange(false).
 //
 // Its look: a white panel in the middle of the window, 420px wide, or with wide 560px
-// (less in a narrow window), with a faint edge and a soft shadow, and corners of 10px, or
-// 24px in a window narrower than 640px. The title is 14px semibold near-black, with a
-// 13px grey line under it, 20px in from the panel's edges, and a word too long for its line
+// (less in a narrow window), or with fitsContent, such as for an image, as large as its body
+// needs, up to nearly the whole window, with a faint edge and a soft shadow, and corners of
+// 10px, or 24px in a window narrower than 640px. The title is 14px semibold near-black, with
+// a 13px grey line under it, 20px in from the panel's edges, and a word too long for its line
 // in either, such as a path, breaks onto the next. The ✕ in its top right corner is a quiet
 // 32px button, out of the Tab order, whose name says Escape closes it too.
 // Behind it the window dims to 45% near-black, blurred by 1px. Opening, the window dims
@@ -78,6 +87,7 @@ interface DialogProps {
   title: ReactNode;
   description?: ReactNode;
   wide?: boolean;
+  fitsContent?: boolean;
   back?: boolean;
   onCloseBoth?: () => void;
   closeDisabled?: boolean;
@@ -93,6 +103,7 @@ export function Dialog({
   title,
   description,
   wide = false,
+  fitsContent = false,
   back = false,
   onCloseBoth,
   closeDisabled = false,
@@ -133,7 +144,7 @@ export function Dialog({
           onOpenAutoFocus={handleOpenAutoFocus}
           onCloseAutoFocus={handleCloseAutoFocus}
           {...(!description && { 'aria-describedby': undefined })}
-          className={`fixed top-1/2 left-1/2 z-50 flex max-h-[min(680px,calc(100svh-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-border-overlay bg-popover text-foreground shadow-popover outline-none sm:rounded-[10px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-120 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-70 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none ${wide ? 'w-[min(560px,calc(100vw-24px))]' : 'w-[min(420px,calc(100vw-24px))]'}`}
+          className={`fixed top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-border-overlay bg-popover text-foreground shadow-popover outline-none sm:rounded-[10px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-120 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-70 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none ${fitsContent ? FITS_CONTENT : wide ? WIDE : NARROW}`}
         >
           {back ? (
             <button
@@ -154,7 +165,8 @@ export function Dialog({
               </button>
             </RadixDialog.Close>
           )}
-          <div className="flex shrink-0 flex-col gap-1 p-5 pr-12 wrap-anywhere">
+          {/* Only the body says how wide a panel that fits its content is, not a long title. */}
+          <div className={`flex shrink-0 flex-col gap-1 p-5 pr-12 wrap-anywhere ${fitsContent ? 'contain-inline-size' : ''}`}>
             {back ? (
               // The arrow sits 8px before the title, its own left edge in line with the
               // line under it.

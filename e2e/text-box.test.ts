@@ -41,6 +41,9 @@ const TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
 // The tiles of the files attached, above the text.
 const ATTACHED_FILES = { selector: '[aria-label="Attached files"]', within: TEXT_BOX };
 
+// An attached image's tile.
+const IMAGE_TILE = { selector: 'li:has(img)', within: ATTACHED_FILES };
+
 // The first attached file's ✕, which reaches past its tile.
 const FIRST_REMOVE = { selector: 'button', pattern: /^Remove /, within: TEXT_BOX };
 
@@ -172,7 +175,7 @@ test('an image pasted into the text box is attached to the message', { timeout: 
   await app.find({ selector: 'img' });
 
   // Then
-  Screenshots.check({ 'text-box-pasted': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/attached-files', name: 'image', of: [ATTACHED_FILES, FIRST_REMOVE] }] }) });
+  Screenshots.check({ 'text-box-pasted': await app.screenshot({ crops: [{ component: 'claude-input/components/text-box/components/attached-files', name: 'image', of: [ATTACHED_FILES, FIRST_REMOVE] }, { component: 'common', name: 'image-tile', of: [IMAGE_TILE, FIRST_REMOVE] }] }) });
 });
 
 test('the files attached go with the message, above it', { timeout: TIMEOUT }, async (t) => {

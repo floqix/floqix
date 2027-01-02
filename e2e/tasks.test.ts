@@ -1601,7 +1601,7 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
   await app.find({ selector: '[role="dialog"] img' });
 
   // Then
-  Screenshots.check({ 'tasks-image-large': await app.screenshot({ crops: [{ component: 'task-editor/components/task-image-tile', name: 'image-dialog-open', of: [DIALOG] }] }) });
+  Screenshots.check({ 'tasks-image-large': await app.screenshot({ crops: [{ component: 'common/dialog', name: 'image-small', of: [DIALOG] }] }) });
 });
 
 test("a task's images go to Claude with the message that starts it", { timeout: TIMEOUT }, async (t) => {

@@ -25,7 +25,7 @@ Press Enter to run a command, or Tab to put it in your message and add to it. Cl
 
 ## Attach files and images
 
-Paste them, drop them on the text box, or click **+**, then **Files**.
+Paste them, drop them on the text box, or click **+**, then **Files**. To see an image large, click it, before or after you send the message.
 
 | What you attach | What Claude gets |
 | --- | --- |
