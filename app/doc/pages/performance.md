@@ -37,4 +37,4 @@ To see what a single session uses, open **Performance** in [its side panel](sess
 
 It shows the newest 100, and **Show 100 older**, under them, adds more. New ones show once you click **Refresh**.
 
-Nothing deletes these yet, not even deleting the session. [What Floqix stores and sends](../../../docs/guide.md#what-floqix-stores-and-sends) says where they are, and how much of a message they have.
+Nothing deletes these yet, not even deleting the session. [Data and privacy](data-and-privacy.md#the-history-of-events) says where they are, and how much of a message they have.

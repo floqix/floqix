@@ -54,7 +54,7 @@ Claude isn't done while a command or subagent that it started still runs in the 
 > [!WARNING]
 > Deleting a session ends what Claude is doing in it and deletes its chat, which can't be undone. With a fork goes its worktree too, along with any changes there that aren't committed.
 
-Two records of a deleted session stay: Claude Code's own, in `~/.claude`, and the start of each message you sent, in [Floqix's history of events](../../../docs/guide.md#what-floqix-stores-and-sends).
+Two records of a deleted session stay: Claude Code's own, in `~/.claude`, and the start of each message you sent, in [Floqix's history of events](data-and-privacy.md#the-history-of-events).
 
 ## If Claude stops on an error
 

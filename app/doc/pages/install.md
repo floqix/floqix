@@ -83,4 +83,4 @@ Run `claude` in a terminal and sign in there, then send your message again.
 
 A banner says when there's a new version. Click **Update** to download it, then restart Floqix to install it. Your projects and sessions stay. You can also [go back to an earlier version](settings.md#updates).
 
-Uninstall Floqix as you would any other app. That leaves your projects, tasks, and chats, the `.floqix` folder in each project, and your containers and SSH hosts. The guide says [where Floqix keeps its files](../../../docs/guide.md#what-floqix-stores-and-sends).
+Uninstall Floqix as you would any other app. That leaves your projects, tasks, and chats, the `.floqix` folder in each project, and your containers and SSH hosts. See [where Floqix keeps its files](data-and-privacy.md#what-floqix-stores).

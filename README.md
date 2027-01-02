@@ -142,7 +142,7 @@ Good to know before you do:
 - Only a fork gets a worktree. A project's other sessions all work in its folder.
 - In a container or on an SSH host, rolling back a turn leaves the files as they are, and a message takes images but no other files.
 
-The guide has [what isn't built yet](docs/guide.md#not-built-yet).
+The docs have [what isn't built yet](app/doc/pages/not-built-yet.md).
 
 ## Run it from source
 

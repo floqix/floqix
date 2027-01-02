@@ -31,4 +31,7 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 - [Performance](performance.md): Find out what makes Floqix slow.
 - [Settings](settings.md): Update Floqix, see how much of your plan is used, and find every other setting.
 
-The [guide on GitHub](../../../docs/guide.md) says what Floqix stores and sends, and what isn't built yet.
+## About Floqix
+
+- [Data and privacy](data-and-privacy.md): See what Floqix stores on your machines, and what it connects to.
+- [Not built yet](not-built-yet.md): See what Floqix doesn't have for now.
