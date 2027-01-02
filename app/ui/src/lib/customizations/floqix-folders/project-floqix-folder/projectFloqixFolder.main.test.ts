@@ -14,7 +14,7 @@ import { TestHostClient } from '../../../host-clients/host-client/testHostClient
 import { MockClaudeAccount } from '../../../mockClaudeAccount.main.ts';
 import { MockHostServer } from '../../../mock-host-server/mockHostServer.main.ts';
 import { ProjectSwitches } from '../../../projectSwitches.ts';
-import { TestHostServer } from '../../../testHostServer.main.ts';
+import { TestHostServer } from '../../../test-host-server/testHostServer.main.ts';
 import { McpServerCustomization } from '../customization/mcpServerCustomization.main.ts';
 import { PluginCustomization } from '../customization/pluginCustomization.main.ts';
 import { SkillCustomization } from '../customization/skillCustomization.main.ts';
