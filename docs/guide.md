@@ -9,24 +9,6 @@ Both follow the code on `main`, which can be ahead of the [latest release](https
 
 ## Working with Claude
 
-### Fork
-
-The fork button, under a reply, starts a new session that carries on from there, and leaves the old one as it is. It works while Claude works, too.
-
-- In a Git repository, the fork gets its own worktree, in `.claude/worktrees/`, and a branch. Your uncommitted changes come along. What Git ignores doesn't, such as `node_modules`. Anywhere else, the fork works in the same folder.
-- Its files are as they are now, not as they were at that reply.
-- Floqix doesn't merge a fork. Merge its branch yourself, or ask Claude to.
-- Deleting a fork deletes its worktree, with any changes that aren't committed. Floqix asks first, and keeps a branch that has commits of its own.
-
-### Roll back
-
-The roll back button, under a reply, goes back to before that turn. Claude forgets it and everything after it, and the files that Claude edited go back to how they were. You can't undo that, so Floqix lists the files first.
-
-- **Each file goes back whole.** Changes of your own that you've made to it since are lost too, and a file that Claude created is deleted.
-- **What commands changed stays as it is,** commits and pushes included.
-- **Background commands and subagents** that are still running are stopped.
-- **In a container or on an SSH host,** a rollback takes back only the conversation.
-
 ### Subagents and background commands
 
 Each has a button under the text box, once there are any.

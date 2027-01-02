@@ -2,6 +2,7 @@ import { ChatScene } from './chatScene.ts';
 import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
 import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
+import { ForkScene } from './forkScene.ts';
 import { HostsScene } from './hostsScene.ts';
 import { MessagesScene } from './messagesScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
@@ -9,6 +10,7 @@ import { ProjectPageScene } from './projectPageScene.ts';
 import { ProjectsScene } from './projectsScene.ts';
 import { QuestionsScene } from './questionsScene.ts';
 import { QueueScene } from './queueScene.ts';
+import { RollbackScene } from './rollback-scene/rollbackScene.ts';
 import type { Scene } from './scene.ts';
 import { SessionsScene } from './sessionsScene.ts';
 import { SettingsScene } from './settingsScene.ts';
@@ -35,6 +37,8 @@ export class Scenes {
     new TasksScene(),
     new ConcurrencyLimitScene(),
     new QueueScene(),
+    new ForkScene(),
+    new RollbackScene(),
     new SettingsScene(),
     new SkillsScene(),
   ];

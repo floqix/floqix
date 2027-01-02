@@ -23,7 +23,7 @@ Click **+** in a project's row, or **New session** on the project's page. Then t
 
 The **+** beside **Sessions** starts one outside any project. It always runs on your local machine, in the folder that Floqix was started in.
 
-The sessions of a project work in the same folder, except for a fork in a Git repository, which gets its own worktree. Keep those that change the same files apart, or [limit the project to one at a time](projects/concurrent-sessions.md).
+The sessions of a project work in the same folder, except for [a fork](sessions/fork-or-roll-back.md) in a Git repository, which gets its own worktree. Keep those that change the same files apart, or [limit the project to one at a time](projects/concurrent-sessions.md).
 
 ## What a chat shows
 
@@ -31,7 +31,7 @@ The sessions of a project work in the same folder, except for a fork in a Git re
 
 - **Each step that Claude takes,** as it happens. Once Claude answers, the steps fold into one line, such as "Worked for 12m". Click it to see them again.
 - **Each file that Claude changed,** with its diff. These stay in view, and so do subagents, background commands, and the questions that Claude asked.
-- **Claude's reply,** once it's complete, rather than word by word. On your local machine, the files that it names are links, which open in the app that your system has for them.
+- **Claude's reply,** once it's complete, rather than word by word. On your local machine, the files that it names are links, which open in the app that your system has for them. Under it are buttons to copy it, and to [roll the session back or fork it](sessions/fork-or-roll-back.md).
 - **Your last message,** in a line at the top once it has scrolled away. Click it to go back to it, or use the arrows beside it to go from one message to the next.
 
 To send Claude a message while it works, or to stop it, see [Queue a message while Claude Code is working](sessions/queue-messages.md).
