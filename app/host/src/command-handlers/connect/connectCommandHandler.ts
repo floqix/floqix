@@ -8,7 +8,7 @@
 import net from 'node:net';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
-import { WrongHostKind } from '../../protocol/wrongHostKind.ts';
+import { Protocol } from '../../protocol/protocol.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { ConnectCommandOutput } from './connectCommandOutput.ts';
@@ -21,7 +21,7 @@ export class ConnectCommandHandler extends CommandHandler {
   async handle() {
     // sshd sets it to the command that was asked for, if any.
     if (process.env.SSH_ORIGINAL_COMMAND) {
-      ServerLog.write(WrongHostKind.messageOf(ServerSettings.KIND));
+      ServerLog.write(Protocol.wrongHostKind(ServerSettings.KIND));
       return new ConnectCommandOutput(false);
     }
     return ConnectCommandHandler.join();

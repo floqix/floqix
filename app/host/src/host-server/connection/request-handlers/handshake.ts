@@ -5,7 +5,6 @@
 // in a project's .floqix folder, as one from before that would only keep them.
 import { Protocol } from '../../../protocol/protocol.ts';
 import { Refusal } from '../../../refusal/refusal.ts';
-import { WrongHostKind } from '../../../protocol/wrongHostKind.ts';
 
 export class Handshake {
   private readonly kind: string;
@@ -27,7 +26,7 @@ export class Handshake {
   // server runs on the other kind, saying which, or when the protocol isn't the server's,
   // saying which of the two to update.
   hello(protocol: number, expected?: string) {
-    if (expected !== undefined && expected !== this.kind) throw new Refusal(WrongHostKind.messageOf(this.kind));
+    if (expected !== undefined && expected !== this.kind) throw new Refusal(Protocol.wrongHostKind(this.kind));
     if (protocol !== Protocol.VERSION) {
       const which = protocol < Protocol.VERSION ? 'the app' : 'the container';
       throw new Refusal(`The app speaks version ${protocol} of the container's protocol, and this container speaks ${Protocol.VERSION}: update ${which}.`);
