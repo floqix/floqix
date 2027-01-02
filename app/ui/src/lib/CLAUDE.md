@@ -16,6 +16,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - The app's container on the local machine, which Docker runs: `LocalContainer`, in `local-container/`, which sets it up, updates it and connects to it. Behind it are the `docker` command, and downloading the container's image.
 - Logging in to a container on a remote host or to an SSH host: `SshClient`, in `ssh-client/`. Behind it are the system's `ssh` and its options, the app's key, and the host keys the app trusts. The page has that key's public half from `AppKey`, in the same folder.
 - What the app has claude do: `ClaudeClient`, in `claude-client/`, has a method for each thing, such as `sendMessage`, `interrupt` and `setModel`, and tells its listener what claude does. Behind it are the messages in JSON that the two send each other. `OneOffClaude`, in `oneOffClaude.main.ts`, starts a claude for a single question.
+- Each claude that the app works with: `ClaudeCli`, in `claude-cli/`, which `ClaudeCliProvider` gives for each thing the app needs one for: the one that's installed, on a host or the local machine, or in an app started with `--mock-claude`, a mock that calls no model (see "The mock claude" in `src/components/claude-input/CLAUDE.md`).
 - Whether a session would work on a host: `HostHealths`, in `host-healths/` (see "How each host is").
 - Signing Claude in on a host, with Claude Code installed there first: `HostSignIns`, in `host-sign-ins/`.
 - The tools the app gives Claude: `AppMcpServer`, in `app-mcp-server/`.
@@ -26,7 +27,7 @@ As the user asked, the code for each of these is in one folder, behind one publi
 - The app's own flags, such as `--mock-hosts`: `AppFlags`, in `app-flags/`, which alone reads them from the command line. They tell each provider when to give a mock.
 - What the page and the main process send each other: `Bridge`, in `bridge/`, with its channels typed in `bridge.ts`.
 - Running the `claude` that's installed, for a chat, a question or one of its commands: `ClaudeCommand`, in `claude-command/`. Behind it are where it's installed, what it's run with, and which claudes still run.
-- What the app opens outside its window, such as a link in your browser, a file in its app or the folder picker: `Desktop`, in `desktop.main.ts`. In a hidden app, it opens nothing.
+- What the app opens outside its window, such as a link in your browser, a file in its app or the folder picker: `Desktop`, in `desktop/`, which `DesktopProvider` gives. In a hidden app, it's a mock, which opens nothing.
 - Keeping something as JSON: `JsonFile`, in `jsonFile.main.ts`, in a file, and `JsonStorage`, in `jsonStorage.ts`, in the page's storage.
 - Drawing a component again once what it draws has changed: `ChangeNotifier`, in `changeNotifier.ts`, which each object that a component draws has one of, and as time passes: `Clock`, in `clock.ts`.
 

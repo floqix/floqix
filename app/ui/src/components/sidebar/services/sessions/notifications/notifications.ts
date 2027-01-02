@@ -1,7 +1,7 @@
 // The system's own notifications, such as Windows' toasts, about the tabs (see
 // window.notifications in preload.ts, and notifications.main.ts beside this file).
 import type { PermissionRequest } from '@/lib/bridge';
-import type { NotifiedTab } from './interfaces/NotifiedTab';
+import type { NotifiedTab } from '../interfaces/NotifiedTab';
 
 export class Notifications {
   // Tells you that Claude is done in a tab (tab: { id, title }) and waits for you: it

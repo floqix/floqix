@@ -124,6 +124,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { AnswerContent, Artifact, ArtifactRunEvent, BackgroundRunEvent, BusyRunEvent, ModelPick, QuestionsReply, SlashCommand, Step, TaskOutput, ToolStep } from '../../../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
+import { ClaudeCliProvider } from '../../../../../lib/claude-cli/claudeCliProvider.main.ts';
 import { ClaudeClient, type MessageContent } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import type { ClaudeListener } from '../../../../../lib/claude-client/interfaces/ClaudeListener.main.ts';
 import type { JsonRpcMessage } from '../../../../../lib/claude-client/interfaces/JsonRpcMessage.main.ts';
@@ -203,9 +204,8 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   private readonly setup: TabClaudeSetup;
   // The app's own MCP server, which this claude starts with (see ClaudeStarter).
   private readonly appServer: AppMcpServer;
-  // The claude that's installed, the one on the session's host, or the mock (see
-  // ClaudeStarter), as what runs it knows it, and the client that has it do things, and tells
-  // this what it does.
+  // The claude it works with, and the client that has it do things, and tells this what it
+  // does.
   private readonly cli: ClaudeCli;
   private readonly claude: ClaudeClient;
   // The permission mode, model and effort level it works with, and what tells the page of
@@ -295,7 +295,7 @@ export class TabClaude implements ClaudeListener, RunningClaude {
     });
     this.cli =
       left && host
-        ? host.takeUpClaude(left.progress)
+        ? ClaudeCliProvider.leftRunning(host, left.progress)
         : ClaudeStarter.start({ ...options, tabId, appServer: this.appServer, skillsFolder: setup.skillsFolder, customizations: setup.customizations });
     this.claude = new ClaudeClient(this.cli, this, { takenUp: left !== undefined });
     const resumes = !left && (sessionId !== undefined || options.forkFrom !== undefined);
@@ -621,13 +621,12 @@ export class TabClaude implements ClaudeListener, RunningClaude {
   // kept, with the messages that have come to wait since.
   private record() {
     if (this.catchingUp) return { ...this.catchingUp, waiting: this.waitingToKeep() };
-    const progress = this.cli.progress();
-    if (!this.host || !progress || !this.busy()) return undefined;
+    if (!this.host || !this.cli.canBeTakenUp() || !this.busy()) return undefined;
     return {
       tabId: this.tabId,
       hostId: this.host.host.id,
       cwd: this.cwd,
-      progress,
+      progress: this.cli.progress(),
       customizations: this.startedWith(),
       session: this.session,
       mode: this.settings.mode(),

@@ -1,9 +1,9 @@
-// What the tests give a ClaudeClient in place of a claude that runs: it keeps what the app
+// A mock of claude that the tests give a ClaudeClient: it keeps what the app
 // writes to it (text), each line of that parsed (written), as what the test reads of it (Line),
 // those sent as a message to Claude (messages), and how often its input was ended (timesEnded),
 // and prints what the test has it print.
-import { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
-import type { ControlResponseContent } from './interfaces/ControlResponseContent.main.ts';
+import { ClaudeCli } from './claudeCli.main.ts';
+import type { ControlResponseContent } from '../claude-client/interfaces/ControlResponseContent.main.ts';
 
 export class RecordingClaudeCli<Line = unknown> extends ClaudeCli {
   text = '';

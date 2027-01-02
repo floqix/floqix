@@ -12,12 +12,13 @@ import { AppFlag } from './appFlag.main.ts';
 export class AppFlags {
   // --hidden runs the app without ever showing its window, or anything else of it on the
   // screen (see main.ts), and --pick-folder=<folder> is the folder that its folder picker then
-  // answers with (see Desktop).
+  // answers with (see MockDesktop).
   static readonly HIDDEN = new AppFlag('hidden');
   static readonly PICK_FOLDER = new AppFlag('pick-folder');
 
   // --mock-claude has a mock of claude work in the chats, which calls no model (see
-  // MockClaudeCli), and --mock-claude=<file> has it answer with the turns in that file.
+  // MockClaudeCli), and --mock-claude=<file> has it answer with the turns in that file (see
+  // MockClaudeCliFeeder).
   static readonly MOCK_CLAUDE = new AppFlag('mock-claude');
 
   // --mock-hosts has mocks of containers and SSH hosts, so the app runs no docker and no ssh

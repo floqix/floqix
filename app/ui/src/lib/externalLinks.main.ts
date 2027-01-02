@@ -4,7 +4,8 @@
 // window. A link to a file or folder in a reply never comes here: ReplyMarkdown.main.ts opens
 // it.
 import type { BrowserWindow, WebFrameMain } from 'electron';
-import { Desktop } from './desktop.main.ts';
+import { Desktop } from './desktop/desktop.main.ts';
+import { DesktopProvider } from './desktop/desktopProvider.main.ts';
 
 export class ExternalLinks {
   // Has each link that would take win's page away, or the page in one of its frames, or
@@ -14,10 +15,10 @@ export class ExternalLinks {
     win.webContents.on('will-navigate', (event, url) => {
       if (url === win.webContents.getURL()) return;
       event.preventDefault();
-      Desktop.openLink(url);
+      DesktopProvider.get().openLink(url);
     });
     win.webContents.setWindowOpenHandler(({ url }) => {
-      Desktop.openLink(url);
+      DesktopProvider.get().openLink(url);
       return { action: 'deny' };
     });
     win.webContents.on('will-frame-navigate', (event) => {
@@ -34,6 +35,6 @@ export class ExternalLinks {
   // are its own, and go where it has them go.
   private static async openIfClicked(url: string, frame: WebFrameMain) {
     const clicked = await frame.executeJavaScript('navigator.userActivation.isActive').catch(() => false);
-    if (clicked) Desktop.openLink(url);
+    if (clicked) DesktopProvider.get().openLink(url);
   }
 }

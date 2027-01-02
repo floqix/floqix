@@ -2,7 +2,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RecordingClaudeCli } from './claude-client/recordingClaudeCli.main.ts';
+import { RecordingClaudeCli } from './claude-cli/recordingClaudeCli.main.ts';
 import { OneOffClaude } from './oneOffClaude.main.ts';
 
 test('it resolves with what claude answers, and lets claude end', async () => {

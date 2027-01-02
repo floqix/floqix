@@ -75,7 +75,7 @@ components/
     services/
       sessions/
         sessions.ts
-        notifications.ts
+        tabList.ts
     components/
       session-list/
         SessionList.tsx

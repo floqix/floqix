@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): mocks of hosts, in an app started with
 // --mock-hosts, which reaches no real one, as few machines can show what comes once a host
-// is reached. A mock claude (--mock-claude) works in their chats (see ClaudeInput.main.ts).
+// is reached. A mock claude (--mock-claude) works in their chats (see ClaudeCliProvider).
 // A host that has been set up since the app started, by Add a container, Add a host or
 // Reconnect (reached), connects to a mock of its host server (MockHostServer) after a moment,
 // as a host that answers would, where Claude Code isn't installed yet, nor Claude signed in,
@@ -14,7 +14,6 @@
 // updated: the app recreates the container on the local machine, and a remote host updates
 // itself, from version 1.6.5 on, as a real one does from the first version that could.
 import { setTimeout as sleep } from 'node:timers/promises';
-import { AppFlags } from '../app-flags/appFlags.main.ts';
 import { SshTarget } from '../host-target/sshTarget.ts';
 import { HostLine } from '../hostLine.ts';
 import type { InstallStage } from '../install-stage/installStage.ts';
@@ -32,7 +31,7 @@ export class MockHosts {
   // The latest version of the host server, as the website would say it (see
   // HostServerReleases), and the one each mock host runs until it's updated.
   static readonly LATEST_VERSION = '1.6.7';
-  private static readonly STARTING_VERSION = AppFlags.MOCK_HOST_VERSION.value() || MockHosts.LATEST_VERSION;
+  private static readonly STARTING_VERSION = MockHostsFeeder.HOST_VERSION || MockHosts.LATEST_VERSION;
 
   // The first version of the host server that can update itself.
   private static readonly FIRST_TO_UPDATE_ITSELF = '1.6.5';

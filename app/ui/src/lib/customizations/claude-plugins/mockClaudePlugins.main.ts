@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the mock of ClaudePlugins, with the plugins that the mock claude has (see
-// --mock-claude in SkillsPage.main.ts), so the Skills page's Plugins tab can be tried and
-// checked at no cost, as each chat works with a mock claude. It answers as claude plugin
+// ClaudePluginsProvider), so the Skills page's Plugins tab can be tried and checked at no
+// cost, as each chat works with a mock claude. It answers as claude plugin
 // list --json does, with plugins of each kind: three from marketplaces, one of them
 // disabled, and one that claude couldn't load part of; one that a project's own settings
 // install, which the tab leaves out; one your organization installs and keeps as it is;

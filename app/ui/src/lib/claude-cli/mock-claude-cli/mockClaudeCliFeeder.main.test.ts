@@ -1,11 +1,11 @@
-// Tests for reading the file that says what the mock claude does (mockScriptFile.main.ts).
+// Tests for reading the file that says what the mock claude does (mockClaudeCliFeeder.main.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { MockScriptFile } from './mockScriptFile.main.ts';
+import { MockClaudeCliFeeder } from './mockClaudeCliFeeder.main.ts';
 
 // A file in a folder of its own, deleted once the test t ends, holding script, as JSON
 // when it's an object.
@@ -25,7 +25,7 @@ test("read reads a file's turns, each line given as an object, and its outputs",
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], outputs: { b1: 'ok\n' } });
 
   // When
-  const script = MockScriptFile.read(file);
+  const script = MockClaudeCliFeeder.read(file);
 
   // Then
   assert.deepEqual(script, { turns: [[{ at: 2000, line: JSON.stringify(REPLY) }]], outputs: { b1: 'ok\n' } });
@@ -36,7 +36,7 @@ test("read reads which of claude's requests a line comes after", (t) => {
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY, after: 'ask-1' }]] });
 
   // When
-  const script = MockScriptFile.read(file);
+  const script = MockClaudeCliFeeder.read(file);
 
   // Then
   assert.deepEqual(script.turns, [[{ at: 2000, line: JSON.stringify(REPLY), after: 'ask-1' }]]);
@@ -47,7 +47,7 @@ test('read takes a file without outputs for one with none', (t) => {
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]] });
 
   // When
-  const script = MockScriptFile.read(file);
+  const script = MockClaudeCliFeeder.read(file);
 
   // Then
   assert.deepEqual(script.outputs, {});
@@ -61,7 +61,7 @@ test("read throws at a file that holds no turns, or turns that aren't lists of {
   // When
   const errors = files.map((file) => {
     try {
-      MockScriptFile.read(file);
+      MockClaudeCliFeeder.read(file);
       return undefined;
     } catch (error) {
       return error instanceof Error && /doesn't hold \{ turns \}/.test(error.message);
@@ -78,7 +78,7 @@ test('read reads the models a file has claude offer', (t) => {
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], models });
 
   // When
-  const script = MockScriptFile.read(file);
+  const script = MockClaudeCliFeeder.read(file);
 
   // Then
   assert.deepEqual(script.models, models);
@@ -89,7 +89,7 @@ test("read throws at models that aren't a list of objects", (t) => {
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], models: ['opus'] });
 
   // When
-  const reading = () => MockScriptFile.read(file);
+  const reading = () => MockClaudeCliFeeder.read(file);
 
   // Then
   assert.throws(reading, /models/);
@@ -100,7 +100,7 @@ test("read throws at outputs that aren't each a command's text", (t) => {
   const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], outputs: { b1: 3 } });
 
   // When
-  const reading = () => MockScriptFile.read(file);
+  const reading = () => MockClaudeCliFeeder.read(file);
 
   // Then
   assert.throws(reading, /outputs/);
@@ -111,7 +111,7 @@ test("read throws at a file that isn't there", (t) => {
   const file = path.join(path.dirname(scriptFile(t, {})), 'missing.json');
 
   // When
-  const reading = () => MockScriptFile.read(file);
+  const reading = () => MockClaudeCliFeeder.read(file);
 
   // Then
   assert.throws(reading, /ENOENT/);

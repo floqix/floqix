@@ -6,7 +6,7 @@ import { McpTransports } from '@/lib/mcp-server-words/mcp-transport/mcpTransport
 // What the Skills page says of an MCP server, in words: on its row, its tools or what stops
 // it; on its page, what its state means, where Claude has it and how it runs; in the dialog
 // that asks before it's removed, what removing it does, by where it comes from (see
-// RealClaudeMcpServers in src/lib/customizations/claude-mcp-servers/real-claude-mcp-servers/);
+// ClaudeMcpServers in src/lib/customizations/claude-mcp-servers/claudeMcpServers.main.ts);
 // and on the lines that fold away the removed and the system MCP servers, how many there are.
 export class McpServerWords {
   // What stands in place of your servers, here and on a project's page, while claude is first asked

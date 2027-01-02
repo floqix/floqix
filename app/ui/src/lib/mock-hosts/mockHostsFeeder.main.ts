@@ -6,6 +6,7 @@
 // that a test can hold the app at a moment to take its screenshot, and then have it go on.
 // Until it happens, it fails instead while there's a file named after it with -failed at its
 // end, such as downloaded-failed, which says why, in the words of the program that failed.
+// --mock-host-version=<version> says which version of the host server each host starts with.
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,6 +19,9 @@ export class MockHostsFeeder {
 
   // The folder given, or '' when none is.
   private static readonly FOLDER = AppFlags.MOCK_HOSTS.value();
+
+  // The version of the host server that each host starts with, or '' for the latest.
+  static readonly HOST_VERSION = AppFlags.MOCK_HOST_VERSION.value();
 
   // Whether what happens waits for its file.
   static readonly HELD = MockHostsFeeder.FOLDER !== '';

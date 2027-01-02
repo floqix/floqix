@@ -45,7 +45,7 @@ import './src/lib/host-healths/hostHealths.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/latest-host-version/latestHostVersion.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
-import './src/components/sidebar/services/sessions/notifications.main.ts';
+import './src/components/sidebar/services/sessions/notifications/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';
 import './src/lib/early-development/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
@@ -55,9 +55,9 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
-// link, a file or a notification is only logged (see src/lib/desktop.main.ts and
-// src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
-// maximize do nothing (see WindowTitlebar.main.ts).
+// link, a file or a notification is only logged (see MockDesktop and
+// MockSystemNotifications), and the title bar's minimize and maximize do nothing (see
+// WindowTitlebar.main.ts).
 const HIDDEN = AppFlags.HIDDEN.isGiven();
 
 // Chromium lowers a renderer process's priority while its page doesn't show, as no page does
