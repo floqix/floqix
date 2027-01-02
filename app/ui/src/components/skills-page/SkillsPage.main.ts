@@ -11,7 +11,7 @@
 // project's copies are, and has one copied again (see FloqixFolders).
 import path from 'node:path';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { Desktop } from '../../lib/desktop.main.ts';
+import { DesktopProvider } from '../../lib/desktop/desktopProvider.main.ts';
 import { Customizations } from '../../lib/customizations/customizations.main.ts';
 import { Skills } from '../../lib/skills/skills.main.ts';
 import { SkillsInSession } from './lib/skills-in-session/skillsInSession.main.ts';
@@ -42,7 +42,7 @@ Bridge.handle('skills:save', (_event, paths) => {
 
 // Opens the system's folder picker over the window that asked, and resolves with the
 // folder picked, if any (see FolderChoice).
-Bridge.handle('skills:choose-folder', (event) => Desktop.pickFolder(event.sender, 'Choose a folder to search for skills'));
+Bridge.handle('skills:choose-folder', (event) => DesktopProvider.get().pickFolder(event.sender, 'Choose a folder to search for skills'));
 
 Bridge.handle('skills:search', async (_event, folder) =>
   isFolder(folder) ? Skills.search(folder) : { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false },

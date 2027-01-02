@@ -12,7 +12,7 @@ import { AppFlag } from './appFlag.main.ts';
 export class AppFlags {
   // --hidden runs the app without ever showing its window, or anything else of it on the
   // screen (see main.ts), and --pick-folder=<folder> is the folder that its folder picker then
-  // answers with (see Desktop).
+  // answers with (see MockDesktop).
   static readonly HIDDEN = new AppFlag('hidden');
   static readonly PICK_FOLDER = new AppFlag('pick-folder');
 
