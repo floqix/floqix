@@ -60,6 +60,12 @@ export class SetupProblems {
     return { what: `There's no folder at ${path}.`, fix: 'Create it, then try again, or enter another folder under Advanced.' };
   }
 
+  // That there's no folder at path any more, which the container on the local machine has
+  // mounted, as the container is updated, where you can't enter another.
+  static ofMountedFolder(path: string): HostProblem {
+    return { what: `There's no folder at ${path}.`, fix: 'Create it, then try again. To mount another folder, or none, add the container again.' };
+  }
+
   // Why the container didn't start, with the folder at mount mounted, if there's one. Docker
   // Desktop says itself which folders it shares with containers, on a Mac and on Linux.
   static ofStart(error: unknown, mount?: string): HostProblem {

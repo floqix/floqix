@@ -98,6 +98,17 @@ test("says that there's no folder at the path you gave", () => {
   assert.deepEqual(problem, { what: "There's no folder at /srv/code.", fix: 'Create it, then try again, or enter another folder under Advanced.' });
 });
 
+test('says how to mount another folder when the one that the container has mounted is gone', () => {
+  // Given
+  const folder = '/srv/code';
+
+  // When
+  const problem = SetupProblems.ofMountedFolder(folder);
+
+  // Then
+  assert.deepEqual(problem, { what: "There's no folder at /srv/code.", fix: 'Create it, then try again. To mount another folder, or none, add the container again.' });
+});
+
 test("says where to share a folder that Docker Desktop doesn't share with containers", () => {
   // Given
   // What Docker Desktop says now, and what it said before.

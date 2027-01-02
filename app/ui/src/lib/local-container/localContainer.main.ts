@@ -83,21 +83,23 @@ export abstract class LocalContainer {
       if (mount === undefined) this.toMount(found.mount);
       const canStay = MountedFolder.isSame(this.mounting.mount ?? '', found.mount ?? '');
       if (canStay && found.state === ContainerStates.RUNNING) return;
-      await this.checkFolder(run);
+      await this.checkFolder(run, SetupProblems.ofFolder);
       if (canStay && found.state === ContainerStates.STOPPED) await this.startAgain(run);
       else if (recreate || found.state === ContainerStates.MISSING) await this.createFromImage(run);
       else throw SetupFailure.needsRecreating();
     });
   }
 
-  // Updates the container, and reaches it, saying how far that has got as setUp does: downloads
-  // the latest image, and only once it has come, recreates the container from that image, with
-  // the volumes and the folder it had, so a download that fails leaves the container as it was.
-  // When there's none, it creates one, as setUp does.
+  // Updates the container, and reaches it, saying how far that has got as setUp does: looks for
+  // the folder it has mounted, if it has one, downloads the latest image, and only once that has
+  // come, recreates the container from it, with the volumes and the folder it had, so a folder
+  // that's gone or a download that fails leaves the container as it was. When there's none, it
+  // creates one, as setUp does.
   async update(run: SetupRun<LocalSetupState>) {
     await this.reach(run, async () => {
       const found = await this.awaitDocker(run);
       this.toMount(found.mount);
+      await this.checkFolder(run, SetupProblems.ofMountedFolder);
       await this.createFromImage(run, found.state !== ContainerStates.MISSING);
     });
   }
@@ -162,14 +164,15 @@ export abstract class LocalContainer {
     }
   }
 
-  // Looks for the folder to mount, if there's one, and gives up when it isn't there, before
-  // anything is downloaded or stopped for it. Docker says so too on some systems, but on
-  // Windows, Docker Desktop creates a folder that isn't there, and mounts that.
-  private async checkFolder(run: SetupRun<LocalSetupState>) {
+  // Looks for the folder to mount, if there's one, and when it isn't there, gives up with what
+  // to do about that (problemOf), before anything is downloaded or stopped for it. Docker says
+  // so too on some systems, but on Windows, Docker Desktop creates a folder that isn't there,
+  // and mounts that.
+  private async checkFolder(run: SetupRun<LocalSetupState>, problemOf: (path: string) => HostProblem) {
     const { mount } = this.mounting;
     if (mount === undefined) return;
     this.say(run, { step: 'folder' });
-    if (!(await this.hasFolder(mount))) throw SetupFailure.ofFolder(SetupProblems.ofFolder(mount));
+    if (!(await this.hasFolder(mount))) throw SetupFailure.ofFolder(problemOf(mount));
   }
 
   // Downloads the container's image, and creates the container from it, in place of the one

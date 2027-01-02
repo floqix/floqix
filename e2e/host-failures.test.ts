@@ -62,8 +62,8 @@ const COPIED = { selector: 'button', name: 'Copied' };
 
 // In what adds a container, what opens Advanced, and the field there for the folder to mount;
 // and where the folders of these tests are, as the local machine's own system writes it. The
-// mock has every folder there but one with missing in its path (see MockLocalContainer, in
-// app/ui/src/).
+// mock has every folder there but one with missing in its path, and one with gone in it only
+// until the container has it mounted (see MockLocalContainer, in app/ui/src/).
 const ADVANCED = { selector: '[role="dialog"] button', pattern: /^Advanced/ };
 const MOUNT_FIELD = { selector: 'input', name: 'Absolute path on the host' };
 const LOCAL_FOLDERS = path.join(path.parse(os.tmpdir()).root, 'code');
@@ -496,6 +496,24 @@ test('each step that updates the container on the local machine says why it fail
 
   // Then
   Screenshots.check(failed);
+});
+
+test('the container on the local machine is left as it is when the folder it has mounted is gone as you update it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await adding(t, CONTAINER_TILE, { claude: [TURN], hostVersion: OLDER_VERSION });
+  await enterFolder(app, path.join(LOCAL_FOLDERS, 'gone'));
+  await enterAddress(app, 'localhost');
+  await app.find(SIGN_IN_BUTTON);
+  await closeNewProject(app);
+  await openHosts(app);
+  await app.click({ selector: 'button', name: 'Update localhost to 1.6.7' });
+
+  // When
+  await app.click(UPDATE_BUTTON);
+  await app.find({ pattern: /^There's no folder at/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-update-folder-gone': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'local-folder-gone', of: [DIALOG] }] }) });
 });
 
 test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {

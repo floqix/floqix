@@ -3,8 +3,8 @@ import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 
 // What to do about what keeps setting a host up from going on (fix), in 12px grey, when
 // there's anything to say, and under it Try again, which starts over (onRetry). Try again
-// takes the focus as it comes, as it's the way on, unless the focus is to stay where it is
-// (keepsFocus), as in a field you may still be typing in.
+// takes the focus as it comes, as it's the way on, unless what failed may be what you're still
+// typing (keepsFocus), and the focus is in a field, which then keeps it.
 interface TryAgainProps {
   fix: string;
   keepsFocus?: boolean;
@@ -15,7 +15,8 @@ export function TryAgain({ fix, keepsFocus = false, onRetry }: TryAgainProps) {
   const retryRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!keepsFocus) retryRef.current?.focus();
+    const typing = document.activeElement instanceof HTMLInputElement;
+    if (!keepsFocus || !typing) retryRef.current?.focus();
   }, []);
 
   function handleClick() {

@@ -518,7 +518,7 @@ test('leaves a container its folder when it is asked for none in particular, and
   assert.deepEqual(told.all, expected);
 });
 
-test('to update the container, recreates it with the folder it has', async (t) => {
+test('to update the container, looks for the folder it has, and recreates it with that', async (t) => {
   // Given
   const container = new ScriptedLocalContainer();
   container.mount = MOUNT;
@@ -528,5 +528,21 @@ test('to update the container, recreates it with the folder it has', async (t) =
   await container.update(run);
 
   // Then
-  assert.deepEqual(container.asked, ['find', 'download', 'create with /srv/code', 'connect']);
+  assert.deepEqual(container.asked, ['find', 'look for /srv/code', 'download', 'create with /srv/code', 'connect']);
+});
+
+test('to update the container, leaves it as it was when the folder it has is gone', async (t) => {
+  // Given
+  const container = new ScriptedLocalContainer();
+  container.mount = MOUNT;
+  container.folderIsThere = false;
+  const { told, run } = runOn(t);
+
+  // When
+  await container.update(run);
+
+  // Then
+  const problem = { what: "There's no folder at /srv/code.", fix: 'Create it, then try again. To mount another folder, or none, add the container again.' };
+  const expected = { asked: ['find', 'look for /srv/code'], told: { step: 'failed', at: 'folder', problem, mount: MOUNT } };
+  assert.deepEqual({ asked: container.asked, told: told.last() }, expected);
 });

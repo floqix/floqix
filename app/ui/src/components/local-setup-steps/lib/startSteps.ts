@@ -39,7 +39,7 @@ export class StartSteps {
     return { id: 'docker', state: SetupStepStates.RUNNING, title: 'Looking for Docker' };
   }
 
-  // You may still be typing the folder's path when it isn't there, so Try again leaves the
+  // You may still be typing the folder's path when it isn't there, so Try again then leaves the
   // focus in its field.
   private static folder(state: LocalSetupState, mount: string): SetupStep {
     if (state.step === 'docker') return { id: 'folder', state: SetupStepStates.PENDING, title: 'Look for the folder' };

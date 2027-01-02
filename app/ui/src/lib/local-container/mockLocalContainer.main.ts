@@ -2,11 +2,11 @@
 // local machine, in an app started with --mock-hosts, which runs no docker (see MockHosts).
 // Docker is running, with no container in it until Add a container has created one; the
 // container's image downloads in a few seconds; and the container starts, and answers. Any
-// folder can be mounted in it, but one with missing in its path, which isn't there. What
-// happens in it, a test can hold back, or have fail (see MockHostsFeeder): Docker then isn't
-// running until docker-running has happened, the download stops at two thirds until downloaded
-// has, and the container is starting until started has. An image that didn't download isn't
-// there from before either.
+// folder can be mounted in it, but one with missing in its path, which isn't there, and one with
+// gone in it is there only until the container has it mounted. What happens in it, a test can
+// hold back, or have fail (see MockHostsFeeder): Docker then isn't running until docker-running
+// has happened, the download stops at two thirds until downloaded has, and the container is
+// starting until started has. An image that didn't download isn't there from before either.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ContainerImage } from '../containerImage.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
@@ -55,7 +55,8 @@ export class MockLocalContainer extends LocalContainer {
   }
 
   protected async hasFolder(path: string) {
-    return !path.includes('missing');
+    const gone = path.includes('gone') && path === MockLocalContainer.mount;
+    return !gone && !path.includes('missing');
   }
 
   // Says how much has come at least once, even when a test has had it all come from the
