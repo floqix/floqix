@@ -92,6 +92,17 @@ test('says where commands run, and leaves their quotes as they are', (t) => {
   assert.equal(written, `<div class="code">${head}<pre><code>sudo sh -c &quot;echo 'hi'&quot; &gt; log</code></pre></div>\n`);
 });
 
+test('keeps each option of a command in a sentence on one line, as it would break at its hyphens', (t) => {
+  // Given
+  const body = 'Run `gh auth login --web` there.';
+
+  // When
+  const written = html(t, body);
+
+  // Then
+  assert.equal(written, '<p>Run <code>gh auth login <span>--web</span></code> there.</p>\n');
+});
+
 test('makes a quote that starts with its kind a note or a warning', (t) => {
   // Given
   const body = '> [!NOTE]\n> Tasks are kept on your laptop.\n\n> [!WARNING]\n> Deleting a fork deletes its worktree.';

@@ -29,7 +29,7 @@
   --hover: light-dark(#f5f6fa, #1a1d29);
   --field: light-dark(#f3f4f8, #1c1f2b);
   --line: light-dark(#e2e5ee, #2b3040);
-  --bullet: light-dark(#8b97cf, #6c79b8);
+  --bullet: light-dark(#838fc9, #6c79b8);
   --code: light-dark(#191c27, #1a1d29);
   --warning: light-dark(#8a4b00, #eebd7a);
   --warning-soft: light-dark(#fdf4e3, #2b2318);
@@ -124,7 +124,8 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .search kbd { flex: none; padding: 0 .375rem; border-radius: 5px; background: var(--ground); box-shadow: 0 0 0 1px var(--line); font: 500 .75rem/1.375rem Geist, system-ui, sans-serif; color: var(--muted); }
 .search label:focus-within kbd { display: none; }
 
-.search-results { position: absolute; z-index: 30; top: calc(100% + .5rem); left: 0; right: 0; max-height: min(26rem, 100dvh - 6rem); overflow: auto; overscroll-behavior: contain; padding: .375rem; border-radius: 12px; background: light-dark(#fff, #1c1f2b); box-shadow: 0 0 0 1px light-dark(#d9ddea, #363c4f), 0 18px 40px -14px light-dark(rgb(25 28 39 / .35), rgb(0 0 0 / .8)); font-size: .90625rem; line-height: 1.4; }
+/* It lies over the page on a lighter ground in the dark theme, so what's selected in it is lighter too. */
+.search-results { --soft: light-dark(#eef0f9, #2f364e); --hover: light-dark(#f5f6fa, #262b3b); position: absolute; z-index: 30; top: calc(100% + .5rem); left: 0; right: 0; max-height: min(26rem, 100dvh - 6rem); overflow: auto; overscroll-behavior: contain; padding: .375rem; border-radius: 12px; background: light-dark(#fff, #1c1f2b); box-shadow: 0 0 0 1px light-dark(#d9ddea, #363c4f), 0 18px 40px -14px light-dark(rgb(25 28 39 / .35), rgb(0 0 0 / .8)); font-size: .90625rem; line-height: 1.4; }
 .search-results ul { list-style: none; }
 .search-results a { display: block; padding: .5625rem .75rem; border-radius: 8px; }
 .search-results b { display: block; font-weight: 550; }
@@ -171,6 +172,7 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 
 .breadcrumbs { display: flex; align-items: center; gap: .375rem; margin-bottom: .875rem; font-size: .875rem; color: var(--muted); }
 .breadcrumbs .icon { width: .875rem; height: .875rem; }
+.breadcrumbs a { padding-block: .125rem; }
 .breadcrumbs a:hover { color: var(--accent); }
 
 .lead { max-width: var(--measure); margin-top: 1rem; font-size: 1.1875rem; line-height: 1.55; color: var(--text); }
@@ -196,6 +198,7 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .body p a:hover, .body li a:hover, .body dd a:hover, .body td a:hover, .body th a:hover, .home section > p a:hover, footer p a:hover { text-decoration-thickness: 2px; }
 
 .body :not(pre) > code { padding: .125rem .3125rem; border-radius: 5px; background: var(--field); font-size: .9em; }
+.body :not(pre) > code span { white-space: nowrap; }
 .body kbd { padding: .0625rem .375rem; border-radius: 5px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); font: 500 .875em/1.5 Geist, system-ui, sans-serif; white-space: nowrap; }
 
 .body ul:not([role]) { display: grid; gap: .5rem; list-style: none; color: var(--text); }
@@ -278,13 +281,13 @@ small { display: block; margin-top: .1875rem; font-size: .84375rem; line-height:
 /* After a page: the ones before and after it, when it changed, and whose names these are. */
 
 footer { margin-top: 4.5rem; font-size: .875rem; color: var(--muted); }
-footer p { max-width: 42em; margin-top: .75rem; }
+footer p { max-width: var(--measure); margin-top: .75rem; }
 .neighbours { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1.5rem 0; border-top: 1px solid var(--line); }
 .neighbours a { font-size: 1rem; line-height: 1.4; font-weight: 600; color: var(--ink); }
 .neighbours a:hover { color: var(--accent); }
 .neighbours span { display: block; margin-bottom: .125rem; font-size: .875rem; font-weight: 400; color: var(--muted); }
 .neighbours .next { grid-column: 2; text-align: right; }
-footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0 0 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width: none; margin: 0 0 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
 
 /* The home page. */
 
@@ -391,4 +394,15 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0
 @media (width <= 37.5rem) {
   .hero figure { display: grid; align-content: end; height: 14.375rem; padding: 0 .875rem .875rem; }
   .hero img { border-radius: 0 0 9px 9px; }
+
+  /* What the search finds takes the window's width, as the field has only part of it. */
+  .search { position: static; }
+  .search-results { left: .75rem; right: .75rem; }
+}
+
+/* The system's own high-contrast colours leave out backgrounds and shadows, so what only those set
+   apart gets a line. */
+@media (forced-colors: active) {
+  .search label, .search-results, .code, .note, figure img { border: 1px solid; }
+  .search label:focus-within, .search-results [aria-selected="true"] a, .pages li a[aria-current] { outline: 2px solid Highlight; }
 }

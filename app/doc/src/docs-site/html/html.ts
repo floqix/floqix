@@ -7,7 +7,7 @@ export class Html {
   // HTML without its tags, as someone reads it.
   static text(html: string) {
     return html
-      .replace(/<\/?(?:b|strong|em|code|a|kbd|small)\b[^>]*>/g, '')
+      .replace(/<\/?(?:b|strong|em|code|a|kbd|small|span)\b[^>]*>/g, '')
       .replace(/<[^>]*>/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()

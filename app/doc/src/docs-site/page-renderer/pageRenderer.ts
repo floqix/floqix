@@ -97,6 +97,12 @@ export class PageRenderer extends Renderer {
     return `<div class="code"><div class="code-head"><span>${Html.escape(where)}</span>${copy}</div><pre><code>${Html.escape(text)}</code></pre></div>\n`;
   }
 
+  // An option of a command in a sentence, such as --web, stays on one line, as a browser would break
+  // it after a hyphen.
+  codespan({ text }: Tokens.Codespan) {
+    return `<code>${Html.escape(text).replace(/(?<=^| )-\S+/g, '<span>$&</span>')}</code>`;
+  }
+
   // A note or a warning, which Markdown has as a quote that starts with [!NOTE] or [!WARNING].
   blockquote({ text, tokens }: Tokens.Blockquote) {
     const html = this.parser.parse(tokens).replace(/\[!(?:NOTE|WARNING)\]\s*/, '');
