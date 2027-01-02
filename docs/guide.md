@@ -1,52 +1,13 @@
 # Guide to Floqix
 
-What each part of Floqix does, and where it stops. The [README](../README.md) says what Floqix is in a few words.
+What the [docs](../app/doc/pages/index.md) have no page for yet. They say what each part of Floqix does, and where it stops, with pictures and every step. The [README](../README.md) says what Floqix is in a few words.
 
-**In the docs,** with pictures and every step:
-
-- **Set up:** [Install Floqix](../app/doc/pages/install.md) · [Containers and SSH hosts](../app/doc/pages/containers-and-ssh-hosts.md) · [Run Claude Code in a Docker container](../app/doc/pages/guides/claude-code-in-docker.md) · [Run Claude Code on a remote server over SSH](../app/doc/pages/guides/claude-code-over-ssh.md)
-- **Work:** [Tasks](../app/doc/pages/tasks.md) · [Give Claude Code a list of tasks to work through](../app/doc/pages/guides/task-list.md) · [Limit how many Claude Code sessions run at once](../app/doc/pages/guides/limit-concurrent-sessions.md) · [Queue a message while Claude Code is working](../app/doc/pages/guides/queue-messages.md) · [Skills, MCP servers, and plugins](../app/doc/pages/skills-mcp-servers-and-plugins.md)
-- **Look up:** [All settings](../app/doc/pages/settings.md)
-
-**Here,** until it has a page in the docs too:
-
-- **Work:** [Projects](#projects) · [Sessions](#sessions) · [Working with Claude](#working-with-claude) · [Claude and your other sessions](#claude-and-your-other-sessions)
-- **Look up:** [The Performance page](#the-performance-page) · [What Floqix stores and sends](#what-floqix-stores-and-sends) · [Keyboard shortcuts](#keyboard-shortcuts) · [Not built yet](#not-built-yet)
+- **Work:** [Working with Claude](#working-with-claude)
+- **Look up:** [The Performance page](#the-performance-page) · [What Floqix stores and sends](#what-floqix-stores-and-sends) · [Not built yet](#not-built-yet)
 
 Both follow the code on `main`, which can be ahead of the [latest release](https://github.com/floqix/floqix/releases/latest). The [release notes](https://floqix.com/releases/) say what each version brought. Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
 
-## Projects
-
-A project is a folder that Claude works in, on your local machine, in a container, or on an SSH host. [Install Floqix](../app/doc/pages/install.md#start-your-first-session) says how to create one, and [All settings](../app/doc/pages/settings.md#in-a-project) what you can set in it.
-
-Deleting a project deletes its sessions and the worktrees of its forks, with any changes there that aren't committed. Its folder stays as it is, and its tasks stay, in no project.
-
-## Sessions
-
-A session is a conversation with Claude in a project's folder. Its name is your latest message until you rename it, or the name of the task it works on. You can drag sessions into the order you want, but not from one project to another. Those under **Sessions** belong to no project, and always run on your local machine.
-
-| In the sidebar | What it means |
-| --- | --- |
-| Question mark | Claude needs your permission or an answer. |
-| Hourglass | It waits its turn, as its project runs as many sessions as it may. |
-| Spinner | Claude is working, or a command or subagent is still running in the background. |
-| Red circle | It stopped on an error. |
-| Green check | Claude has answered since you last looked. |
-| Small dot | There's nothing new. |
-
-**Notifications** come while Floqix's window isn't in front: when Claude is done, needs your permission, asks you something, or runs into an error. Claude isn't done while a command or subagent is still running in the background, so a dev server that it left running holds that one back.
-
-**Deleting a session** ends what Claude is doing in it, and deletes its chat. Two records of it stay: Claude Code's own, in `~/.claude`, and the start of each message you sent, in [Floqix's history of events](#what-floqix-stores-and-sends).
-
-**What goes on without Floqix** depends on where the session runs. [Containers and SSH hosts](../app/doc/pages/containers-and-ssh-hosts.md#what-keeps-going-without-floqix) has it for each place.
-
-The sessions of a project work in the same folder, except for forks. Keep those that change the same files apart, or [limit the project to one at a time](../app/doc/pages/guides/limit-concurrent-sessions.md).
-
 ## Working with Claude
-
-**Steps** show as they happen, and fold into one line, such as "Worked for 12m", once Claude answers. Each file it changed stays in view with its diff. A reply shows once it's complete, not word by word.
-
-To send Claude a message while it works, or stop it, see [Queue a message while Claude Code is working](../app/doc/pages/guides/queue-messages.md).
 
 ### Permissions
 
@@ -98,14 +59,6 @@ The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens
 - **Press the microphone** to dictate. A speech recognition model on your machine transcribes what you say, and you can change it before you send it. Dictation supports only English. Floqix downloads the model, 78 MB, when you first ask for it.
 - **Under the text,** you pick the [model and the effort level](../app/doc/pages/settings.md#in-a-session), and see how full the context window is. A warning shows there when one of your plan's usage limits is near.
 
-## Claude and your other sessions
-
-Ask Claude in any session what the others are up to, such as which ones need you. It can list them all, wherever they run, and read what was said in those of its own project. To read another project's, it asks you first. What you allow holds until you revoke it, under **Project access** in Settings.
-
-The list has each session's name, which is your latest message there unless you've renamed it. So Claude sees that much of every session, from a container or an SSH host too.
-
-Claude can't start, message, or stop another session. It can write a task for one, which you start.
-
 ## The Performance page
 
 **Performance**, in the sidebar, is for finding out what makes Floqix slow. It shows how fast the app responds, what its processes use, and the events that it has recorded.
@@ -139,19 +92,6 @@ Uninstalling Floqix leaves all of this, the `.floqix` folder in each project, th
 **What Claude writes can connect to the web too,** and Floqix doesn't ask you first. An image in a reply loads from its address as soon as the reply shows, and a page that Claude made for you can load scripts and images.
 
 **A host downloads what it needs as you set it up.** An SSH host gets Floqix's server from floqix.com and Node.js from nodejs.org. A Linux machine gets Docker from get.docker.com, if you add a container and it has none. Each runs Claude Code's own installer, from claude.ai.
-
-## Keyboard shortcuts
-
-On a Mac, press Cmd where it says Ctrl, except in Ctrl+C.
-
-| Keys | What they do |
-| --- | --- |
-| Enter | Send the message, or queue it while Claude works |
-| Shift+Enter | Start a new line |
-| Ctrl+Enter | Steer: give Claude the message in the turn it's on |
-| Escape, or Ctrl+C with nothing selected | Stop Claude, or deny what it asks |
-| Ctrl+Shift+B | Open or close the side panel |
-| / | List the slash commands |
 
 ## Not built yet
 

@@ -11,16 +11,16 @@ export class ArticleLayout extends PageLayout {
   }
 
   protected metadata() {
-    const { page, history } = this.parts;
+    const { page, pages, history } = this.parts;
     return `<meta property="og:type" content="article">
-<script type="application/ld+json">${StructuredData.of(page, history)}</script>`;
+<script type="application/ld+json">${StructuredData.of(page, history, pages.parentOf(page))}</script>`;
   }
 
   protected main() {
-    const { page, pages, renderer, icons } = this.parts;
+    const { page, renderer, icons } = this.parts;
     return `<article class="page">
 <header>
-<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="${this.url('')}">Docs</a>${icons.html('chevron-right')}<span>${Html.escape(pages.groupOf(page)?.name ?? '')}</span></nav>
+<nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="${this.url('')}">Docs</a>${icons.html('chevron-right')}${this.place()}</nav>
 <h1>${Html.escape(page.title)}</h1>
 <p class="lead">${Html.escape(page.lead)}</p>
 </header>
@@ -32,6 +32,14 @@ export class ArticleLayout extends PageLayout {
 ${renderer.render()}</div>
 ${this.footer()}
 </article>`;
+  }
+
+  // What the page is listed under, for its breadcrumbs: a link to its parent, or its group's name.
+  private place() {
+    const { page, pages } = this.parts;
+    const parent = pages.parentOf(page);
+    const name = Html.escape(pages.placeOf(page));
+    return parent ? `<a href="${this.url(parent.page.url)}">${name}</a>` : `<span>${name}</span>`;
   }
 
   private footer() {

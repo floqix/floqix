@@ -163,6 +163,8 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .pages li a { display: block; padding: .375rem .75rem; border-radius: 8px; color: var(--text); }
 .pages li a:hover { background: var(--hover); color: var(--ink); }
 .pages li a[aria-current] { background: var(--soft); color: var(--accent); font-weight: 550; }
+/* A page's sub pages are under it, a step to the right. */
+.pages li li a { padding-left: 1.75rem; }
 .pages-more { display: none; }
 
 /* A page: what it says in the middle, and its sections at the right. */
@@ -246,7 +248,8 @@ figcaption { margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: v
 .needs li { display: grid; grid-template-columns: 1.25rem minmax(0, var(--measure)); gap: .75rem; }
 .needs .icon { margin-top: .1875rem; color: var(--accent); stroke-width: 1.9; }
 
-/* Names and what each means: the parts of a screen, or with icons, the statuses of a task. */
+/* Names and what each means: the parts of a screen, or with icons, the states of a session and the
+   statuses of a task. */
 
 .names { margin-top: 1.125rem; }
 .names > div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 1.25rem; padding: .75rem 0; border-top: 1px solid var(--line); }
@@ -257,11 +260,11 @@ figcaption { margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: v
 .with-icons dt { display: flex; gap: .75rem; }
 .with-icons dt > .icon { margin-top: .1875rem; stroke-width: 1.7; }
 
-.icon-no-status, .icon-to-do { color: light-dark(#6f6f6f, #a3a7b5); }
-.icon-in-progress { color: light-dark(#1d5ad6, #8fb2ff); }
-.icon-blocked { color: light-dark(#b00020, #ff9aa5); }
-.icon-user-input, .icon-review { color: light-dark(#a65a00, #f0b566); }
-.icon-done { color: light-dark(#12803c, #6fce8f); }
+.icon-no-status, .icon-to-do, .icon-waiting, .icon-read { color: light-dark(#6f6f6f, #a3a7b5); }
+.icon-in-progress, .icon-working { color: light-dark(#1d5ad6, #8fb2ff); }
+.icon-blocked, .icon-failed { color: light-dark(#b00020, #ff9aa5); }
+.icon-user-input, .icon-review, .icon-asking { color: light-dark(#a65a00, #f0b566); }
+.icon-done, .icon-unread { color: light-dark(#12803c, #6fce8f); }
 
 /* Settings, with the choices each has, and any other table. */
 
@@ -330,35 +333,33 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 .home li a::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
 .home li a:focus-visible { outline: none; }
 .home li a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
-.home li:hover a { color: var(--accent); }
+/* Of a page and its sub pages, only the one pointed at. */
+.home li:hover:where(:not(:has(li:hover))) > a { color: var(--accent); }
 
 .start { display: grid; gap: 1.25rem 2.5rem; margin-top: 1.5rem; counter-reset: start; }
 .start li { padding-left: 2.75rem; counter-increment: start; }
 .start li::before { content: counter(start); position: absolute; left: 0; top: .1875rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; }
-.start a, .topics a { font-weight: 600; }
+.start a, .topics > li > a { font-weight: 600; }
 .start a { display: inline-flex; align-items: center; gap: .125rem; min-height: 2.25rem; }
 /* The one thing to do first is the page's one button. */
 .start li:first-child a { padding: 0 .625rem 0 1rem; border-radius: 9px; background: var(--accent); color: var(--ground); }
-.start li:first-child:hover a { background: light-dark(#2a3570, #c8d1fb); color: var(--ground); }
+.start li:first-child:hover > a { background: light-dark(#2a3570, #c8d1fb); color: var(--ground); }
 .start span, .topics span { display: block; font-size: .9375rem; line-height: 1.5; color: var(--muted); }
 .start span { margin-top: .25rem; }
 .home li .icon { width: 1.125rem; height: 1.125rem; color: var(--bullet); }
 .start li:first-child .icon { color: inherit; }
 .topics .icon { display: inline-block; margin-left: .125rem; vertical-align: -.1875rem; }
 
-.topics { display: grid; gap: 1.375rem 2.5rem; margin-top: 1.25rem; }
+.topics { display: grid; gap: 1.625rem 2.5rem; margin-top: 1.25rem; }
 .topics span { margin-top: .125rem; }
+/* A page's sub pages, on as many lines as they take. */
+.subpages { display: flex; flex-wrap: wrap; gap: .25rem 1.125rem; margin-top: .4375rem; }
+.subpages a { font-size: .9375rem; line-height: 1.6; color: var(--accent); }
 .home section > p { max-width: var(--measure); margin-top: 1.5rem; font-size: .9375rem; line-height: 1.55; color: var(--muted); }
-.titles li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
-.titles a { line-height: 1.4; font-weight: 550; }
 
 /* Its columns go by the room it has, as the list of pages takes some of the window's. */
 @container (width >= 30rem) {
   .start, .topics { grid-template-columns: 1fr 1fr; }
-}
-
-@container (width >= 44rem) {
-  .columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 4rem; }
 }
 
 /* Beside the lead, the app's window runs off its panel, which is flush with its foot and cuts it off

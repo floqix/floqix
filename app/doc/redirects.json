@@ -1,0 +1,9 @@
+{
+  "containers-and-ssh-hosts.md": "hosts.md",
+  "guides/claude-code-in-docker.md": "hosts/containers.md",
+  "guides/claude-code-over-ssh.md": "hosts/ssh-hosts.md",
+  "guides/limit-concurrent-sessions.md": "projects/concurrent-sessions.md",
+  "guides/queue-messages.md": "sessions/queue-messages.md",
+  "guides/task-list.md": "tasks/task-list.md",
+  "skills-mcp-servers-and-plugins.md": "skills.md"
+}

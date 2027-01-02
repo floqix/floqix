@@ -7,7 +7,7 @@ test('takes its title, lead, and sections from its Markdown', () => {
   const markdown = '# Tasks\n\nWork for Claude.\n\n## Give Claude a task\n\n### In the list\n\n## What each **status** means\n';
 
   // When
-  const { title, lead, sections, url } = new Page('guides/tasks.md', markdown);
+  const { title, lead, sections, url } = new Page('tasks/task-list.md', markdown);
 
   // Then
   assert.deepEqual(
@@ -19,7 +19,7 @@ test('takes its title, lead, and sections from its Markdown', () => {
         { anchor: 'give-claude-a-task', title: 'Give Claude a task' },
         { anchor: 'what-each-status-means', title: 'What each status means' },
       ],
-      url: 'guides/tasks/',
+      url: 'tasks/task-list/',
     },
   );
 });
@@ -51,7 +51,7 @@ test('has the pictures of the app on it, and not the icons', () => {
   const markdown = '# Tasks\n\nWork.\n\n![The list.](../../images/tasks.webp)\n\n![](../../icons/check.svg) Done\n';
 
   // When
-  const { pictures } = new Page('guides/tasks.md', markdown);
+  const { pictures } = new Page('tasks/task-list.md', markdown);
 
   // Then
   assert.deepEqual(pictures, ['images/tasks.webp']);
@@ -59,7 +59,7 @@ test('has the pictures of the app on it, and not the icons', () => {
 
 test('links to what else is published from where it is', () => {
   // Given
-  const pages = [new Page('index.md', '# Docs\n\nAll.'), new Page('tasks.md', '# Tasks\n\nWork.'), new Page('guides/ssh.md', '# SSH\n\nHosts.')];
+  const pages = [new Page('index.md', '# Docs\n\nAll.'), new Page('tasks.md', '# Tasks\n\nWork.'), new Page('hosts/ssh-hosts.md', '# SSH\n\nHosts.')];
 
   // When
   const urls = pages.map((page) => [page.urlTo(''), page.urlTo('tasks/'), page.urlTo('../releases/')]);

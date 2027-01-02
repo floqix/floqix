@@ -1,11 +1,14 @@
+import { ChatScene } from './chatScene.ts';
 import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
 import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
 import { HostsScene } from './hostsScene.ts';
 import { MountedFolderScene } from './mountedFolderScene.ts';
 import { ProjectPageScene } from './projectPageScene.ts';
+import { ProjectsScene } from './projectsScene.ts';
 import { QueueScene } from './queueScene.ts';
 import type { Scene } from './scene.ts';
+import { SessionsScene } from './sessionsScene.ts';
 import { SettingsScene } from './settingsScene.ts';
 import { SkillsScene } from './skillsScene.ts';
 import { SshHostScene } from './sshHostScene.ts';
@@ -17,6 +20,9 @@ export class Scenes {
   private static readonly ALL: readonly Scene[] = [
     new WindowScene(),
     new FirstSessionScene(),
+    new SessionsScene(),
+    new ChatScene(),
+    new ProjectsScene(),
     new ProjectPageScene(),
     new ContainerScene(),
     new MountedFolderScene(),

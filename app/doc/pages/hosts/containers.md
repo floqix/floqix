@@ -5,7 +5,7 @@ Floqix can run Claude Code in a container, on your local machine or on another o
 ## What you need
 
 - [x] **Docker.** Running, and your user has to be able to use it. On another Linux machine, Floqix's command installs it for you.
-- [x] **Claude account.** To sign in with in the container, which has its own sign-in. You can [use an API key](../containers-and-ssh-hosts.md#claudes-sign-in-on-a-host) instead.
+- [x] **Claude account.** To sign in with in the container, which has its own sign-in. You can [use an API key](../hosts.md#claudes-sign-in-on-a-host) instead.
 
 Each machine has at most one Floqix container, named `floqix`. All your projects there share it, with its files and its sign-in to Claude.
 
@@ -101,7 +101,7 @@ If your code is on the machine that the container runs on, Claude can work on it
 
 | What | What that means |
 | --- | --- |
-| **Files** | Those in the container and none of the machine's folders, unless you [mount one](#mount-a-folder-in-the-container). The only other files that come from your laptop are the images you attach and the [copies of your skills, MCP servers, and plugins](../skills-mcp-servers-and-plugins.md#what-floqix-copies) in each project, with your MCP servers' tokens. |
+| **Files** | Those in the container and none of the machine's folders, unless you [mount one](#mount-a-folder-in-the-container). The only other files that come from your laptop are the images you attach and the [copies of your skills, MCP servers, and plugins](../skills.md#what-floqix-copies) in each project, with your MCP servers' tokens. |
 | **Tools** | Git, the GitHub CLI, and Node.js without npm, on Debian. |
 | **Rights** | `sudo` with no password, so Claude can install what else a project needs. |
 | **Network** | All that the machine can reach, with no restrictions. |

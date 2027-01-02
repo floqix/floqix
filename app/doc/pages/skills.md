@@ -1,4 +1,4 @@
-# Skills, MCP servers, and plugins
+# Skills
 
 Turn your Claude Code skills, MCP servers, and plugins on or off for each project, on your local machine, in a container, or on an SSH host.
 
@@ -23,7 +23,7 @@ Claude has all your skills, MCP servers, and plugins in every project until you 
 Each of the project's sessions has the change from your next message on. One with a command or subagent still running in the background gets it once that's done. Your other projects stay as they are, and so does Claude Code in a terminal.
 
 > [!NOTE]
-> In a container or on an SSH host, this needs version 1.12.0 or later there. The [Hosts page](containers-and-ssh-hosts.md#reconnect-update-or-remove-a-host) shows the version and has **Update**.
+> In a container or on an SSH host, this needs version 1.12.0 or later there. The [Hosts page](hosts.md#reconnect-update-or-remove-a-host) shows the version and has **Update**.
 
 ### What has no switch
 

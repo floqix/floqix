@@ -59,15 +59,15 @@ A project is a folder that Claude works in. Create one for a folder that you alr
    ![A permission prompt. It asks whether to make an edit and shows the diff, with the buttons Open diff, Deny, and Allow once.](../images/permission-prompt.webp)
 
 > [!NOTE]
-> A project's page has a switch for each of your skills, MCP servers, and plugins. They're all on at first, so Floqix copies them into the project's `.floqix` folder, with the tokens of your MCP servers. See [what Floqix copies](skills-mcp-servers-and-plugins.md#what-floqix-copies).
+> A project's page has a switch for each of your skills, MCP servers, and plugins. They're all on at first, so Floqix copies them into the project's `.floqix` folder, with the tokens of your MCP servers. See [what Floqix copies](skills.md#what-floqix-copies).
 
-Claude can also work in a container or on a server. See [Containers and SSH hosts](containers-and-ssh-hosts.md).
+Claude can also work in a container or on a server. See [Hosts](hosts.md).
 
 ## What Floqix uses on your local machine
 
 - **Your Claude Code,** with your settings, `CLAUDE.md` files, hooks, skills, and MCP servers, as in a terminal. Floqix neither installs it nor signs it in.
 - **Your account,** the one that Claude Code is set up with. Floqix needs no account and has no setting for Claude's.
-- **What Floqix adds to each session:** an MCP server, a few lines of instructions, and the skills `harness` and `task`. With them, Claude reports what it made, works with your tasks, and can [read your other sessions](../../../docs/guide.md#claude-and-your-other-sessions).
+- **What Floqix adds to each session:** an MCP server, a few lines of instructions, and the skills `harness` and `task`. With them, Claude reports what it made, works with your tasks, and can [read your other sessions](sessions.md#ask-claude-about-your-other-sessions).
 
 ## If Claude doesn't answer
 

@@ -1,4 +1,4 @@
-# Containers and SSH hosts
+# Hosts
 
 Floqix can run Claude Code on your local machine, in a Docker container, or on a Linux server over SSH. You choose one for each project.
 
@@ -8,16 +8,16 @@ Floqix can run Claude Code on your local machine, in a Docker container, or on a
 
 | What differs | On your local machine | In a container | On an SSH host |
 | --- | --- | --- | --- |
-| **What Claude works with** | Your own files and tools | The files in the container, and none of your laptop's folders unless you [mount one](guides/claude-code-in-docker.md#mount-a-folder-in-the-container) | The files and tools of that machine, as your user there |
+| **What Claude works with** | Your own files and tools | The files in the container, and none of your laptop's folders unless you [mount one](hosts/containers.md#mount-a-folder-in-the-container) | The files and tools of that machine, as your user there |
 | **While your laptop sleeps** | It pauses | It keeps working, if the container is on another machine | It keeps working |
 | **When you close Floqix** | It stops | It keeps working | It keeps working |
 | **What you need** | Claude Code | Docker | Linux with systemd, and a user who can run `sudo` |
-| **How to set it up** | [Install Floqix](install.md) | [Run Claude Code in a Docker container](guides/claude-code-in-docker.md) | [Run Claude Code on a remote server over SSH](guides/claude-code-over-ssh.md) |
+| **How to set it up** | [Install Floqix](install.md) | [Run Claude Code in a Docker container](hosts/containers.md) | [Run Claude Code on a remote server over SSH](hosts/ssh-hosts.md) |
 
 A project stays where you created it. To work somewhere else, create another one there.
 
 > [!NOTE]
-> Floqix doesn't copy your code to a container or an SSH host. Clone it there yourself, or ask Claude to. If the machine that a container runs on has your code already, [mount its folder](guides/claude-code-in-docker.md#mount-a-folder-in-the-container) instead. A container has Git and the GitHub CLI, with no sign-in to GitHub: Claude can start one with `gh auth login --web` and give you the code to enter.
+> Floqix doesn't copy your code to a container or an SSH host. Clone it there yourself, or ask Claude to. If the machine that a container runs on has your code already, [mount its folder](hosts/containers.md#mount-a-folder-in-the-container) instead. A container has Git and the GitHub CLI, with no sign-in to GitHub: Claude can start one with `gh auth login --web` and give you the code to enter.
 
 ## The Hosts page
 
@@ -56,7 +56,7 @@ The checks run every five minutes, and every minute while one fails, as long as 
 | **Update** | Installs a newer version of the host server, only when you click it. It ends what Claude is doing there, so it warns you first. Your next message goes on from there. |
 | **Remove host** | Takes the host out of Floqix, with its projects and sessions, and ends what Claude is doing there. What's installed on the machine stays. |
 
-To take Floqix off the machine too, see how to remove it [from a server](guides/claude-code-over-ssh.md#remove-floqix-from-the-server) or [with its container](guides/claude-code-in-docker.md#remove-the-container).
+To take Floqix off the machine too, see how to remove it [from a server](hosts/ssh-hosts.md#remove-floqix-from-the-server) or [with its container](hosts/containers.md#remove-the-container).
 
 ## What keeps going without Floqix
 
@@ -99,6 +99,6 @@ Floqix is the same in a container and on an SSH host as on your local machine, e
 | **A project's folder** | You type its path, as you can't browse for it. |
 | **A session's CPU and memory** | Not measured. |
 | **Commits that Claude reports** | You see the title, but not the whole message or a link to GitHub. |
-| **A skill for one session** | Not there. [Turn the skill on for the project](skills-mcp-servers-and-plugins.md#choose-what-claude-has-in-a-project) instead. |
+| **A skill for one session** | Not there. [Turn the skill on for the project](skills.md#choose-what-claude-has-in-a-project) instead. |
 | **Files that Claude names** | They aren't links, as they aren't on your local machine. |
 | **Bypass Permissions** | On an SSH host that you set up as root, a message you send in this mode is refused. |

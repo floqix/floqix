@@ -47,16 +47,7 @@ If your organization sets the level for you, the menu says so, and you can't cha
 
 ## In a project
 
-In the sidebar, open the project's ![actions](../icons/dots-vertical.svg) menu and click **Project settings**. The page has two tabs, **Skills** and **Settings**.
-
-![A project's Settings tab, with its name, its folder, and under Advanced, how many of its sessions may run at once.](../images/project-settings.webp)
-
-| Setting | Choices | Default |
-| --- | --- | --- |
-| **Name**<br>What the project is called.<br>*Settings tab* | Up to 100 characters | The name you created it with |
-| **Folder**<br>Where new sessions work. A session with a conversation stays in the folder it had, unless that's gone.<br>*Settings tab* | Any folder that's already on the project's machine | The folder you created it with |
-| **Concurrent sessions**<br>[How many of its sessions run at once](guides/limit-concurrent-sessions.md). The rest wait their turn.<br>*Settings tab, under Advanced* | Unlimited, or at most 1 to 99 | Unlimited |
-| **Each skill, MCP server, and plugin**<br>Whether Claude has it in the project's sessions. Turning it off deletes [its copy](skills-mcp-servers-and-plugins.md#what-floqix-copies) from the project.<br>*Skills tab* | On or off | On |
+Its name, its folder, how many of its sessions run at once, and which skills, MCP servers, and plugins Claude has in it are under [What you can set](projects.md#what-you-can-set) on the page about projects.
 
 ## On the Settings page
 
@@ -103,13 +94,13 @@ A task's status, priority, and project, and how the list is grouped and filtered
 
 ## On the Skills page
 
-**Skills**, in the sidebar, lists the skills you've added, your MCP servers, and your plugins. Removing a server there, or disabling a plugin, changes your Claude Code, so it holds in a terminal too. See [what you can do on each tab](skills-mcp-servers-and-plugins.md#see-or-remove-what-you-have).
+**Skills**, in the sidebar, lists the skills you've added, your MCP servers, and your plugins. Removing a server there, or disabling a plugin, changes your Claude Code, so it holds in a terminal too. See [what you can do on each tab](skills.md#see-or-remove-what-you-have).
 
 ## What you set in Claude Code instead
 
 Floqix has no setting of its own for these. What you set in Claude Code holds in Floqix too:
 
-- **Which account Claude uses.** On your local machine, sign in with `claude` in a terminal. A container or an SSH host has [its own sign-in](containers-and-ssh-hosts.md#claudes-sign-in-on-a-host).
+- **Which account Claude uses.** On your local machine, sign in with `claude` in a terminal. A container or an SSH host has [its own sign-in](hosts.md#claudes-sign-in-on-a-host).
 - **Commands and edits that are always allowed or denied.** They're rules in Claude Code's [settings files](https://code.claude.com/docs/en/settings). **Always allow**, in a permission prompt's menu, adds one there.
 - **Hooks, `CLAUDE.md` files, and environment variables.**
 

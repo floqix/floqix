@@ -47,7 +47,7 @@ Tasks are work for Claude that you write down once. Start one, and Claude works 
    ![The foot of the New task page, with the buttons Cancel, Create and start, and Create task.](../images/task-start.webp)
 
 > [!NOTE]
-> The tasks of a project work in the same folder, as its other sessions do. Keep apart those that change the same files, or [limit the project to one session at a time](guides/limit-concurrent-sessions.md).
+> The tasks of a project work in the same folder, as its other sessions do. Keep apart those that change the same files, or [limit the project to one session at a time](projects/concurrent-sessions.md).
 
 ## What each status means
 

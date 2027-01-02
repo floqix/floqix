@@ -7,15 +7,17 @@ import { Pages } from '../pages/pages.ts';
 import { Repository } from '../repository.ts';
 import { PageLinks } from './pageLinks.ts';
 
-// Where a link goes from guides/ssh.md, in a repository that has that page, tasks.md and a guide.
+// Where a link goes from hosts/ssh-hosts.md, in a repository that has that page, its parent, tasks.md and
+// a guide.
 function urlOf(t: TestContext, target: string) {
   const repository = new TempFolder(t)
     .write('docs/guide.md', '# The guide\n\n## Sessions\n')
-    .write('pages/index.md', '# Docs\n\nAll.\n\n## Pages\n\n- [Tasks](tasks.md)\n- [SSH](guides/ssh.md)\n')
+    .write('pages/index.md', '# Docs\n\nAll.\n\n## Pages\n\n- [Tasks](tasks.md)\n- [Hosts](hosts.md)\n  - [SSH hosts](hosts/ssh-hosts.md)\n')
     .write('pages/tasks.md', '# Tasks\n\nWork.\n\n## Statuses\n')
-    .write('pages/guides/ssh.md', '# SSH\n\nHosts.\n\n## What you need\n').path;
+    .write('pages/hosts.md', '# Hosts\n\nMachines.\n')
+    .write('pages/hosts/ssh-hosts.md', '# SSH\n\nHosts.\n\n## What you need\n').path;
   const pages = new Pages(join(repository, 'pages'));
-  const page = pages.find('guides/ssh.md') ?? pages.home;
+  const page = pages.find('hosts/ssh-hosts.md') ?? pages.home;
   return new PageLinks(page, pages, new Repository(repository)).urlOf(target);
 }
 
@@ -71,7 +73,7 @@ test("fails on a heading that the page doesn't have", (t) => {
   const find = () => urlOf(t, target);
 
   // Then
-  assert.throws(find, /guides\/ssh\.md links to \.\.\/tasks\.md#priorities, but tasks\.md has no such heading/);
+  assert.throws(find, /hosts\/ssh-hosts\.md links to \.\.\/tasks\.md#priorities, but tasks\.md has no such heading/);
 });
 
 test("fails on a file that isn't there", (t) => {
