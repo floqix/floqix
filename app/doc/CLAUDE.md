@@ -28,6 +28,7 @@ Its file's name is its URL: `pages/guides/task-list.md` is https://floqix.com/do
 
 1. Read "In the documentation" in the `user_facing_language` skill's `writing.md`, for the words, and a page of the same kind: `tasks.md` for a feature, `guides/claude-code-over-ssh.md` for a how-to guide, or `settings.md` for reference.
 2. Write it. A feature's page says what it's for, shows its screen, then has the steps for what people do there most, what they can set, and what it doesn't do. A how-to guide has what someone needs, the steps, what to do when one fails, and how to undo it. Each setting has what it does, its choices, its default and where it is, and is in `settings.md` too.
+   - **A step is one thing to do in one place of the app, with its picture right under its words.** When it takes two places, such as a project's page and then its chat, it's two steps. Only a step with nothing new to show has no picture, as it's done outside the app, or an earlier step or another page shows it.
 3. Add it to `pages/index.md`, under the heading it belongs to. The list of pages beside each page, and Previous and Next under it, come from there, in the same order. The build fails on a page that isn't listed.
 4. If `docs/guide.md` had a part about it, take that out in the same change, once the page says all that it did, and add the page to the list at the guide's top.
 5. Look at it in a browser, on a computer and at a phone's width, in the light and the dark theme, and on GitHub, where people read the Markdown too.
@@ -41,26 +42,28 @@ Most of it is what Markdown always makes of it. What the pages are built from lo
 | In the Markdown | On the page |
 | --- | --- |
 | `# Title`, then a paragraph | The title and the lead. The lead is the page's description in search results too, so it has 160 characters at most, which a test checks. |
-| `## Heading` | A section, which On this page lists. |
+| `## Heading` | A section, which On this page lists. It links to itself, as a `###` does, for someone to copy its URL. |
 | A numbered list where each item starts with `### Heading` | Steps, each with all that's under its heading, such as its picture. |
 | A list where each item has a checkbox, `- [x] **Name.** Why.` | What someone needs before they start. |
 | A table of two columns, where the first has only names in bold, each after its icon or without one | Names and what each means. The table's header row doesn't show. |
-| Any other table | A table, such as of settings. On a phone, each row is a block, with each cell after its column's header, so every column needs one. A setting's first cell is `**Name**<br>What it does.<br>*Where it is*`. |
-| A code block that starts ` ```sh On the server ` | Commands to copy, with where they run above them. Without words after the language, that's Terminal. |
+| Any other table | A table, such as of settings. Where the page is narrow, each row is a block, with each cell after its column's header, so every column needs one. A setting's first cell is `**Name**<br>What it does.<br>*Where it is*`. |
+| A code block that starts ` ```sh On the server ` | Commands, with where they run above them, and Copy. Without words after the language, that's Terminal. Those with something to fill in, such as `<pairing code>`, have no Copy, as they wouldn't run as they are. |
 | A quote that starts with `[!NOTE]` or `[!WARNING]` | A note or a warning. Any other quote fails the build. |
 | A picture in a paragraph by itself | The picture in its panel, with its title, if it has one, as the caption. Without alt text, the build fails. |
-| An image from `icons/` | The icon, drawn into the page, such as a task's status in the colour it has in the app. |
+| An image from `icons/` | The icon, drawn into the page, such as a task's status in the colour it has in the app. In a sentence, it has the size and the colour of the words: `the project's ![actions](../icons/dots-vertical.svg) menu`. |
 
 - **Links go from file to file,** as they do on GitHub: `tasks.md#what-you-can-set` to another page, and `../../../docs/guide.md` to any other file in the repository, which the published page opens on GitHub. The build fails on one whose file or heading isn't there, so a change to a heading, here or in the guide, shows at once what links to it.
-- **The home page has a layout of its own** (`HomeLayout`): its picture beside the lead, its first section at the full width, then the sections that say what each page is for on the left, and those with titles alone on the right. A paragraph in a section there is small print.
+- **The home page has a layout of its own** (`HomeLayout`): its picture beside the lead, its first section at the full width, then the sections that say what each page is for on the left, and those with titles alone on the right. The very first link is the page's one button, so it goes to what someone new does first. A paragraph in a section there is small print.
 
 ## The pictures
 
 They're of the real app, started hidden as the end-to-end tests start it, with a mock claude, mock hosts and staged work. So they cost nothing, and have nothing of yours in them. Build the app in `app/ui/` first (`npm install`, then `npm run build`), then run `npm run pictures` here for all of them, or `npm run pictures -- tasks queue` for those of some scenes.
 
-- **Each scene,** a class in `src/scenes/`, starts the app, does what someone would do there, and takes each picture on the way, named for what it shows: `window`, `first-session`, `container`, `ssh-host`, `hosts`, `tasks`, `concurrency-limit`, `queue` and `settings`. Stage a new one as "Taking the screenshots" in `docs/CLAUDE.md` says: the made-up shop's three projects (`shop.ts`), nothing written into the app's files that the app can do itself, and no path from this machine.
-- **A ring goes around what the step is about,** in `picture`'s `ring`: what someone clicks or fills in, or what they should see. A picture that's there to show what a screen has on it has none.
-- **A picture that's shown more than 600 pixels wide has another for phones,** `tasks-narrow.webp` beside `tasks.webp`, as its text would be too small to read there. `narrowPicture` takes it, in the app's narrowest window or one that's just wide enough. Give the window the height that shows everything the page's words are about, and none that's empty.
+- **Each scene,** a class in `src/scenes/`, starts the app, does what someone would do there, and takes each picture on the way, named for what it shows: `window`, `first-session`, `project-page`, `container`, `ssh-host`, `hosts`, `tasks`, `concurrency-limit`, `queue` and `settings`. Stage a new one as "Taking the screenshots" in `docs/CLAUDE.md` says: the made-up shop's three projects (`shop.ts`), nothing written into the app's files that the app can do itself, and no path from this machine.
+- **A ring goes around what the step is about,** in a picture's `ring`: what someone clicks or fills in, or what they should see. A picture that's there to show what a screen has on it has none. The ring's usual gap suits a button. Fields need more, in `ringGap`, as their labels are at its edge, and an item of a menu needs none, with others right above and below it.
+- **A picture shows the part of the app that the step is about, at its real size,** as text that's been scaled down is hard to read. So it's no wider than a page has room for: 616 pixels under a step, and 660 anywhere else. `dialogPicture` takes a dialog or some of its parts, and `partsPicture` some parts of a page. Where a step needs the whole window, make the window small, never the picture.
+- **A picture that's wider than a phone has another for phones,** `tasks-narrow.webp` beside `tasks.webp`, as its text would be too small to read there. `dialogPicture` and `partsPicture` take it with the first, and `narrowPicture` takes it of the page or the chat, in the app's narrowest window or one that's just wide enough. Give the window the height that shows everything the page's words are about, and none that's empty.
+- **The home page's picture runs off its panel,** which cuts it off just past the chat (see `.hero` in `docs.css`). So when what's in that window moves, check that the cut still goes through empty space.
 - **When what the app shows changes,** take its scenes again, look at each new picture, and check the page's words against it, labels and alt text above all. Commit only those that show something else: one that only has its edges antialiased a little differently would change the date of its page.
 
 ## How it's built
@@ -69,6 +72,7 @@ They're of the real app, started hidden as the end-to-end tests start it, with a
 
 - **`Pages` and `Page`** read the Markdown, **`PageRenderer`** writes a page's body as HTML, and **`PageLayout`** puts the rest of the page around it: `ArticleLayout` for most, `HomeLayout` for the home page.
 - **`src/browser/`** has what the pages share in a browser: their stylesheet, `docs.css`, and their script, `docs.ts`, which the build has TypeScript's compiler write as JavaScript. All that a page says is there without the script. It only adds the search, the theme switch, Copy, and which section of the page you're in.
+- **The search** looks through the sections of every page, and through the guide's, which **`Guide`** reads, as not every part of the app has a page yet. What it finds in the guide says so, and opens on GitHub.
 - **Nothing on a page comes from another server.** The fonts, Geist and Geist Mono, are the app's, with their licenses beside them.
 - **The icons** in `icons/` are the app's: Mynaui's, whose notice is in `THIRD_PARTY_NOTICES.md` and goes out with the pages, and its own for a task's status. Take a new one from the app's set.
 
