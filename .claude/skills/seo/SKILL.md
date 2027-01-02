@@ -61,7 +61,7 @@ Technical work, which is done once and then checked:
   - `Article` and `BreadcrumbList` on each page of the documentation but its home page, which its build writes from the page (`StructuredData` in `app/doc/src/docs-site/page-layout/`). Google no longer has rich results for how-tos or lists of questions, so leave those types out.
   - Check it with the Schema Markup Validator, which also answers a request from a shell, `curl -s https://validator.schema.org/validate --data-urlencode url=<the page's URL>`. The Rich Results Test, and URL Inspection in Search Console, ask for a Google sign-in, so the user does those.
 - **Speed**: Core Web Vitals (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile). The WebGL field and the web fonts are the risks: keep the canvas out of LCP, which should be the hero's text or screenshot, keep `font-display: swap`, and reserve space for images with `width` and `height`.
-- **Crawlable text**: everything that matters is in the HTML, not drawn by JavaScript. `page.js` fills in the release links, so the static HTML still needs to say what Floqix is and link to the releases page, as it does now.
+- **Crawlable text**: everything that matters is in the HTML, not drawn by JavaScript. `downloads.js` fills in the release links, so the static HTML still needs to say what Floqix is and link to the releases page, as it does now.
 
 Words on the page:
 

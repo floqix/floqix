@@ -20,6 +20,6 @@ Every image here is cut from one of the app's own screenshots in `docs/images/`,
 
 The `-narrow` files are what `index.html` serves to screens 900 pixels wide or less, so that the app's text stays readable there: tighter cuts, or cuts from a screenshot of a narrower window, where the app has room for less. `question-narrow.webp` shows another part of the app than `changes.webp` does, the question itself with its buttons, as the whole diff doesn't fit a phone.
 
-On the page, each is drawn at 0.46 of its own pixels, which `--w` and, for a narrow one, `--wn` set on its figure in `index.html`: the image's width times 0.46. So a cut that changes width changes its `--w` too.
+On the page, each is drawn at 0.46 of its own pixels, which `--width` and, for a narrow one, `--narrow-width` set on its figure in `index.html`: the image's width times 0.46. So a cut that changes width changes its `--width` too.
 
 When the screenshots in `docs/images/` are taken again, cut these again from the same boxes, and look at each one: a box that still fits by its numbers can cut a row in two once the app's layout has changed.
