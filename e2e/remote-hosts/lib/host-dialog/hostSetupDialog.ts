@@ -23,6 +23,9 @@ export class HostSetupDialog extends HostDialog {
   ]);
   private static readonly ADDRESS = { selector: 'input', name: 'Hostname or IP address' };
   private static readonly PORT = { selector: 'input[inputmode="numeric"]' };
+  // For a container, what opens its Advanced settings, and the field there for the folder to mount.
+  private static readonly ADVANCED = { selector: '[role="dialog"] li button', pattern: /^Advanced/ };
+  private static readonly FOLDER_TO_MOUNT = { selector: 'input', name: 'Absolute path on the host' };
 
   // How long a step may take, in ms: one that waits for something says what may be in the way
   // only after two minutes.
@@ -65,6 +68,12 @@ export class HostSetupDialog extends HostDialog {
     await new TextField(this.app, HostSetupDialog.PORT).fill(String(port));
   }
 
+  // Enters folder, one of the host's, as the one to mount in its container, under Advanced.
+  async enterFolderToMount(folder: string) {
+    await this.app.click(HostSetupDialog.ADVANCED);
+    await new TextField(this.app, HostSetupDialog.FOLDER_TO_MOUNT).fill(folder);
+  }
+
   // Waits until the dialog says something that pattern finds in place of the command, as when
   // something keeps the app from having one to give, and gives what it says.
   async saysWithoutCommand(pattern: RegExp) {
@@ -81,6 +90,12 @@ export class HostSetupDialog extends HostDialog {
     await this.app.find(status, { limit: HostSetupDialog.LONGEST_MS });
     const parts = [...(await this.app.texts(status)), ...(await this.app.texts({ selector: 'ul li', within }))];
     return parts.join(' ');
+  }
+
+  // Says that the container on the local machine may be recreated, to have the folder mounted,
+  // once the dialog asks.
+  async recreateContainer() {
+    await this.app.click({ selector: 'button', name: 'Recreate the container' });
   }
 
   // Waits until the step whose number is step is done.
