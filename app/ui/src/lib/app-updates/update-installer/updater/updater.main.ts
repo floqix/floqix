@@ -1,8 +1,15 @@
 // Runs in the main process (see updateInstaller.main.ts): the base class of what installs a
 // version of the app in place of the one running (see UpdateInstaller): electron-updater's
 // updater for how this copy was installed (RealUpdater), or, for a copy started with
-// --mock-updater, a mock of it that downloads and installs nothing (MockUpdater).
+// --mock-updater, a mock of it that downloads and installs nothing (MockUpdater). A copy that
+// can't install a version itself has one that does neither (NoUpdater). UpdaterProvider says
+// which of them this copy has.
 export abstract class Updater {
+  // Whether it can install a version.
+  installsItself() {
+    return true;
+  }
+
   // Downloads the installer of version from its release's files (filesUrl, the folder on
   // GitHub that holds its installers and its update file), calling onProgress with how
   // much of it has come, in percent, and resolves once it's ready to install. From then
