@@ -18,7 +18,7 @@ on:
   # merged, which GitHub checks out. Only when it changes something the tests cover.
   pull_request:
     branches: [main]
-    paths: ['app/**', 'e2e/**', 'site/host.sh', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!app/ui/.claude/**']
+    paths: ['app/**', 'e2e/**', 'site/host.sh', '.github/workflows/e2e.yml', '!app/doc/**', '!**/CLAUDE.md', '!app/ui/.claude/**']
   # Once a day, on every system, on main, where GitHub runs what's scheduled. Not on the
   # hour, when GitHub is at its busiest and starts what's scheduled late.
   schedule:

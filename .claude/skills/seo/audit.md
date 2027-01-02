@@ -2,6 +2,13 @@
 
 Where Floqix stands in search, and what's left to do. Newest check first. Update it whenever you change something in [SKILL.md](SKILL.md)'s lists, or run the assistant panel.
 
+## 1 January 2027, the documentation
+
+- **Ten pages at https://floqix.com/docs/,** once they're published, which is with the next release unless the user says sooner: a home page, installing Floqix, containers and SSH hosts, tasks, every setting, and five how-to guides. Each guide is titled for what people search for: running Claude Code on a remote server over SSH, in a Docker container, or from a list of tasks, limiting how many of its sessions run at once, and queueing a message while it works. Before, all of it was one page on GitHub, `docs/guide.md`, which keeps what has no page yet.
+- **Each page has** a title, a description of 160 characters at most, a canonical link, `Article` and `BreadcrumbList` markup, its place in the sitemap with the day it last changed, and alt text on each picture. The website's menu, its footers and two of its questions link to them.
+- **Google's AI features** can be turned off for a site in Search Console, which this skill didn't say. Every site is included until its owner does that, so there's nothing to turn on (see sources.md).
+- **Once they're published:** check one of each kind with the Rich Results Test, submit the sitemap again in Search Console and Bing Webmaster Tools if the user has verified floqix.com there, and point the README's links at floqix.com/docs/ (see "Publishing" in `app/doc/CLAUDE.md`).
+
 ## 1 January 2027
 
 As the user asked, every page that says what Floqix is was written again from nothing, around where Claude Code can run (see "The message" in `PRODUCT.md`).
