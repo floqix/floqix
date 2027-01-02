@@ -6,6 +6,7 @@
 // in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -61,15 +62,29 @@ const RUNNING_TESTS = new Turn()
   .result('bash-1', 'All 12 tests passed.')
   .reply('All 12 tests pass.').lines;
 
-// A turn in which Claude thinks for half a minute, then runs the tests for as long as a test
-// looks: long enough for both screenshots of the row that says so, on the slowest machine.
-const THINKING_THEN_TESTING = new Turn().wait(30_000).call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(TIMEOUT).reply('All 12 tests pass.').lines;
+// A turn in which Claude thinks for as long as a test takes, and one in which it runs the tests
+// for as long.
+const STILL_THINKING = new Turn().wait(TIMEOUT).reply('All 12 tests pass.').lines;
+const STILL_TESTING = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(TIMEOUT).reply('All 12 tests pass.').lines;
 
 // The row at the end of the conversation while Claude works, and how long it has worked, at
-// the row's end, which counts up, and is as wide for as long as it has two digits.
+// the row's end, which counts up each second.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 const THINKING_TIME = { selector: '.thinking-label ~ .tabular-nums' };
-const TWO_DIGIT_TIME = { ...THINKING_TIME, pattern: /^\d\ds$/ };
+
+// Has the page under reduced motion, whatever the machine is set to: that row looks different
+// there than with its animations stopped.
+const REDUCED_MOTION = ['--force-prefers-reduced-motion'];
+
+// Waits until that row in app says what Claude is doing (doing), and has the time there stand
+// still at two digits, as in the reference screenshots, however long the test takes: a mask hides
+// the time, but not how wide it is.
+async function waitForThinkingRow(app: App, doing: RegExp) {
+  await app.find({ ...THINKING_ROW, pattern: doing });
+  await app.pauseClock();
+  await app.advanceClock(10_000);
+  await app.find({ ...THINKING_TIME, pattern: /^\d\ds$/ });
+}
 
 // An app whose Claude is running the tests (see RUNNING_TESTS) for the message it was
 // sent, as the row at the end of the conversation says.
@@ -136,21 +151,28 @@ test("pointing at your message shows when you sent it, and at Claude's reply, wh
   Screenshots.check({ 'chat-message-hovered': message, 'chat-reply-hovered': reply });
 });
 
-test("while Claude works, the conversation ends in a row that says what it's doing, and for how long", { timeout: TIMEOUT }, async (t) => {
+test('while Claude thinks, the conversation ends in a row that says so, and how long Claude has worked', { timeout: TIMEOUT }, async (t) => {
   // Given
-  // Under reduced motion, whatever the machine is set to: the row looks different there than
-  // with its animations stopped.
-  const app = await AppFolders.make(t).startApp({ claude: [THINKING_THEN_TESTING], args: ['--force-prefers-reduced-motion'] });
-  await app.send('Check the build');
+  const app = await AppFolders.make(t).startApp({ claude: [STILL_THINKING], args: REDUCED_MOTION });
 
   // When
-  await app.find(TWO_DIGIT_TIME);
-  const thinking = await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'thinking', of: [THINKING_ROW] }] });
-  await app.find({ ...THINKING_ROW, pattern: /^Run the tests/ });
-  const testing = await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'running-a-command', of: [THINKING_ROW] }] });
+  await app.send('Check the build');
+  await waitForThinkingRow(app, /^Thinking/);
 
   // Then
-  Screenshots.check({ 'chat-thinking': thinking, 'chat-running-a-command': testing });
+  Screenshots.check({ 'chat-thinking': await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'thinking', of: [THINKING_ROW] }] }) });
+});
+
+test('while Claude runs a command, the conversation ends in a row that names it, and says how long Claude has worked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [STILL_TESTING], args: REDUCED_MOTION });
+
+  // When
+  await app.send('Check the build');
+  await waitForThinkingRow(app, /^Run the tests/);
+
+  // Then
+  Screenshots.check({ 'chat-running-a-command': await app.screenshot({ mask: [THINKING_TIME], crops: [{ component: 'claude-input/components/message-list/components/thinking-row', name: 'running-a-command', of: [THINKING_ROW] }] }) });
 });
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {

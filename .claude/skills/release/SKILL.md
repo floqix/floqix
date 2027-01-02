@@ -23,7 +23,7 @@ The user asked for a version, and that covers all of it, up to the version being
    ```
 
    Go by commits, not by the numbers, which aren't in the order that pull requests merge in: #367 merged after #375.
-3. **The tests on every system.** A pull request's tests leave out macOS unless it changes a screenshot, so what has merged since the last daily run on `main`, which has all three systems, may not have been tried there. Unless the newest run that `gh run list --repo floqix/floqix --workflow e2e.yml --branch main --limit 3` lists has all that changed in `app/`, start one now: `gh workflow run e2e.yml --repo floqix/floqix --ref main -f macos=true`. It takes one to two hours, which the documentation's check fills. What merges meanwhile has passed on Windows and Linux, in its own pull request. If a test fails or is flaky, fix it first, in a pull request of its own, as before a merge.
+3. **The tests on every system.** A pull request's tests leave out macOS unless it changes a screenshot, so what has merged since the last daily run on `main`, which has all three systems, may not have been tried there. Unless the newest run that `gh run list --repo floqix/floqix --workflow e2e.yml --branch main --limit 3` lists has all that changed in `app/`, start one now: `gh workflow run e2e.yml --repo floqix/floqix --ref main -f macos=true`. It takes one to two hours, which the documentation's check fills. What merges meanwhile has passed on Windows and Linux, in its own pull request. That does for most of it, but once something broad has merged, such as new folders for much of the app's code or a new version of Electron, start another run, and go by that one. If a test fails or is flaky, fix it first, in a pull request of its own, as before a merge.
 
 ## 2. Check the documentation
 
@@ -58,13 +58,13 @@ One or two sentences that start "Floqix v1.12.0" and say what someone using the 
 - **What leads** is in the `product_features` skill, and how to word it is under "Release notes" in the `user_facing_language` skill's `writing.md`. Name what it can't do yet, when someone would otherwise expect it.
 - **Each pull request needs one of the four labels,** or the notes list it under Other changes. Give one to any that lacks it: `gh pr edit <number> --repo floqix/floqix --add-label <label>`.
 
-Its pull request is called "Summarize v1.12.0 for its release notes", with the label `under-the-hood`. Merge it once its checks pass.
+Write it in a worktree called `release-1.12.0`. Its pull request is called "Summarize v1.12.0 for its release notes", with the label `under-the-hood`. Merge it once its checks pass, even while the tests from step 1 still run. That settles what the version has: what merges after it is for the next one.
 
 ## 4. Push the tag
 
 Only once the tests from step 1 have passed on all three systems.
 
-Tag the commit that merged the summary, rather than `main` as it is by then, so that nothing goes out that you haven't seen in the list:
+Tag the commit that merged the summary, rather than `main` as it is by then, so that nothing goes out that you haven't seen in the list. That goes for the website and the documentation too, which the release publishes as they were at the tag. If the tests called for a fix after the summary, tag the commit that merged the fix, once you've listed what else came with it, as in step 3:
 
 ```sh
 git fetch origin
@@ -90,6 +90,16 @@ Watch the run in the background, `gh run watch <run> --repo floqix/floqix --exit
 | https://floqix.com/releases/ | The version first, with its summary |
 | https://floqix.com/docs/ | Every page in `app/doc/pages/`, with what you changed |
 | https://floqix.com/host-server.json | The version's number, which has the app offer each container and SSH host its update |
+
+This asks for every page in the website's sitemap, which has those of the documentation, and says 200 before each one that's there:
+
+```sh
+for url in $(curl -s https://floqix.com/sitemap.xml | grep -o 'https://floqix.com/[^<]*'); do
+  curl -s -o /dev/null -w "%{http_code} $url\n" "$url"
+done
+```
+
+**Then point the README at pages that are new.** Where it still links to the Markdown of a page that's now on the website, as `git grep -n 'app/doc/pages' README.md` shows, link to the published page, in a pull request of its own.
 
 ## 6. Tell the user
 
