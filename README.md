@@ -108,7 +108,7 @@ The agent map shows which subagents Claude started, and which ones they started 
 - **What Claude made:** the side panel lists the commits, pull requests, and pages that Claude reports, and shows a page beside the chat.
 - **CPU and memory:** see how much a session and its commands use, on your local machine.
 - **Your other sessions:** ask Claude which of them need you. It reads one from another project only once you allow it.
-- **Skills, MCP servers, and plugins:** read the skills you've added, see each MCP server's tools and whether it's connected, and turn off plugins you don't need.
+- **Skills, MCP servers, and plugins:** choose which ones Claude has in each project, in a container or on an SSH host too.
 - **Dictation:** speak a message, and a model on your own machine transcribes it. It knows only English.
 - **Updates you choose:** Floqix updates only when you click, and Settings can take you back to an earlier version.
 
