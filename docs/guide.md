@@ -35,7 +35,7 @@ Its page opens next, with a switch for each of your skills, MCP servers, and plu
 - A new folder is for new sessions. Those with a conversation stay in the one they had, unless it's gone.
 - Deleting a project deletes its sessions and the worktrees of its forks, with any changes there that aren't committed. Its folder stays as it is, and its tasks stay, in no project.
 
-**Your code isn't copied to a host.** Clone it there yourself, or create a project in a folder that's there already, such as `/home/claude` in a container, and ask Claude to clone it. A container has Git and the GitHub CLI, with no sign-in to GitHub. Claude can start one with `gh auth login --web`, and give you the code to enter.
+**Your code isn't copied to a host.** Clone it there yourself, or create a project in a folder that's there already, such as `/home/claude` in a container, and ask Claude to clone it. If the machine that a container runs on has your code already, [mount its folder](#mount-a-folder) instead. A container has Git and the GitHub CLI, with no sign-in to GitHub. Claude can start one with `gh auth login --web`, and give you the code to enter.
 
 ## Containers
 
@@ -53,16 +53,27 @@ Choose **Container**, enter the machine's address, then copy the command and run
 
 Floqix connects by itself once the container is up, and says what to check if it can't, such as the machine's firewall. Then it installs Claude Code, and you sign in.
 
+### Mount a folder
+
+Claude can work in a folder of the machine that the container runs on, such as the one with your code. Under the address, open **Advanced** and enter the folder's absolute path on that machine. In the container, it's always at `/home/claude/mount`, so that's the folder to give a project.
+
+- **It's one folder, for every project in the container.** Claude, and anything it runs there, can change and delete what's in it, so mount the folder with your code rather than your whole home folder.
+- **The folder has to be there.** Floqix looks for it only as it creates the container. If it can't be mounted, you see why in the app, or for another machine, in the terminal there. If that machine runs Windows, Docker creates an empty folder instead.
+- **On Linux, Claude works in it as user ID 1000,** usually that of the machine's first user. To change files that belong to someone else, it may need `sudo`.
+- **To mount another folder, or none,** add the container again. That recreates it, which ends what Claude is doing there. Your projects stay.
+
+A container on another machine can't have a folder of your laptop's.
+
 ### What Claude has in it
 
-- **Files:** those in the container. None of the machine's folders are in it. The only files that come from your laptop are the images you attach, and the [copies](#copies-in-each-project) of your skills, MCP servers, and plugins.
+- **Files:** those in the container. None of the machine's folders are in it, unless you [mount one](#mount-a-folder). The only other files that come from your laptop are the images you attach, and the [copies](#copies-in-each-project) of your skills, MCP servers, and plugins.
 - **Rights:** `sudo` with no password, so Claude can install what a project needs.
 - **Network:** all that the machine can reach, with no restrictions.
 - **Ports:** none are published for what Claude runs, so you can't open a dev server in the container at `localhost`.
 
 ### What it keeps
 
-Docker volumes keep `/home/claude`, `/workspace`, and Claude's sign-in and history. Everything else is lost when the container is recreated, such as what Claude installed with `sudo`. On your laptop, updating the container recreates it. On another machine, so does running the command again, if there's a newer image or you've changed the port.
+Docker volumes keep `/home/claude`, `/workspace`, and Claude's sign-in and history. A folder you've [mounted](#mount-a-folder) is on the machine itself, so what's in it stays too. Everything else is lost when the container is recreated, such as what Claude installed with `sudo`. On your laptop, updating the container recreates it, and so does changing the folder to mount. On another machine, so does running the command again, if there's a newer image, or you've changed the port or the folder.
 
 Claude Code updates itself to its latest stable version each time the container starts.
 
@@ -133,7 +144,7 @@ To use an API key instead:
 
 The checks run every five minutes, and every minute while one fails, as long as Floqix is connected. **Check again** runs them now. On your local machine, there are none for the connection and the memory.
 
-- **Reconnect** goes through the setup again, and stops at the step that needs you. It fixes a lost connection, a missing Claude Code, and the sign-in, and it takes a new address. Your projects and sessions stay.
+- **Reconnect** goes through the setup again, and stops at the step that needs you. It fixes a lost connection, a missing Claude Code, and the sign-in, and it takes a new address or, for a container, another folder to mount. Your projects and sessions stay.
 - **Update** installs a newer version of the server, only when you click it. It ends what Claude is doing there, so it warns you first, and your next message goes on from there.
 - **Remove** takes the host out of Floqix, with its projects and sessions, and ends what Claude is doing there. What's installed on the machine stays, Floqix's server included.
 

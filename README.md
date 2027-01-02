@@ -19,7 +19,7 @@ Each project runs in one of three places, and you choose which when you create i
 | | Claude works with | While your laptop sleeps |
 | --- | --- | --- |
 | **Local machine** | Your own files and tools | It pauses |
-| **Container** | The files in the container, not your laptop's folders | It keeps working, if the container is on another machine |
+| **Container** | The files in the container, and none of your laptop's folders unless you mount one | It keeps working, if the container is on another machine |
 | **SSH host** | The files and tools of that machine, as your user there | It keeps working |
 
 When you close Floqix, a session on your local machine stops, and the others keep working. If Claude needs your permission while you're away, it waits for you, and the chat catches up once you're back. Queued messages and waiting tasks start only while Floqix is open and connected.

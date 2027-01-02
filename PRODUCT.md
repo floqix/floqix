@@ -59,7 +59,7 @@ The agent map gets a picture after them, as it shows well, but nobody picks an a
 | They wonder | The answer |
 | --- | --- |
 | Does Claude go on when I close my laptop? | On a remote host, yes, in a container there or over SSH. On the laptop itself, no. |
-| What can Claude reach? | In a container, none of your laptop's folders, and the whole network. On an SSH host, all that your user there can. On both, the copies that Floqix makes in each project, of your plugins, your MCP servers with their tokens, and the skills you've added. |
+| What can Claude reach? | In a container, none of your laptop's folders unless you mount one, and the whole network. On an SSH host, all that your user there can. On both, the copies that Floqix makes in each project, of your plugins, your MCP servers with their tokens, and the skills you've added. |
 | Is it another Claude, with another bill? | No. It runs Claude Code itself, with your own plan or API key. |
 | Who sees my code? | Anthropic, or the provider you've set up, as with Claude Code in a terminal. Floqix has no account and no telemetry of its own. |
 | How finished is it? | It's in early development, and the page says what it can't do yet. |
