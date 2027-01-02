@@ -14,6 +14,7 @@ import { RollbackScene } from './rollback-scene/rollbackScene.ts';
 import type { Scene } from './scene.ts';
 import { SessionsScene } from './sessionsScene.ts';
 import { SettingsScene } from './settingsScene.ts';
+import { SidePanelScene } from './side-panel-scene/sidePanelScene.ts';
 import { SkillsScene } from './skillsScene.ts';
 import { SshHostScene } from './sshHostScene.ts';
 import { SubagentsScene } from './subagentsScene.ts';
@@ -41,6 +42,7 @@ export class Scenes {
     new ForkScene(),
     new RollbackScene(),
     new SubagentsScene(),
+    new SidePanelScene(),
     new SettingsScene(),
     new SkillsScene(),
   ];

@@ -80,5 +80,5 @@ These work in a chat. On a Mac, press Cmd where it says Ctrl, except in Ctrl+C.
 | **Shift+Enter** | Start a new line |
 | **Ctrl+Enter** | [Steer](sessions/queue-messages.md#steer-claude-without-stopping-it): give Claude the message in the turn it's on |
 | **Escape** | Stop Claude, or deny what it asks. Ctrl+C does the same with nothing selected. |
-| **Ctrl+Shift+B** | Open or close the side panel |
+| **Ctrl+Shift+B** | Open or close the [side panel](sessions/side-panel.md) |
 | **/** | List the [slash commands](sessions/messages.md#run-a-slash-command) |

@@ -2,20 +2,11 @@
 
 What the [docs](../app/doc/pages/index.md) have no page for yet. They say what each part of Floqix does, and where it stops, with pictures and every step. The [README](../README.md) says what Floqix is in a few words.
 
-- **Work:** [Working with Claude](#working-with-claude)
-- **Look up:** [The Performance page](#the-performance-page) · [What Floqix stores and sends](#what-floqix-stores-and-sends) · [Not built yet](#not-built-yet)
+- [The Performance page](#the-performance-page)
+- [What Floqix stores and sends](#what-floqix-stores-and-sends)
+- [Not built yet](#not-built-yet)
 
 Both follow the code on `main`, which can be ahead of the [latest release](https://github.com/floqix/floqix/releases/latest). The [release notes](https://floqix.com/releases/) say what each version brought. Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
-
-## Working with Claude
-
-### The side panel
-
-The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens and closes it. It also opens by itself when Claude reports something new.
-
-- **Artifacts** lists the commits, pull requests, and pages that Claude reports. A page is an HTML file that Claude made for you to look at, such as a mockup, and you can use it in the panel or open it in your browser. Floqix asks Claude to keep these in the project's `.artifacts` folder, out of Git.
-- **Changes** shows the edit that Claude last asked about.
-- **Performance** shows how much CPU and memory the session and its commands use, next to the rest of your local machine.
 
 ## The Performance page
 

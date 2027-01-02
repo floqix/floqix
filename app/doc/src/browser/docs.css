@@ -260,7 +260,7 @@ figcaption { margin-top: .875rem; font-size: .875rem; line-height: 1.5; color: v
 .with-icons dt { display: flex; gap: .75rem; }
 .with-icons dt > .icon { margin-top: .1875rem; stroke-width: 1.7; }
 
-.icon-no-status, .icon-to-do, .icon-waiting, .icon-read { color: light-dark(#6f6f6f, #a3a7b5); }
+.icon-no-status, .icon-to-do, .icon-waiting, .icon-read, .icon-changes, .icon-artifacts, .icon-performance { color: light-dark(#6f6f6f, #a3a7b5); }
 .icon-in-progress, .icon-working { color: light-dark(#1d5ad6, #8fb2ff); }
 .icon-blocked, .icon-failed { color: light-dark(#b00020, #ff9aa5); }
 .icon-user-input, .icon-review, .icon-asking { color: light-dark(#a65a00, #f0b566); }

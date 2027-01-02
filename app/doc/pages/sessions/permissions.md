@@ -10,7 +10,7 @@ The prompt takes the text box's place, and keeps what you were writing. It shows
 
 | Button | What it does |
 | --- | --- |
-| **Open diff** | Shows the edit beside the chat, up to 5,000 lines of it, with the words that change marked. A command that changes files shows as a command, with no diff. |
+| **Open diff** | Shows the edit [beside the chat](side-panel.md#read-a-whole-edit-before-you-allow-it), up to 5,000 lines of it, with the words that change marked. A command that changes files shows as a command, with no diff. |
 | **Allow once** | Allows only this. |
 | **Arrow beside it** | Opens wider choices, where there are any for this request: for the rest of the session, such as all edits, or always, such as a command in this project. |
 | **Deny** | Stops Claude, so that you can say what you'd rather have. Escape does the same. |
