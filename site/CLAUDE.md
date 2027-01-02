@@ -29,7 +29,7 @@ The visitor is a developer who already runs Claude Code, and whose work has outg
 
 - `index.html`: the page. The hero; "What Floqix does", six features down a spine of light, what sets Floqix apart first; "Also in Floqix", with what anyone would expect of it in its intro; three facts about Floqix; the downloads; the questions, in the words people search with, among them what Floqix doesn't do; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
-- `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "What Floqix does", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
+- `fieldOfLight.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "What Floqix does", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `page.js`: the download button for the visitor's operating system, and the links to the latest release.
 - `releases/`: the release notes (see "Release notes"): `index.html`, the page without its versions; `releases.js`, its Copy link, the rail's mark on the version in view and the menu of versions on narrow screens; and `summaries.json`, a sentence or two for each version.
 - `scripts/releaseNotes.mjs`: fills the release notes in as the site is published. Not part of the site.
@@ -42,7 +42,7 @@ The visitor is a developer who already runs Claude Code, and whose work has outg
 
 ## The hero
 
-As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, and a ring marks where the ribbon crests under the window. What's around that moment says where Claude Code can run, which is what sets Floqix apart: the session that asks is in a container, as its label says, the sidebar has others on the local machine and on an SSH host, and the status line counts the four by where they run. If the screenshot changes, keep the label, the ring and the status line true to it.
+As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `fieldOfLight.js` draws the field as one still frame with that session's ribbon in gold, and a ring marks where the ribbon crests under the window. What's around that moment says where Claude Code can run, which is what sets Floqix apart: the session that asks is in a container, as its label says, the sidebar has others on the local machine and on an SSH host, and the status line counts the four by where they run. If the screenshot changes, keep the label, the ring and the status line true to it.
 
 ## GitHub's mark
 
@@ -118,4 +118,4 @@ The page makes no claim the app can't back: no invented users, quotes or numbers
 Screenshot it with headless Edge, at 320, 390, 768 and 900px wide as well as on a desktop: the layout can hold at a breakpoint and break between two, as the hero's status line ran over its label from 700 to 900px. Two things to know:
 
 - Headless Edge won't make a window narrower than about 500 pixels, so a 390-pixel screenshot of the page lays it out too wide. To see a phone width, put the page in an `<iframe>` of that width and screenshot the frame.
-- `field.js` keeps WebGL's drawing buffer (`preserveDrawingBuffer`), because without it headless screenshots catch the field blank between frames. Add `--run-all-compositor-stages-before-draw` too, or a capture can catch the canvas before it's drawn.
+- `fieldOfLight.js` keeps WebGL's drawing buffer (`preserveDrawingBuffer`), because without it headless screenshots catch the field blank between frames. Add `--run-all-compositor-stages-before-draw` too, or a capture can catch the canvas before it's drawn.
