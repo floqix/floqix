@@ -106,13 +106,18 @@ export class PageRenderer extends Renderer {
   code({ text, lang = '' }: Tokens.Code) {
     const where = lang.replace(/^\S+\s*/, '') || 'Terminal';
     const copy = /<\w[^<>]*>/.test(text) ? '' : '<button class="copy" type="button">Copy</button>';
-    return `<div class="code"><div class="code-head"><span>${Html.escape(where)}</span>${copy}</div><pre><code>${Html.escape(text)}</code></pre></div>\n`;
+    return `<div class="code"><div class="code-head"><span>${Html.escape(where)}</span>${copy}</div><pre><code>${PageRenderer.command(text)}</code></pre></div>\n`;
   }
 
-  // Each word of a command in a sentence stays on one line, such as --web or disable-linger, as a
-  // browser would break it after a hyphen.
+  // A command in a sentence, or a path or a file's name there.
   codespan({ text }: Tokens.Codespan) {
-    return `<code>${Html.escape(text).replace(/\S*-\S+/g, '<span>$&</span>')}</code>`;
+    return `<code>${PageRenderer.command(text)}</code>`;
+  }
+
+  // Each word of a command stays on one line, such as --web or disable-linger, as a browser would
+  // break it after a hyphen, which then reads as two words.
+  private static command(text: string) {
+    return Html.escape(text).replace(/\S*-\S+/g, '<span>$&</span>');
   }
 
   // A note or a warning, which Markdown has as a quote that starts with [!NOTE] or [!WARNING].

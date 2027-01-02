@@ -112,7 +112,7 @@ test('says where commands run, and leaves their quotes as they are', (t) => {
 
   // Then
   const head = '<div class="code-head"><span>On the container’s machine</span><button class="copy" type="button">Copy</button></div>';
-  assert.equal(written, `<div class="code">${head}<pre><code>sudo sh -c &quot;echo 'hi'&quot; &gt; log</code></pre></div>\n`);
+  assert.equal(written, `<div class="code">${head}<pre><code>sudo sh <span>-c</span> &quot;echo 'hi'&quot; &gt; log</code></pre></div>\n`);
 });
 
 test("has no Copy over commands with something to fill in, as they wouldn't run as they are", (t) => {
@@ -136,6 +136,17 @@ test('keeps each word of a command in a sentence on one line, as it would break 
 
   // Then
   assert.equal(written, '<p>Run <code>gh auth login <span>--web</span></code>, then <code>loginctl <span>disable-linger</span></code>.</p>\n');
+});
+
+test('keeps each word of the commands in a block on one line too', (t) => {
+  // Given
+  const body = '```sh\ndocker volume rm floqix-home floqix-claude\n```';
+
+  // When
+  const written = html(t, body);
+
+  // Then
+  assert.match(written, /<pre><code>docker volume rm <span>floqix-home<\/span> <span>floqix-claude<\/span><\/code><\/pre>/);
 });
 
 test('makes a quote that starts with its kind a note or a warning', (t) => {
