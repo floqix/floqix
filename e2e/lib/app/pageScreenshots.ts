@@ -1,4 +1,4 @@
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import type { Target } from './interfaces/Target.ts';
 import type { PageElements } from './pageElements.ts';
 import { Png } from '../png/png.ts';

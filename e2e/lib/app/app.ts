@@ -1,7 +1,7 @@
 import { AppCoverage } from './appCoverage.ts';
 import type { AppFolders } from '../app-folders/appFolders.ts';
 import { AppProcess } from './app-process/appProcess.ts';
-import type { DevTools } from './dev-tools/devTools.ts';
+import type { DevTools } from '../dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Box, Crop } from '../interfaces/Crop.ts';
