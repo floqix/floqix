@@ -34,7 +34,7 @@ interface HostTableRowProps {
 
 export function HostTableRow({ listing, reconnects, returned, onOpen, onReconnect, onUpdate, onNewProject, onRemove }: HostTableRowProps) {
   const nameRef = useRef<HTMLButtonElement>(null);
-  const { name, kind, where, status, sessions } = listing;
+  const { id, name, kind, where, status, sessions } = listing;
 
   useEffect(() => {
     if (returned) nameRef.current?.focus({ preventScroll: true });
@@ -60,7 +60,7 @@ export function HostTableRow({ listing, reconnects, returned, onOpen, onReconnec
   }
 
   return (
-    <tr onClick={handleClick} className="h-13 cursor-pointer border-b border-divider hover:bg-interactive-hover">
+    <tr data-logged-as={`host ${id}`} onClick={handleClick} className="h-13 cursor-pointer border-b border-divider hover:bg-interactive-hover">
       <td className="pr-3 pl-1.5">
         <span className="flex min-w-0 items-center gap-2.5">
           <HostIcon kind={kind} />
