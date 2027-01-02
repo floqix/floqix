@@ -146,8 +146,8 @@ test('runs no more of them for being asked often', async (t) => {
   const { health, checks, app } = await healthy(t);
 
   // When
-  for (let asked = 0; asked < 4; asked++) {
-    await pass(t, 30 * SECOND);
+  for (const wait of [30 * SECOND, 30 * SECOND, 30 * SECOND, 30 * SECOND]) {
+    await pass(t, wait);
     health.report(app);
   }
 
@@ -205,7 +205,7 @@ test('runs the checks once a minute while the host is unhealthy', async (t) => {
   const before = checks.runs();
 
   // When
-  for (let minutes = 0; minutes < 3; minutes++) await pass(t, MINUTE);
+  for (const wait of [MINUTE, MINUTE, MINUTE]) await pass(t, wait);
 
   // Then
   assert.equal(checks.runs() - before, 3);
