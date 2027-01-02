@@ -3,6 +3,7 @@
 // each call against.
 import { BrowserWindow, ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import type { ChannelTraffic, Events, Requests } from '../bridge.ts';
+import { BusyMessages } from './busyMessages.main.ts';
 import { ChannelTrafficTotal } from './channelTrafficTotal.main.ts';
 
 export class Bridge {
@@ -12,9 +13,19 @@ export class Bridge {
   // page sees what happened before it opened.
   private static readonly passed = new Map<string, ChannelTrafficTotal>();
 
+  // The latest of them that kept the main process busy, for the hang log (see HangLog).
+  private static readonly busy = new BusyMessages();
+
   // What has passed on each channel since the app started, as copies.
   static traffic(): ChannelTraffic[] {
     return [...Bridge.passed.values()].map((total) => total.traffic());
+  }
+
+  // The channel whose messages kept the main process busy longest between from and to, both
+  // performance.now() times of the last minute or so, and for how long of that, in ms, or
+  // nothing when none did.
+  static busiestChannel(from: number, to: number) {
+    return Bridge.busy.busiestChannel(from, to);
   }
 
   // Answers the page's requests on channel (see Requests) with handler, which gets the
@@ -42,6 +53,7 @@ export class Bridge {
       // throws into a rejection, so the time it was busy is known either way.
       const answer = (async () => handler(event, ...(args as Parameters<Requests[C]>)))();
       const busyMs = performance.now() - started;
+      Bridge.busy.record(channel, started, busyMs);
       try {
         return await answer;
       } finally {
@@ -58,6 +70,7 @@ export class Bridge {
     const started = performance.now();
     contents.send(channel, ...args);
     const busyMs = performance.now() - started;
+    Bridge.busy.record(channel, started, busyMs);
     Bridge.count('event', channel, busyMs, busyMs);
   }
 
