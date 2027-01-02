@@ -1,20 +1,10 @@
-# All settings
+# Settings
 
-Every setting in Floqix: what it does, what you can choose, what it starts as, and where to find it.
+Update Floqix, see how much of your Claude plan is used, and take back access to a project. Every other setting is beside what it changes.
 
-Most settings are beside what they change: in a session, in a project, or on the Tasks page. The rest are on the Settings page, at the foot of the sidebar.
+Click **Settings** at the foot of the sidebar. The page has four tabs: [Updates](#updates), [Usage](#usage), [Project access](#project-access), and [In development](#in-development). To find a setting that isn't there, see [settings on other pages](#settings-on-other-pages).
 
-## In a session
-
-The [permission mode](sessions/permissions.md#permission-modes), and the [model and the effort level](sessions/messages.md#choose-the-model-and-the-effort-level), are under the text box. Each holds for its session, from your next message.
-
-## In a project
-
-Its name, its folder, how many of its sessions run at once, and which skills, MCP servers, and plugins Claude has in it are under [What you can set](projects.md#what-you-can-set) on the page about projects.
-
-## On the Settings page
-
-### Updates
+## Updates
 
 Floqix looks on GitHub for a newer version a little after it starts and every four hours after that. It downloads one only when you click **Update**.
 
@@ -29,19 +19,21 @@ Floqix looks on GitHub for a newer version a little after it starts and every fo
 
 **Recent versions** lists those of the last two weeks, or at least the two before the latest. Older ones are on [GitHub](https://github.com/floqix/floqix/releases).
 
-### Usage
+## Usage
 
 How much of each limit of your Claude plan is used, and when it resets. The figures come with Claude's answers, so they're as of the latest one. The limits are shared with claude.ai and Claude's apps. With an API key, there are none to show.
 
 ![The Usage tab. It shows how much of the 5-hour limit and the weekly limit is used, and when each resets, under a line that says the use is on track.](../images/settings-usage.webp)
 
-### Project access
+## Project access
 
 Claude can read what was said in the other sessions of its project. To read another project's, it asks you first. What you allow shows here and holds until you click **Revoke**.
 
+What a session reads goes to where it runs, such as an SSH host, so each row says where that is.
+
 ![The Project access tab. It says that sessions in one project can read those in another, with the button Revoke.](../images/settings-project-access.webp)
 
-### In development
+## In development
 
 Features that are still being built. They may not fully work yet, so each stays off until you turn it on.
 
@@ -51,13 +43,15 @@ Features that are still being built. They may not fully work yet, so each stays 
 | --- | --- | --- |
 | **Projects page**<br>Shows All projects in the sidebar, which opens a page that lists every project with its host, its folder, and when it was last active.<br>*Settings > In development* | On or off | Off |
 
-## On the Tasks page
+## Settings on other pages
 
-A task's status, priority, and project, and how the list is grouped and filtered, are under [What you can set](tasks.md#what-you-can-set) on the page about tasks.
-
-## On the Skills page
-
-**Skills**, in the sidebar, lists the skills you've added, your MCP servers, and your plugins. Removing a server there, or disabling a plugin, changes your Claude Code, so it holds in a terminal too. See [MCP servers](skills/mcp-servers.md#remove-a-server) and [Plugins](skills/plugins.md#disable-or-uninstall-a-plugin).
+| Where | What you can set there |
+| --- | --- |
+| **Under the text box** | The session's [permission mode](sessions/permissions.md#permission-modes), and its [model and effort level](sessions/messages.md#choose-the-model-and-the-effort-level), from your next message on. The effort level that new sessions start with is there too. |
+| **On a project's page** | Its name, its folder, how many of its sessions run at once, and which skills, MCP servers, and plugins Claude has in it. See [what you can set](projects.md#what-you-can-set) in a project. |
+| **On the Tasks page** | A task's status, priority, and project, and how the list is grouped and filtered. See [what you can set](tasks.md#what-you-can-set) there. |
+| **On the Hosts page** | A host's address, and for a container, the folder mounted in it. [Reconnect](hosts.md#reconnect-update-or-remove-a-host) changes both. |
+| **On the Skills page** | [Which MCP servers](skills/mcp-servers.md#remove-a-server) and [plugins](skills/plugins.md#disable-or-uninstall-a-plugin) Claude Code has at all, in a terminal too. |
 
 ## What you set in Claude Code instead
 
