@@ -1,18 +1,18 @@
-// The files of a skill's or a plugin's folder, each as it is, to copy to a project's .floqix
-// folder (see FolderCopy), and those of a copy there, to tell whether it's still the same (see
-// CopyHash). The app reads yours with it, and the host server the copies on its host, so that
-// both are read alike.
+// The files of a skill's or a plugin's folder, each as it is: the app reads yours, to copy them to a
+// host (see FolderCopy), and the host server writes them there (see CopiesFolder).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { FolderPaths } from '../folder-paths/folderPaths.ts';
 import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
+import { Refusal } from '../refusal/refusal.ts';
 
 export class FolderFiles {
   // The most the files may come to, in bytes, as they go to a host in one request, which its
   // host server takes up to 64 MB of (see Connection in src/host-server/connection/).
   private static readonly MAX_BYTES = 20 * 1024 * 1024;
 
-  // What's left out, by name, as it's no part of a skill or a plugin, and each copy would
-  // otherwise be out of sync whenever it changes:
+  // What's left out, by name, as it's no part of a skill or a plugin, and would otherwise be copied
+  // anew whenever it changes:
   // - git's own folder, or file, of a folder that is a repository;
   // - the .floqix folder of one that's a project too, with its copies, which can hold a token;
   // - what Claude Code keeps in an installed plugin's folder: a file for each session that has the
@@ -35,6 +35,19 @@ export class FolderFiles {
     // One at a time, as a system limits how many files an app has open at once.
     for (const file of paths) files.push(await FolderFiles.readFile(file, root));
     return files;
+  }
+
+  // Writes files in folder, which it makes. Refuses them all when one would go outside it.
+  static async write(folder: string, files: CopiedFile[]) {
+    const outside = files.find((file) => !FolderPaths.isFile(file.path));
+    if (outside) throw new Refusal(`A copy can't have a file at ${JSON.stringify(outside.path)}.`);
+    await fs.mkdir(folder);
+    for (const file of files) await FolderFiles.writeFile(path.join(folder, ...file.path.split('/')), file);
+  }
+
+  private static async writeFile(to: string, { data, executable }: CopiedFile) {
+    await fs.mkdir(path.dirname(to), { recursive: true });
+    await fs.writeFile(to, Buffer.from(data, 'base64'), { mode: executable ? 0o755 : 0o644 });
   }
 
   // The file at its path (file), in root. Windows doesn't say which files are programs, so one

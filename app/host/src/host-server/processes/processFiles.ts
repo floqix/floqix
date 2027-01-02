@@ -1,11 +1,12 @@
 // The files the host server keeps its processes in, in its data folder: for each, its name
 // with .json, how it was started, and with .jsonl, its events (see EventLog); when it starts
 // with a plugin of the app's, with .plugin, that plugin's folder; and when it starts with MCP
-// servers from its project's .floqix folder, with .mcp, their config.
+// servers of yours, with .mcp, their config.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Exit } from '../../protocol/interfaces/Exit.ts';
 import type { FileTexts } from '../../protocol/interfaces/FileTexts.ts';
+import type { McpServerCopy } from '../../protocol/interfaces/McpServerCopy.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import type { EventMessage } from '../../protocol/interfaces/EventMessage.ts';
 import type { ExitEventBody } from '../../protocol/interfaces/ExitEventBody.ts';
@@ -58,8 +59,18 @@ export class ProcessFiles {
     return folder;
   }
 
-  // Where the config goes of the MCP servers that the process named name starts with (see
-  // FloqixFolder.argsToLoad).
+  // Writes the config of the MCP servers that the process named name starts with, and gives its file,
+  // which only the user can read, as it can hold a token.
+  writeMcpConfig(name: string, servers: McpServerCopy[]) {
+    const file = this.mcpConfigOf(name);
+    // A file that's there already would keep the mode it has.
+    fs.rmSync(file, { force: true });
+    const mcpServers = Object.fromEntries(servers.map((server) => [server.name, server.config]));
+    fs.writeFileSync(file, JSON.stringify({ mcpServers }), { mode: 0o600 });
+    return file;
+  }
+
+  // Where that file goes, or the one with the config that FloqixFolder.argsToLoad writes.
   mcpConfigOf(name: string) {
     return this.fileOf(name, '.mcp');
   }

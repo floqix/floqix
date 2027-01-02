@@ -1,6 +1,6 @@
 // Which paths in a folder the app may name, so that nothing is written outside the folder,
 // whatever comes in on a connection: those of the files of the app's own plugin (see
-// RequestParams), and of the copies in a project's .floqix folder (see FloqixFolder).
+// RequestParams), and of the copies of your skills and plugins (see CopiesFolder and FloqixFolder).
 export class FolderPaths {
   // Whether file is the path of a file in the folder, with a slash between its parts whatever
   // the system, and doesn't lead out of it.

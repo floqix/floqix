@@ -11,6 +11,8 @@ export interface HostServerOptions {
   dataDir: string;
   // The folder for those events, when they're to outlast the rest of its records.
   eventsDir?: string;
+  // The folder for the copies of your skills and plugins, when it isn't the folder copies in dataDir.
+  copiesDir?: string;
   // What it runs on, one of Protocol.HOST_KINDS: the container, unless another is given.
   kind?: string;
   // Its version, unless it has none of its own, such as the app's own.

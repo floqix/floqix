@@ -29,16 +29,17 @@ const CHECK_NOW = JSON.stringify({ id: 2, method: 'health', params: { now: true 
 const LIST_EVENTS = JSON.stringify({ id: 2, method: 'busEvents', params: { limit: 100 } });
 const UPDATE = JSON.stringify({ id: 2, method: 'update', params: {} });
 
-// What an app has it copy to the project whose folder is dev's home folder, and delete there: a
-// skill.
+// What an app has it keep a copy of, a skill; and what an app from before has it copy to the project
+// whose folder is dev's home folder, the same skill, and what clears that folder of it again.
 const SKILL = { name: 'hello', files: [{ path: 'SKILL.md', data: Buffer.from('Say hi.').toString('base64'), executable: false }] };
+const WRITE_SKILL = JSON.stringify({ id: 2, method: 'writeCopy', params: SKILL });
 const HOME_PROJECT = { folder: '/home/dev', app: 'check' };
 const COPY_SKILL = JSON.stringify({ id: 2, method: 'copyToFloqixFolder', params: { ...HOME_PROJECT, skills: [SKILL], plugins: [], mcpServers: [] } });
-const REMOVE_SKILL = JSON.stringify({ id: 2, method: 'removeFromFloqixFolder', params: { ...HOME_PROJECT, ids: ['skills/hello'] } });
+const CLEAR_FOLDER = JSON.stringify({ id: 2, method: 'clearFloqixFolder', params: HOME_PROJECT });
 
 // What a host server at version, of which this checkout's has none, answers hello.
 function helloFrom(version = '') {
-  return { id: 1, result: { protocol: Protocol.VERSION, version, loadsCopies: true, updatesItself: true } };
+  return { id: 1, result: { protocol: Protocol.VERSION, version, keepsCopies: true, loadsCopies: true, updatesItself: true } };
 }
 
 function newCode() {
@@ -151,7 +152,13 @@ async function main(name: string, distribution: string) {
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
 
-  await CheckStep.run('copies a skill beside its own files, for a project whose folder is the home folder', () => {
+  await CheckStep.run('keeps a copy of a skill beside its own files', () => {
+    assert.deepEqual(host.ask([HELLO, WRITE_SKILL], 2), [helloFrom(), { id: 2, result: {} }]);
+    assert.equal(host.as('dev', 'cat ~/.floqix/copies/versions/*/hello/SKILL.md'), 'Say hi.');
+    assert.equal(host.as('dev', 'stat -c "%U %a" ~/.floqix/copies'), 'dev 700');
+  });
+
+  await CheckStep.run('copies a skill beside its own files for an app from before, for a project whose folder is the home folder', () => {
     assert.deepEqual(host.ask([HELLO, COPY_SKILL], 2), [helloFrom(), { id: 2, result: {} }]);
     assert.equal(host.as('dev', 'cat ~/.floqix/skills/hello/SKILL.md'), 'Say hi.');
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
@@ -165,13 +172,13 @@ async function main(name: string, distribution: string) {
     assert.deepEqual(host.ask([HELLO], 0), [helloFrom(CheckArchive.NEWER)]);
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
     // Its own files, and the project's copies, with their record.
-    assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ncopies.json\ndata\nnode\nserver\nskills');
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'CLAUDE.md\nbin\ncopies\ncopies.json\ndata\nnode\nserver\nskills');
     assert.equal(host.as('dev', 'ls -d /tmp/floqix-update-* 2>/dev/null || echo none'), 'none');
   });
 
-  await CheckStep.run('deletes the copy of a skill from there, and nothing of its own', () => {
-    assert.deepEqual(host.ask([HELLO, REMOVE_SKILL], 2), [helloFrom(CheckArchive.NEWER), { id: 2, result: {} }]);
-    assert.equal(host.as('dev', 'ls ~/.floqix ~/.floqix/skills'), '/home/dev/.floqix:\nCLAUDE.md\nbin\ncopies.json\ndata\nnode\nserver\nskills\n\n/home/dev/.floqix/skills:');
+  await CheckStep.run('clears that project’s copies from there, and nothing of its own', () => {
+    assert.deepEqual(host.ask([HELLO, CLEAR_FOLDER], 2), [helloFrom(CheckArchive.NEWER), { id: 2, result: {} }]);
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'bin\ncopies\ndata\nnode\nserver');
     assert.equal(client.logIn(name, hostKey, '/tmp/app_a').status, 0);
   });
 

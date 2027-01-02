@@ -42,6 +42,12 @@ export class Replacement {
     });
   }
 
+  // Whether name is that of a folder that something was being made in when it was interrupted, which
+  // is of no use to anyone.
+  static isLeftover(name: string) {
+    return name.startsWith(Replacement.PARTIAL);
+  }
+
   // Deletes what's at place, if anything.
   static async remove(place: string) {
     await Replacement.beside(place, (partial) => Replacement.moveIfThere(place, path.join(partial, 'old')));

@@ -5,6 +5,7 @@
 // keeps what the command prints, to stdout and to stderr, for the test to read.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Environment } from '../protocol/interfaces/Environment.ts';
 
@@ -18,7 +19,14 @@ export class HostServerCommand {
 
   constructor(args: string[], where: { socket: string; data: string }, more: Environment = {}) {
     this.child = spawn(process.execPath, [HostServerCommand.MAIN, ...args], {
-      env: { ...process.env, HOST_SERVER_SOCKET: where.socket, HOST_SERVER_DATA: where.data, HOST_SERVER_UPDATE_CLAUDE: '', ...more },
+      env: {
+        ...process.env,
+        HOST_SERVER_SOCKET: where.socket,
+        HOST_SERVER_DATA: where.data,
+        HOST_SERVER_COPIES: path.join(where.data, 'copies'),
+        HOST_SERVER_UPDATE_CLAUDE: '',
+        ...more,
+      },
     });
     this.child.stdout.setEncoding('utf8');
     this.child.stderr.setEncoding('utf8');

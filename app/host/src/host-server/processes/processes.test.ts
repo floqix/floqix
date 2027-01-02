@@ -8,6 +8,8 @@ import { ProcessEventLostEvent } from '../../bus-events/processEventLostEvent.ts
 import { SessionStateChangedEvent } from '../../bus-events/sessionStateChangedEvent.ts';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { CopiesFolder } from '../copies-folder/copiesFolder.ts';
+import { CopyHash } from '../../copy-hash/copyHash.ts';
 import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import { RecordingEventBus } from './recordingEventBus.ts';
@@ -172,6 +174,22 @@ async function copiesInProject() {
   const files = [{ path: 'README.md', data: '', executable: false }];
   await new FloqixFolder(folder, app).write({ skills: [], plugins: [{ name: 'lint@acme', files }], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
   return { folder, app, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: ['notes'] };
+}
+
+// A skill that whoever runs the tests has no personal one by the name of (see OwnCustomizations), an MCP
+// server they have none of either, and a plugin.
+const SKILL = 'made-for-a-test-of-floqix';
+const SERVER = { name: 'made-for-a-test-of-floqix', config: { command: 'notes', env: { TOKEN: 'secret' } } };
+const LINT = 'lint@acme';
+
+// Those, for a claude to load in a project in a folder of its own, and the copies that the host has of
+// the skill and the plugin.
+async function customizationsOnHost() {
+  const copies = new CopiesFolder(TempFolder.make());
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  for (const name of [SKILL, LINT]) await copies.write({ name, files });
+  const version = (name: string) => ({ name, hash: CopyHash.ofFiles(files) });
+  return { copies, customizations: { folder: TempFolder.make(), skills: [version(SKILL)], plugins: [version(LINT)], mcpServers: [SERVER] } };
 }
 
 // The process 'done', which has a plugin and an MCP server of its project's, followed by
@@ -389,6 +407,83 @@ test('keeps each file of the plugin where the app says it is', (t) => {
   assert.deepEqual(filesIn(path.join(dataDir, 'chat.plugin')), PLUGIN);
 });
 
+test('starts claude with your skills, plugins and MCP servers, before the app’s own arguments', async (t) => {
+  // Given
+  const { copies, customizations } = await customizationsOnHost();
+  const { dataDir, processes } = mockClaudeProcesses(t, { copies });
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['--mcp-config', 'the app’s'], customizations.folder, listener, { customizations });
+  await listener.untilPrinted(1);
+
+  // Then
+  const { args } = MockClaudeCli.readStart(listener.printed());
+  const expected = [...copies.argsToLoad(customizations.skills, customizations.plugins), '--mcp-config', path.join(dataDir, 'chat.mcp'), '--mcp-config', 'the app’s'];
+  assert.deepEqual(args, expected);
+});
+
+test('gives claude the config of your MCP servers in a file of its own', async (t) => {
+  // Given
+  const { copies, customizations } = await customizationsOnHost();
+  const { dataDir, processes } = mockClaudeProcesses(t, { copies });
+
+  // When
+  processes.start('chat', [], customizations.folder, new RecordingListener(), { customizations });
+
+  // Then
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, 'chat.mcp'), 'utf8')), { mcpServers: { [SERVER.name]: SERVER.config } });
+});
+
+test('only the user can read that file, whoever could read the one there before', { skip: process.platform === 'win32' && 'Windows has no such modes' }, async (t) => {
+  // Given
+  const { copies, customizations } = await customizationsOnHost();
+  const { dataDir, processes } = mockClaudeProcesses(t, { copies });
+  const file = path.join(dataDir, 'chat.mcp');
+  fs.writeFileSync(file, '{}', { mode: 0o644 });
+
+  // When
+  processes.start('chat', [], customizations.folder, new RecordingListener(), { customizations });
+
+  // Then
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+});
+
+test('leaves out your skill and your MCP server where the project has one by that name', async (t) => {
+  // Given
+  const { copies, customizations } = await customizationsOnHost();
+  const { processes } = mockClaudeProcesses(t, { copies });
+  const { folder, plugins } = customizations;
+  fs.mkdirSync(path.join(folder, '.claude', 'skills', SKILL), { recursive: true });
+  fs.writeFileSync(path.join(folder, '.claude', 'skills', SKILL, 'SKILL.md'), 'The project’s own');
+  fs.writeFileSync(path.join(folder, '.mcp.json'), JSON.stringify({ mcpServers: { [SERVER.name]: { command: 'the-projects-own' } } }));
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['-p'], folder, listener, { customizations });
+  await listener.untilPrinted(1);
+
+  // Then
+  assert.deepEqual(MockClaudeCli.readStart(listener.printed()).args, [...copies.argsToLoad([], plugins), '-p']);
+});
+
+test('starts claude without your skills, plugins and MCP servers when it can’t load them', async (t) => {
+  // Given
+  const { copies, customizations } = await customizationsOnHost();
+  const { processes } = mockClaudeProcesses(t, { copies });
+  t.mock.method(copies, 'argsToLoad', () => {
+    throw new Error('ENOSPC: no space left on device');
+  });
+  const listener = new RecordingListener();
+
+  // When
+  processes.start('chat', ['-p'], customizations.folder, listener, { customizations });
+  await listener.untilPrinted(1);
+
+  // Then
+  assert.deepEqual(MockClaudeCli.readStart(listener.printed()).args, ['-p']);
+});
+
 test('starts claude with the copies the app names, before the app’s own arguments', async (t) => {
   // Given
   const { dataDir, processes } = mockClaudeProcesses(t);
@@ -437,6 +532,23 @@ test('knows which plugins of a project a claude that runs was started with', asy
 
   // Then
   assert.deepEqual(inUse, ['lint@acme']);
+});
+
+test('knows whether a claude that runs was started with copies in a project', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const [copies, ended] = [await copiesInProject(), await copiesInProject()];
+  const ending = new RecordingListener();
+  processes.start('ended', [], ended.folder, ending, { copies: ended });
+  processes.start('running', [], copies.folder, new RecordingListener(), { copies });
+  processes.end('ended', 1);
+  await ending.untilEnded();
+
+  // When
+  const uses = [copies.folder, `${copies.folder}${path.sep}`, ended.folder].map((folder) => processes.usesCopiesIn(folder));
+
+  // Then
+  assert.deepEqual(uses, [true, true, false]);
 });
 
 test('says as it starts a process that the app opens its links', (t) => {

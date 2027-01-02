@@ -60,7 +60,7 @@ export class CheckContainer {
   // as the app does first, and been told version, of which the image's own server has none.
   async connect(version = '') {
     const app = new ContainerConnection(this.name);
-    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION, version, loadsCopies: true, updatesItself: true });
+    assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION, version, keepsCopies: true, loadsCopies: true, updatesItself: true });
     return app;
   }
 }

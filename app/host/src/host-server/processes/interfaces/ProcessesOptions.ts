@@ -1,5 +1,6 @@
 import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
+import type { CopiesFolder } from '../../copies-folder/copiesFolder.ts';
 import type { EventBus } from '../../../event-bus/eventBus.ts';
 
 // Where the host server keeps its processes, and how it runs them (see processes.ts).
@@ -8,6 +9,9 @@ export interface ProcessesOptions {
   dataDir: string;
   // The claude each process runs, but for those that the app gives one (see Processes.start).
   claude: ClaudeCli;
+  // The copies of your skills and plugins that a claude can start with: those of the folder copies in
+  // dataDir, unless others are given.
+  copies?: CopiesFolder;
   // What installs Claude Code: what ClaudeInstallerProvider gives, unless a test gives a mock.
   claudeInstaller?: ClaudeInstaller;
   // The program a process whose links the app opens is given as its browser, which hands

@@ -6,7 +6,6 @@ import path from 'node:path';
 import { CopyHash } from '../copy-hash/copyHash.ts';
 import { FolderFiles } from '../folder-files/folderFiles.ts';
 import { FolderPaths } from '../folder-paths/folderPaths.ts';
-import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { HashedCopy } from '../protocol/interfaces/HashedCopy.ts';
 import { Refusal } from '../refusal/refusal.ts';
@@ -48,13 +47,8 @@ export class FolderCopies {
   // outside its own folder.
   async write({ name, files }: FolderCopy) {
     if (!FolderPaths.isFolderName(name)) throw new Refusal(`A copy can't be called ${JSON.stringify(name)}.`);
-    const outside = files.find((file) => !FolderPaths.isFile(file.path));
-    if (outside) throw new Refusal(`The copy of ${name} can't have a file at ${JSON.stringify(outside.path)}.`);
     await fs.mkdir(this.folder, { recursive: true });
-    await Replacement.at(path.join(this.folder, name), async (to) => {
-      await fs.mkdir(to);
-      for (const file of files) await FolderCopies.writeFile(path.join(to, ...file.path.split('/')), file);
-    });
+    await Replacement.at(path.join(this.folder, name), (to) => FolderFiles.write(to, files));
   }
 
   // Deletes the copy with the ID id, if there is one.
@@ -67,10 +61,5 @@ export class FolderCopies {
   foldersOf(names: string[]) {
     const folders = names.filter(FolderPaths.isFolderName).map((name) => path.join(this.folder, name));
     return folders.filter((folder) => lstatSync(folder, { throwIfNoEntry: false })?.isDirectory());
-  }
-
-  private static async writeFile(to: string, { data, executable }: CopiedFile) {
-    await fs.mkdir(path.dirname(to), { recursive: true });
-    await fs.writeFile(to, Buffer.from(data, 'base64'), { mode: executable ? 0o755 : 0o644 });
   }
 }

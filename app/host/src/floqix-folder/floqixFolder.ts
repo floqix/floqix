@@ -1,8 +1,9 @@
-// The .floqix folder in a project's folder, which the user asked for in every project: copies
-// of the skills, plugins and MCP servers that are on in the project, which the app writes there
-// (see FloqixFolders in the app). The host server writes them for a project on its host
-// (floqixFolder and copyToFloqixFolder in Requests), and the app runs this same code for a
-// project on the local machine, so it has to work on Windows and macOS as well.
+// The .floqix folder in a project's folder, where versions 1.11.0 and 1.12.0 of the app keep copies of
+// the skills, plugins and MCP servers that are on in the project. A later version writes nothing in a
+// project's folder (see CopiesFolder), and takes what those wrote there out again (see clear). The host
+// server does all the rest here too, for an app that hasn't been updated yet (floqixFolder and
+// copyToFloqixFolder in Requests). The app runs clear itself for a project on the local machine, so it
+// has to work on Windows and macOS as well.
 //
 // The skills are in skills/, a folder each, the plugins in plugins/, a folder each too, and the MCP
 // servers in .mcp.json. Beside them, copies.json says what Floqix last wrote as each copy, when, and
@@ -65,6 +66,14 @@ It holds copies of your skills, plugins and MCP servers.
   private static readonly IGNORE = `# Floqix keeps this folder out of Git, as an MCP server's settings can hold a token.
 *
 `;
+
+  // What Floqix makes there besides its .gitignore, in the order that clear deletes it in: the note
+  // last, as it tells clear that the folder is Floqix's.
+  private static readonly MADE = ['skills', 'plugins', 'links', '.mcp.json', 'copies.json', 'CLAUDE.md'];
+
+  // What macOS and Windows leave in a folder that's been opened, which doesn't keep clear from deleting
+  // it.
+  private static readonly LEFT_BY_SYSTEM = ['.DS_Store', 'Thumbs.db', 'desktop.ini'];
 
   private readonly project: string;
   private readonly root: string;
@@ -130,6 +139,15 @@ It holds copies of your skills, plugins and MCP servers.
     return FolderLocks.withLock(this.project, () => this.removeUnused(ids, pluginsInUse));
   }
 
+  // Takes the app's copies out of the project, as the app no longer keeps any there, and once no app has
+  // one there, the folder itself. A copy that was changed in the project stays, as that change is nowhere
+  // else. All of it stays while isInUse says, once it's this one's turn, that a claude still runs that was
+  // started with copies there, until the app asks again. Where a copy can't be deleted, as while another
+  // program has it open, the others go all the same, and then it rejects with why.
+  clear(isInUse: () => boolean = () => false) {
+    return FolderLocks.withLock(this.project, () => this.takeOut(isInUse));
+  }
+
   // The arguments that have a claude that runs in the environment env, for the project that the app
   // knows by the ID projectId, load the copies called what contents says, leaving out those that aren't
   // there, or that Floqix has no record of writing for the app, and those of what it has there by that
@@ -174,8 +192,13 @@ It holds copies of your skills, plugins and MCP servers.
     if (!(await this.hasProject())) return { unavailable: 'no-folder' };
     await this.checkOwn();
     const records = await this.records.read();
+    return { copies: (await this.hashed(ids)).flatMap((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
+  }
+
+  // Each copy whose ID is in ids, as it is now, with or without a record.
+  private async hashed(ids: string[]) {
     const found = await Promise.all([this.skills.found(ids), this.plugins.found(ids), this.mcpServers.found(ids)]);
-    return { copies: found.flat().flatMap((copy) => FloqixFolder.withRecord(copy, records.get(copy.id))) };
+    return found.flat();
   }
 
   // What write does.
@@ -195,10 +218,58 @@ It holds copies of your skills, plugins and MCP servers.
   private async removeUnused(ids: string[], pluginsInUse: () => string[]) {
     await this.checkOwn();
     const inUse = pluginsInUse().map(CopyIds.ofPlugin);
+    await this.removeCopies(ids.filter((id) => !inUse.includes(id)));
+  }
+
+  // What clear does.
+  private async takeOut(isInUse: () => boolean) {
+    if (!lstatSync(this.root, { throwIfNoEntry: false })) return;
+    await this.checkOwn();
+    if (isInUse()) return;
+    await this.removeCopies(await this.unchanged());
+    if (await this.isEmptied()) await this.deleteMade();
+  }
+
+  // The IDs of the copies that clear takes out, leaving out those that were changed in the project.
+  private async unchanged() {
+    const records = await this.records.toClear();
+    const ids = [...records.keys()];
+    const changed = (await this.hashed(ids)).filter(({ id, hash }) => hash !== records.get(id)?.hash).map(({ id }) => id);
+    return ids.filter((id) => !changed.includes(id));
+  }
+
+  // Whether the folder is one that Floqix made, which its note tells, and has no copies any more, nor
+  // anything else where they go.
+  private async isEmptied() {
+    const note = await fs.readFile(path.join(this.root, 'CLAUDE.md'), 'utf8').catch(() => '');
+    if (note !== FloqixFolder.NOTE || !(await this.records.isEmpty()) || (await this.mcpServers.names()).length > 0) return false;
+    return (await FloqixFolder.isEmpty(this.skills.folder)) && (await FloqixFolder.isEmpty(this.plugins.folder));
+  }
+
+  // Deletes what Floqix made there, and the folder itself, unless something else is in it, as the host
+  // server is in ~/.floqix on an SSH host. The .gitignore then stays, for git to go on ignoring that.
+  private async deleteMade() {
+    for (const name of FloqixFolder.MADE) await FloqixFolder.delete(path.join(this.root, name));
+    if (await FloqixFolder.isEmpty(this.root, ['.gitignore'])) await FloqixFolder.delete(this.root);
+  }
+
+  // Whether folder isn't there, or has nothing in it but what's called one of names, and what a copy that
+  // was interrupted or the system left there.
+  private static async isEmpty(folder: string, names: string[] = []) {
+    const found = await fs.readdir(folder).catch(() => []);
+    return found.every((name) => names.includes(name) || FloqixFolder.LEFT_BY_SYSTEM.includes(name) || Replacement.isLeftover(name));
+  }
+
+  // Deletes what's at place, if anything, and not what a link there leads to.
+  private static delete(place: string) {
+    return fs.rm(place, { recursive: true, force: true, maxRetries: 10 });
+  }
+
+  // Takes the copies whose IDs are in ids from the app. Where one can't be deleted, the others go all
+  // the same, and then it rejects with why.
+  private async removeCopies(ids: string[]) {
     const problems: unknown[] = [];
-    for (const id of ids.filter((each) => !inUse.includes(each))) {
-      await this.removeCopy(id).catch((error: unknown) => problems.push(error));
-    }
+    for (const id of ids) await this.removeCopy(id).catch((error: unknown) => problems.push(error));
     if (problems.length > 0) throw WriteProblem.of(problems[0]);
   }
 

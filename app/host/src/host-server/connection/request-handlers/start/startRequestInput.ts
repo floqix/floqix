@@ -1,9 +1,11 @@
 // The process to start: its name, its arguments, the folder it works in, whether the app opens
-// the pages it opens in a browser, and the files of the plugin it starts with, the copies in its
-// project's .floqix folder that it starts with, and the claude to run, if the app gives them.
+// the pages it opens in a browser, and the files of the plugin it starts with, your skills, plugins and
+// MCP servers that it starts with, and the claude to run, if the app gives them. An app up to version
+// 1.12.0 names copies in the project's .floqix folder in place of those.
 import os from 'node:os';
 import type { ClaudeProgram } from '../../../../protocol/interfaces/ClaudeProgram.ts';
 import type { CopiesToLoad } from '../../../../protocol/interfaces/CopiesToLoad.ts';
+import type { CustomizationsToLoad } from '../../../../protocol/interfaces/CustomizationsToLoad.ts';
 import type { FileTexts } from '../../../../protocol/interfaces/FileTexts.ts';
 import { RequestInput } from '../requestInput.ts';
 
@@ -13,6 +15,7 @@ export class StartRequestInput extends RequestInput {
   readonly process: string;
   readonly args: string[];
   readonly plugin?: FileTexts;
+  readonly customizations?: CustomizationsToLoad;
   readonly copies?: CopiesToLoad;
   readonly claude?: ClaudeProgram;
 
@@ -23,8 +26,20 @@ export class StartRequestInput extends RequestInput {
     this.process = given.params.text('process');
     this.args = given.params.texts('args');
     this.plugin = given.params.filesIfAny('plugin');
+    this.customizations = StartRequestInput.customizationsIn(given);
     this.copies = StartRequestInput.copiesIn(given);
     this.claude = given.params.claudeIfAny('claude');
+  }
+
+  private static customizationsIn({ params }: RequestInput) {
+    const customizations = params.paramsIfAny('customizations');
+    if (!customizations) return undefined;
+    return {
+      folder: customizations.folder(),
+      skills: customizations.each('skills').map((skill) => skill.copyVersion()),
+      plugins: customizations.each('plugins').map((plugin) => plugin.copyVersion()),
+      mcpServers: customizations.each('mcpServers').map((server) => server.mcpServer()),
+    };
   }
 
   private static copiesIn({ params }: RequestInput) {

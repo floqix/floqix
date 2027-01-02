@@ -756,6 +756,180 @@ test('removing copies from a project without the folder makes nothing', async ()
   assert.deepEqual(fs.readdirSync(project), []);
 });
 
+test('clearing the folder takes it out of the project, with the copies in it', async () => {
+  // Given
+  const { project, folder } = await filled();
+  folder.argsToLoad(PROJECT_ID, { skills: ['deploy'], plugins: [], mcpServers: [] }, path.join(TempFolder.make(), 'chat.mcp'), NOTHING_SET_UP);
+
+  // When
+  await folder.clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(project), []);
+});
+
+test('copies that version 1.11.0 wrote, whose records name no app, are cleared too', async () => {
+  // Given
+  const project = TempFolder.make();
+  await new FloqixFolder(project).write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'notes', config: { command: 'notes' } }] });
+
+  // When
+  await folderOf(project).clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(project), []);
+});
+
+test('a copy that was changed in the project stays as it is when the folder is cleared, and the others go', async () => {
+  // Given
+  const { project, folder } = await filled();
+  fs.writeFileSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'), 'changed here');
+
+  // When
+  await folder.clear();
+
+  // Then
+  const left = { contents: await folder.prepare(), text: read(project, 'skills', 'deploy', 'SKILL.md') };
+  assert.deepEqual(left, { contents: { skills: ['deploy'], plugins: [], mcpServers: [] }, text: 'changed here' });
+});
+
+test("another app's copies stay when the folder is cleared", async () => {
+  // Given
+  const { project, folder } = await filled();
+  const theirs = folderOf(project, ANOTHER_APP);
+  await theirs.write({ skills: [{ name: 'deploy', files: [file('SKILL.md')] }], plugins: [], mcpServers: [{ name: 'wiki', config: { command: 'wiki' } }] });
+
+  // When
+  await folder.clear();
+
+  // Then
+  assert.deepEqual([await theirs.prepare(), await folder.prepare()], [
+    { skills: ['deploy'], plugins: [], mcpServers: ['wiki'] },
+    { skills: [], plugins: [], mcpServers: [] },
+  ]);
+});
+
+test('the folder is left as it is while a claude runs that was started with copies there', async () => {
+  // Given
+  const { folder } = await filled();
+  const before = await folder.prepare();
+
+  // When
+  await folder.clear(() => true);
+
+  // Then
+  assert.deepEqual(await folder.prepare(), before);
+});
+
+test('a copy that another program has open stays when the folder is cleared, and the others go', async (t) => {
+  // Given
+  const { folder } = await filled();
+  const { rename } = fs.promises;
+  t.mock.method(fs.promises, 'rename', (from: string, to: string) => {
+    if (path.basename(from) === 'lint@acme') return Promise.reject(Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM', syscall: 'rename' }));
+    return rename(from, to);
+  });
+
+  // When
+  const problem = await folder.clear().catch(String);
+
+  // Then
+  const expected = { problem: "Error: Floqix can't replace the files there. Another program may be using them.", left: { skills: [], plugins: ['lint@acme'], mcpServers: [] } };
+  assert.deepEqual({ problem, left: await folder.prepare() }, expected);
+});
+
+test('what an interrupted copy and the system left there goes with the folder', async () => {
+  // Given
+  const { project, folder } = await filled();
+  const left = [path.join('skills', '.partial-x1y2z3', 'new', 'SKILL.md'), path.join('skills', '.DS_Store'), 'Thumbs.db'];
+  for (const at of left) {
+    fs.mkdirSync(path.dirname(path.join(project, '.floqix', at)), { recursive: true });
+    fs.writeFileSync(path.join(project, '.floqix', at), '');
+  }
+
+  // When
+  await folder.clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(project), []);
+});
+
+test('what else is in the folder stays when it is cleared, as the host server does on an SSH host, and git still ignores it', async () => {
+  // Given
+  const { project, folder } = await filled();
+  fs.mkdirSync(path.join(project, '.floqix', 'server'));
+
+  // When
+  await folder.clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix')).sort(), ['.gitignore', 'server']);
+});
+
+test('what Floqix has no record of writing where the copies go keeps the folder there', async () => {
+  // Given
+  const { project, folder } = await filled();
+  fs.mkdirSync(path.join(project, '.floqix', 'skills', 'mine'));
+
+  // When
+  await folder.clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(path.join(project, '.floqix', 'skills')), ['mine']);
+});
+
+test('a folder that Floqix did not make is not cleared', async () => {
+  // Given
+  const project = TempFolder.make();
+  fs.mkdirSync(path.join(project, '.floqix'));
+  fs.writeFileSync(path.join(project, '.floqix', 'CLAUDE.md'), 'Mine');
+
+  // When
+  await folderOf(project).clear();
+
+  // Then
+  assert.equal(read(project, 'CLAUDE.md'), 'Mine');
+});
+
+test('clearing a project without the folder makes nothing', async () => {
+  // Given
+  const project = TempFolder.make();
+
+  // When
+  await folderOf(project).clear();
+
+  // Then
+  assert.deepEqual(fs.readdirSync(project), []);
+});
+
+test('clearing a folder that is a link is refused, and what it leads to stays', async () => {
+  // Given
+  const { project: elsewhere } = await filled();
+  const project = TempFolder.make();
+  link(path.join(project, '.floqix'), path.join(elsewhere, '.floqix'));
+
+  // When
+  const problem = await folderOf(project).clear().catch(String);
+
+  // Then
+  const left = await folderOf(elsewhere).prepare();
+  assert.deepEqual({ problem, skills: left.skills }, { problem: 'Error: .floqix is a link, so Floqix writes nothing there.', skills: ['deploy', 'review'] });
+});
+
+test("clearing a folder that came with the project's repository is refused, and it stays", { skip: !HAS_GIT }, async () => {
+  // Given
+  const { project, folder } = await filled();
+  execFileSync('git', ['init', '--quiet'], { cwd: project });
+  execFileSync('git', ['add', '--force', path.join('.floqix', 'CLAUDE.md')], { cwd: project });
+
+  // When
+  const problem = await folder.clear().catch(String);
+
+  // Then
+  const isThere = fs.existsSync(path.join(project, '.floqix', 'skills', 'deploy', 'SKILL.md'));
+  assert.deepEqual({ isRefused: /repository has a .floqix folder of its own/.test(String(problem)), isThere }, { isRefused: true, isThere: true });
+});
+
 test('claude is given the copies it is to load, but for one that is not there', async () => {
   // Given
   const { project, folder } = await filled();

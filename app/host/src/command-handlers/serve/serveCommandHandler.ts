@@ -23,10 +23,11 @@ export class ServeCommandHandler extends CommandHandler {
     // Here, rather than at the top, so that the other commands start without it (see
     // CommandHandlers).
     const { HostServer } = await import('../../host-server/hostServer.ts');
-    const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
+    const { SOCKET, DATA, COPIES, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await SshHost.enterLoginEnvironment();
     const server = new HostServer({
       dataDir: DATA,
+      copiesDir: COPIES,
       kind: KIND,
       version: VERSION,
       browser: BROWSER,

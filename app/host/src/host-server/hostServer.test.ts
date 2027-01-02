@@ -11,6 +11,7 @@ import { MessageReceivedEvent } from '../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from './claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { CopyHash } from '../copy-hash/copyHash.ts';
 import { FloqixFolder } from '../floqix-folder/floqixFolder.ts';
 import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { MockHostServerUpdater } from './host-server-updater/mockHostServerUpdater.ts';
@@ -32,6 +33,11 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // The ID of the app whose .floqix folders the tests are about.
 const APP = 'this-app';
+
+// A skill that whoever runs the tests has no personal one by the name of (see OwnCustomizations), as the
+// app sends a copy of it, and the version that it is.
+const SKILL = { name: 'made-for-a-test-of-floqix', files: [{ path: 'SKILL.md', data: '', executable: false }] };
+const SKILL_VERSION = { name: SKILL.name, hash: CopyHash.ofFiles(SKILL.files) };
 
 // A host server for the test t, which runs the mocks of claude, of its installer and of the health
 // checks, with what options has. It's stopped, and its processes with it, when the test ends.
@@ -250,7 +256,7 @@ test('answers an app that expects the container, in the container', async (t) =>
   const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', keepsCopies: true, loadsCopies: true } });
 });
 
 test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
@@ -262,7 +268,7 @@ test('answers hello with the server’s protocol, after rejecting what came befo
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', loadsCopies: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '', keepsCopies: true, loadsCopies: true } });
 });
 
 test('answers hello with the server’s own version', async (t) => {
@@ -273,7 +279,7 @@ test('answers hello with the server’s own version', async (t) => {
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', keepsCopies: true, loadsCopies: true } });
 });
 
 test('says in its answer to hello that it can update itself, when it can', async (t) => {
@@ -284,7 +290,7 @@ test('says in its answer to hello that it can update itself, when it can', async
   const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', loadsCopies: true, updatesItself: true } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION, version: '1.6.7', keepsCopies: true, loadsCopies: true, updatesItself: true } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
@@ -333,6 +339,84 @@ test('starts claude with the plugin the app gives', async (t) => {
   // Then
   const { args } = MockClaudeCli.readStart(app.printed());
   assert.equal(args[0], '--plugin-dir');
+});
+
+test('says which copies it lacks, until the app has written them', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const before = await app.request('missingCopies', { copies: [SKILL_VERSION] });
+  await app.request('writeCopy', SKILL);
+  const after = await app.request('missingCopies', { copies: [SKILL_VERSION] });
+
+  // Then
+  assert.deepEqual([before.result, after.result], [{ missing: [SKILL_VERSION] }, { missing: [] }]);
+});
+
+test('starts claude with the skills that the app names, which it has copies of', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = TempFolder.make();
+  await app.request('writeCopy', SKILL);
+
+  // When
+  await app.request('start', { process: 'chat', args: ['-p'], cwd: folder, customizations: { folder, skills: [SKILL_VERSION], plugins: [], mcpServers: [] } });
+  await app.untilPrinted(1);
+
+  // Then
+  // claude looks for skills in the .claude/skills of a folder that it's given with --add-dir, here first.
+  const { args } = MockClaudeCli.readStart(app.printed());
+  assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [SKILL.name]]);
+});
+
+test('keeps the copies in the folder it is given for them', async (t) => {
+  // Given
+  const copiesDir = path.join(TempFolder.make(), 'copies');
+  const app = await greeted(t, { copiesDir });
+
+  // When
+  await app.request('writeCopy', SKILL);
+
+  // Then
+  assert.deepEqual(fs.readdirSync(copiesDir).sort(), ['CLAUDE.md', 'versions']);
+});
+
+test('deletes the copies that are no longer used as it starts', async (t) => {
+  // Given
+  const copiesDir = path.join(TempFolder.make(), 'copies');
+  await (await greeted(t, { copiesDir })).request('writeCopy', SKILL);
+  const versions = path.join(copiesDir, 'versions');
+  const longAgo = new Date(0);
+  for (const version of fs.readdirSync(versions)) fs.utimesSync(path.join(versions, version), longAgo, longAgo);
+
+  // When
+  await startServer(t, { copiesDir });
+
+  // Then
+  assert.deepEqual(fs.readdirSync(versions), []);
+});
+
+test('rejects a copy that isn’t named by its hash', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('missingCopies', { copies: [{ name: 'deploy', hash: '../../deploy' }] });
+
+  // Then
+  assert.ok(rejected(response, /hash has to be a SHA-256 in hexadecimal/), JSON.stringify(response));
+});
+
+test('rejects a copy that would be written outside its folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('writeCopy', { name: '../deploy', files: [] });
+
+  // Then
+  assert.ok(rejected(response, /A copy can't be called "..\/deploy"/), JSON.stringify(response));
 });
 
 test('starts claude with the copies in its project’s .floqix folder that the app names', async (t) => {
@@ -862,6 +946,25 @@ test('deletes copies from a project’s .floqix folder, but for a plugin that cl
 
   // Then
   assert.deepEqual(await new FloqixFolder(folder, APP).prepare(), { skills: [], plugins: ['lint@acme'], mcpServers: [] });
+});
+
+test('clears a project’s .floqix folder of the app’s copies, once no claude runs that was started with them', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const folder = TempFolder.make();
+  const files = [{ path: 'SKILL.md', data: '', executable: false }];
+  await app.request('copyToFloqixFolder', { folder, app: APP, skills: [{ name: 'deploy', files }], plugins: [{ name: 'lint@acme', files }], mcpServers: [] });
+  await app.request('start', { process: 'chat', args: [], cwd: folder, copies: { folder, app: APP, projectId: 1, skills: [], plugins: ['lint@acme'], mcpServers: [] } });
+
+  // When
+  await app.request('clearFloqixFolder', { folder, app: APP });
+  const meanwhile = fs.readdirSync(folder);
+  await app.request('end', { process: 'chat', input: 1 });
+  await app.untilEnded();
+  await app.request('clearFloqixFolder', { folder, app: APP });
+
+  // Then
+  assert.deepEqual({ meanwhile, after: fs.readdirSync(folder) }, { meanwhile: ['.floqix'], after: [] });
 });
 
 test('says how each copy in a project’s .floqix folder is now', async (t) => {

@@ -3,6 +3,8 @@
 // UPDATE_CLAUDE and VERSION. What differs on an SSH host, packaging/ssh-host/floqix sets, and
 // on the local machine, the app. The tests set what each needs.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { Protocol } from '../protocol/protocol.ts';
 import { ShellWord } from './shellWord.ts';
 
@@ -12,6 +14,10 @@ export class ServerSettings {
 
   // The folder the server keeps its records in.
   static readonly DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
+
+  // The folder that the copies of your skills and plugins are in (see CopiesFolder), which is in the home
+  // folder of the user that claude runs as, for Claude to read them there.
+  static readonly COPIES = process.env.HOST_SERVER_COPIES || path.join(os.homedir(), '.floqix', 'copies');
 
   // The program claude is given as its browser, when it isn't the container's.
   static readonly BROWSER = process.env.HOST_SERVER_BROWSER || undefined;

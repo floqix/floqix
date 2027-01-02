@@ -1,6 +1,6 @@
-// What a claude that starts in a project has there without the copies in the project's .floqix folder
-// (see FloqixFolder.argsToLoad): the project's own skills and MCP servers (see ProjectScope), and
-// those that the user it runs as has set up in Claude Code on this machine.
+// What a claude that starts in a project on a host has there without the skills and MCP servers that the
+// app has it load (see Processes.start): the project's own (see ProjectScope), and those that the user it
+// runs as has set up in Claude Code on this machine.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

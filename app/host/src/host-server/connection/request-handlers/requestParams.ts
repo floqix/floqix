@@ -2,12 +2,18 @@
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
 import { FolderPaths } from '../../../folder-paths/folderPaths.ts';
+import type { CopyVersion } from '../../../protocol/interfaces/CopyVersion.ts';
 import type { FileTexts } from '../../../protocol/interfaces/FileTexts.ts';
+import type { FolderCopy } from '../../../protocol/interfaces/FolderCopy.ts';
 import type { JsonObject } from '../../../protocol/interfaces/JsonObject.ts';
+import type { McpServerCopy } from '../../../protocol/interfaces/McpServerCopy.ts';
 import { Protocol } from '../../../protocol/protocol.ts';
 import { Refusal } from '../../../refusal/refusal.ts';
 
 export class RequestParams {
+  // What the hash of a copy is (see CopyHash).
+  private static readonly HASH = /^[0-9a-f]{64}$/;
+
   private readonly params: JsonObject;
   private readonly local: boolean;
 
@@ -94,6 +100,31 @@ export class RequestParams {
     const value = this.params[name];
     if (!Array.isArray(value) || !value.every((each) => typeof each === 'object' && each !== null)) throw new Refusal(`${name} has to be an array of objects.`);
     return value.map((each) => new RequestParams(each));
+  }
+
+  // These params as a version of a skill or a plugin (see CopyVersion). Its name and its hash name
+  // folders on the host, so one that could lead anywhere else is refused.
+  copyVersion(): CopyVersion {
+    const hash = this.text('hash');
+    if (!RequestParams.HASH.test(hash)) throw new Refusal('hash has to be a SHA-256 in hexadecimal.');
+    return { name: this.copyName(), hash };
+  }
+
+  // These params as a copy of a skill or a plugin, with its files (see FolderCopy).
+  folderCopy(): FolderCopy {
+    const files = this.each('files').map((file) => ({ path: file.text('path'), data: file.text('data'), executable: file.flag('executable') }));
+    return { name: this.copyName(), files };
+  }
+
+  private copyName() {
+    const name = this.text('name');
+    if (!FolderPaths.isFolderName(name)) throw new Refusal(`A copy can't be called ${JSON.stringify(name)}.`);
+    return name;
+  }
+
+  // These params as an MCP server (see McpServerCopy).
+  mcpServer(): McpServerCopy {
+    return { name: this.text('name'), config: this.object('config') };
   }
 
   // The folder a request names. A relative path would start from the folder that the server

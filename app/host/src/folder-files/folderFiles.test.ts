@@ -1,4 +1,5 @@
-// Tests for reading the files of a skill's or a plugin's folder, to copy them (folderFiles.ts).
+// Tests for reading the files of a skill's or a plugin's folder, to copy them, and for writing them
+// (folderFiles.ts).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,6 +113,43 @@ test('a link to a file is read as that file in the folder, and refused outside i
 
   // Then
   assert.deepEqual(read, [2, "Error: AGENTS.md is a link that can't be copied. Put the file itself in its place."]);
+});
+
+test('files are written as they were read', async () => {
+  // Given
+  const files = await FolderFiles.read(folderWith(['SKILL.md', '# Deploy'], ['scripts/run.js', 'run()']));
+  const folder = path.join(TempFolder.make(), 'deploy');
+
+  // When
+  await FolderFiles.write(folder, files);
+
+  // Then
+  const texts = ['SKILL.md', 'scripts/run.js'].map((file) => fs.readFileSync(path.join(folder, file), 'utf8'));
+  assert.deepEqual(texts, ['# Deploy', 'run()']);
+});
+
+test('a script is written as a program', { skip: WINDOWS && "Windows doesn't say which files are programs" }, async () => {
+  // Given
+  const folder = path.join(TempFolder.make(), 'deploy');
+  const files = ['run.sh', 'notes.md'].map((file) => ({ path: file, data: '', executable: file === 'run.sh' }));
+
+  // When
+  await FolderFiles.write(folder, files);
+
+  // Then
+  assert.deepEqual(files.map((file) => (fs.statSync(path.join(folder, file.path)).mode & 0o100) !== 0), [true, false]);
+});
+
+test('files are refused, all of them, when one would go outside their folder', async () => {
+  // Given
+  const folder = path.join(TempFolder.make(), 'deploy');
+  const files = ['SKILL.md', '../escaped.md'].map((file) => ({ path: file, data: '', executable: false }));
+
+  // When
+  const problem = await FolderFiles.write(folder, files).catch((error: Error) => error.message);
+
+  // Then
+  assert.deepEqual({ problem, isThere: fs.existsSync(folder) }, { problem: 'A copy can\'t have a file at "../escaped.md".', isThere: false });
 });
 
 test('files of more than 20 MB are refused', async () => {

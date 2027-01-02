@@ -2,10 +2,12 @@
 // machine (see CLAUDE.md, beside src/). It keeps the claude processes, and answers what the
 // app asks of them and of the host, on each connection that the app has to it. Its parts tell
 // each other what has happened through its event bus.
+import path from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import { BusEventStore } from '../bus-event-store/busEventStore.ts';
 import type { ClaudeCli } from './claude-cli/claudeCli.ts';
 import { ClaudeCliProvider } from './claude-cli/claudeCliProvider.ts';
+import { CopiesFolder } from './copies-folder/copiesFolder.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
 import { HealthChecksProvider } from './health-checks/healthChecksProvider.ts';
 import { HostServerUpdaterProvider } from './host-server-updater/hostServerUpdaterProvider.ts';
@@ -25,6 +27,7 @@ export class HostServer {
   readonly eventBus: EventBus;
   readonly busEvents: BusEventStore;
   private readonly claude: ClaudeCli;
+  private readonly copies: CopiesFolder;
   private readonly log: (message: string) => void;
   private readonly connectionOptions: ConnectionOptions;
   // Where it listens, if it does.
@@ -35,6 +38,7 @@ export class HostServer {
   constructor({
     dataDir,
     eventsDir = dataDir,
+    copiesDir = path.join(dataDir, 'copies'),
     kind = 'container',
     version = '',
     claude = ClaudeCliProvider.get(),
@@ -46,18 +50,21 @@ export class HostServer {
     updater = restart && HostServerUpdaterProvider.get({ kind, version, restart, log }),
   }: HostServerOptions) {
     this.claude = claude;
+    this.copies = new CopiesFolder(copiesDir, log);
     this.log = log;
     this.busEvents = new BusEventStore(() => eventsDir, log);
     this.eventBus = new EventBus(log, this.busEvents);
-    this.processes = new Processes({ dataDir, claude, claudeInstaller, browser, eventBus: this.eventBus, log });
+    this.processes = new Processes({ dataDir, claude, copies: this.copies, claudeInstaller, browser, eventBus: this.eventBus, log });
     new MessageDispatcher(this.processes, this.eventBus);
     const health = new HostHealth(healthChecks, this.eventBus, log);
-    this.connectionOptions = { kind, version, pairingCodes: new PairingCodes(dataDir), health, updater, busEvents: this.busEvents };
+    this.connectionOptions = { kind, version, copies: this.copies, pairingCodes: new PairingCodes(dataDir), health, updater, busEvents: this.busEvents };
   }
 
   // Listens at socketPath, a Unix socket's path (a named pipe's in the tests on Windows), and
-  // serves each connection that comes in. It rejects when a host server listens there already.
+  // serves each connection that comes in. It rejects when a host server listens there already. The
+  // copies that are no longer used go first, as no claude runs here until an app has connected.
   async listen(socketPath: string) {
+    await this.copies.deleteUnused();
     this.socket = new ServerSocket(socketPath, (connection) => this.serve(connection, connection));
     await this.socket.listen();
   }

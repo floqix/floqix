@@ -53,6 +53,18 @@ export class CopyRecords {
     }
   }
 
+  // The record of each copy there that the app is to take out of the folder (see FloqixFolder.clear), by
+  // the copy's ID: those that it has there, and those that name no app, as version 1.11.0 wrote them.
+  async toClear() {
+    const { app } = this;
+    return new Map([...(await this.all())].filter(([, { apps = [] }]) => apps.length === 0 || (app !== undefined && apps.includes(app))));
+  }
+
+  // Whether no app has a copy there.
+  async isEmpty() {
+    return (await this.all()).size === 0;
+  }
+
   // Whether another app has the copy with the ID id there.
   async isAnothers(id: string) {
     return this.others((await this.all()).get(id)).length > 0;
