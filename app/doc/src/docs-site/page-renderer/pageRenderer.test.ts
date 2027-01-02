@@ -127,15 +127,15 @@ test("has no Copy over commands with something to fill in, as they wouldn't run 
   assert.deepEqual(copies, [false, true]);
 });
 
-test('keeps each option of a command in a sentence on one line, as it would break at its hyphens', (t) => {
+test('keeps each word of a command in a sentence on one line, as it would break at its hyphens', (t) => {
   // Given
-  const body = 'Run `gh auth login --web` there.';
+  const body = 'Run `gh auth login --web`, then `loginctl disable-linger`.';
 
   // When
   const written = html(t, body);
 
   // Then
-  assert.equal(written, '<p>Run <code>gh auth login <span>--web</span></code> there.</p>\n');
+  assert.equal(written, '<p>Run <code>gh auth login <span>--web</span></code>, then <code>loginctl <span>disable-linger</span></code>.</p>\n');
 });
 
 test('makes a quote that starts with its kind a note or a warning', (t) => {
