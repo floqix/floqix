@@ -124,10 +124,16 @@ export class App {
   // changing, as a WebP, with a ring around what the frame points out. The mouse is moved out of
   // the way first, unless pointing says it's pointing at what the picture is of, such as a button
   // that shows only then. What timers points at goes on changing, so the picture doesn't wait for
-  // it, but shows it.
-  async picture({ of, ring, padding = 0, width = Infinity, height = Infinity }: PictureFrame = {}, { pointing = false, timers = [] }: { pointing?: boolean; timers?: Target[] } = {}) {
+  // it, but shows it. Scrollbars are left out, as each system draws its own.
+  async picture({ of, ring, ringGap, padding = 0, width = Infinity, height = Infinity }: PictureFrame = {}, { pointing = false, timers = [] }: { pointing?: boolean; timers?: Target[] } = {}) {
     if (!pointing) await this.moveMouseAway();
-    await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(timers, false));
+    await this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(timers, true));
+    if (of) {
+      // Only now, as what's in view would move as the page changes. The first comes last, to be in
+      // view even where there's no room for all of them.
+      for (const target of of.toReversed()) await this.elements.reveal(target, Math.max(padding, 0));
+      await this.waitFor('the page to stop scrolling', 500, this.screenshots.stillScreenshot(timers, true));
+    }
     const shown = of ? await this.boxAround(of) : { left: 0, top: 0, ...this.size };
     // Never past the page's edges, as Chromium would take another part of the page, and in whole
     // pixels, as part of one along an edge would show a line of what's behind.
@@ -135,7 +141,7 @@ export class App {
     const top = Math.ceil(Math.max(shown.top - padding, 0));
     const right = Math.floor(Math.min(shown.left + shown.width + padding, left + width, this.size.width));
     const bottom = Math.floor(Math.min(shown.top + shown.height + padding, top + height, this.size.height));
-    return this.screenshots.picture({ left, top, width: right - left, height: bottom - top }, ring && (await this.boxAround(ring)));
+    return this.screenshots.picture({ left, top, width: right - left, height: bottom - top }, ring && (await this.boxAround(ring)), ringGap);
   }
 
   // The smallest box that holds all that targets point at, as the page shows it now.
