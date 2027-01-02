@@ -35,7 +35,18 @@ test('puts titles before places and places before text, and a page before a sect
   assert.deepEqual(urls, ['hosts/', 'hosts/#page', 'tasks/']);
 });
 
-test("finds a word in the singular, in part, and with a curly apostrophe", () => {
+test("leaves out a section that has the words only in its page's title", () => {
+  // Given
+  const typed = 'over';
+
+  // When
+  const urls = found(typed);
+
+  // Then
+  assert.deepEqual(urls, []);
+});
+
+test('finds a word in the singular, in part, and with a curly apostrophe', () => {
   // Given
   const typed = ['servers', 'dock', 'claude’s'];
 

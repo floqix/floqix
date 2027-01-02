@@ -37,10 +37,14 @@ export class SearchIndex {
   }
 
   // How well an entry fits, or 0 when it lacks a word. A word counts most in the title, and a little
-  // more there when a page is about it than when only a section is.
+  // more there when a page is about it than when only a section is. A section that has the words only
+  // in its page's title doesn't fit, as the page itself does, and its sections would fill the list.
   private static score({ title, place, url, text }: SearchEntry, words: string[]) {
+    const isSection = url.includes('#');
+    const own = SearchIndex.plain(`${title} ${text}`);
+    if (isSection && !words.some((word) => own.includes(word))) return 0;
     const fields = [
-      { text: SearchIndex.plain(title), points: url.includes('#') ? 10 : 12 },
+      { text: SearchIndex.plain(title), points: isSection ? 10 : 12 },
       { text: SearchIndex.plain(place), points: 4 },
       { text: SearchIndex.plain(text), points: 1 },
     ];
