@@ -33,7 +33,7 @@ As the user asked, every page that says what Floqix is was written again from no
 ## 27 December 2026, later
 
 - Added, once merged and published: `robots.txt`; `sitemap.xml`, with the release notes dated by the newest version; a canonical link on each page; `WebSite` and `SoftwareApplication` markup on the home page, with `softwareVersion` and `releaseNotes`; and the release notes at `/releases/`, with an Atom feed (see "Release notes" in `site/CLAUDE.md`). No `Organization` markup yet.
-- The newest version is now in the published home page's HTML, where only `page.js` used to fill it in, so crawlers that run no JavaScript see it.
+- The newest version is now in the published home page's HTML, where only the page's script used to fill it in, so crawlers that run no JavaScript see it.
 - A search for "floqix", "github floqix/floqix" and `site:floqix.com`, in the search tool sessions have, found nothing of Floqix's: it isn't indexed there yet. GitHub's traffic for the 14 days before showed 13 visitors, none from a search engine.
 - Every merged pull request up to #312 has a release notes label.
 
