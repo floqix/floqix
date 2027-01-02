@@ -3,10 +3,11 @@ import { SearchIndex } from './search-index/searchIndex.ts';
 
 // The search field in the header, with what it finds in a list under it. It follows the combobox
 // pattern (https://www.w3.org/WAI/ARIA/apg/patterns/combobox/): the arrow keys select a result while
-// the focus stays in the field, Enter opens it, and Escape closes the list. Ctrl+K, or Cmd+K on a Mac,
-// goes to the field from anywhere on the page.
+// the focus stays in the field, Enter opens it, and Escape closes the list. Down, or a click on the
+// field, brings the list back for what's still in the field. Ctrl+K, or Cmd+K on a Mac, goes to the
+// field from anywhere on the page.
 export class SearchBox {
-  private static readonly NOTHING = 'No page has all of these words. Try fewer, or other ones.';
+  private static readonly NOTHING = 'Nothing found. Try other words.';
   private static readonly FAILED = 'Couldn’t load the search. Check your connection, then reload the page.';
 
   private readonly element: HTMLElement;
@@ -26,6 +27,7 @@ export class SearchBox {
     this.draw();
     this.input.addEventListener('focus', this.load);
     this.input.addEventListener('input', this.search);
+    this.input.addEventListener('click', this.search);
     this.input.addEventListener('keydown', this.handleKey);
     this.list.addEventListener('click', this.close);
     element.addEventListener('focusout', this.handleFocusOut);
@@ -35,6 +37,9 @@ export class SearchBox {
   private draw() {
     this.panel.className = 'search-results';
     this.panel.hidden = true;
+    // So that Tab goes past a list that scrolls, which would be a stop otherwise, and a press on its
+    // scrollbar keeps it open.
+    this.panel.tabIndex = -1;
     this.list.id = 'search-results';
     this.list.role = 'listbox';
     this.list.ariaLabel = 'Results';
@@ -67,6 +72,8 @@ export class SearchBox {
   };
 
   private show(entries: SearchEntry[], otherwise: string) {
+    // Someone may have left the field while the index loaded.
+    if (document.activeElement !== this.input) return;
     this.list.replaceChildren(...entries.map((entry, position) => this.option(entry, position)));
     this.message.textContent = entries.length > 0 ? '' : otherwise;
     this.panel.hidden = false;
@@ -110,7 +117,12 @@ export class SearchBox {
   };
 
   private readonly handleKey = (event: KeyboardEvent) => {
-    if (this.panel.hidden) return;
+    // Keys that write a character with an input method, such as Japanese, are the field's own.
+    if (event.isComposing) return;
+    if (this.panel.hidden) {
+      if (event.key === 'ArrowDown') void this.search();
+      return;
+    }
     const position = [...this.list.children].findIndex((option) => option === this.selected());
     if (event.key === 'ArrowDown') this.select(position + 1);
     else if (event.key === 'ArrowUp') this.select(position - 1);
@@ -120,8 +132,11 @@ export class SearchBox {
     event.preventDefault();
   };
 
-  private readonly handleFocusOut = (event: FocusEvent) => {
-    if (!(event.relatedTarget instanceof Node && this.element.contains(event.relatedTarget))) this.close();
+  // Closes the list once the focus goes elsewhere on the page. It stays while someone looks at another
+  // window or tab, where the page has no focus at all.
+  private readonly handleFocusOut = ({ relatedTarget }: FocusEvent) => {
+    const stays = relatedTarget instanceof Node && this.element.contains(relatedTarget);
+    if (document.hasFocus() && !stays) this.close();
   };
 
   private readonly handleShortcut = (event: KeyboardEvent) => {
@@ -129,5 +144,6 @@ export class SearchBox {
     event.preventDefault();
     this.input.focus();
     this.input.select();
+    void this.search();
   };
 }
