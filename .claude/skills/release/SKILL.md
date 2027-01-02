@@ -64,7 +64,7 @@ Its pull request is called "Summarize v1.12.0 for its release notes", with the l
 
 Only once the tests from step 1 have passed on all three systems.
 
-Tag the commit that merged the summary, rather than `main` as it is by then, so that nothing goes out that you haven't seen in the list:
+Tag the commit that merged the summary, rather than `main` as it is by then, so that nothing goes out that you haven't seen in the list. That goes for the website and the documentation too, which the release publishes as they were at the tag:
 
 ```sh
 git fetch origin

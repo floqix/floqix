@@ -77,7 +77,7 @@ The command is one `docker run`. It runs as root with Docker's socket, to start 
 
 | What | What that means |
 | --- | --- |
-| **Files** | Those in the container and none of the machine's folders. What comes from your laptop is the images you attach and the [copies of your skills, MCP servers, and plugins](../../../../docs/guide.md#copies-in-each-project) in each project, with your MCP servers' tokens. |
+| **Files** | Those in the container and none of the machine's folders. What comes from your laptop is the images you attach and the [copies of your skills, MCP servers, and plugins](../skills-mcp-servers-and-plugins.md#what-floqix-copies) in each project, with your MCP servers' tokens. |
 | **Tools** | Git, the GitHub CLI, and Node.js without npm, on Debian. |
 | **Rights** | `sudo` with no password, so Claude can install what else a project needs. |
 | **Network** | All that the machine can reach, with no restrictions. |

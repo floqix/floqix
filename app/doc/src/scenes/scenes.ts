@@ -6,6 +6,7 @@ import { ProjectPageScene } from './projectPageScene.ts';
 import { QueueScene } from './queueScene.ts';
 import type { Scene } from './scene.ts';
 import { SettingsScene } from './settingsScene.ts';
+import { SkillsScene } from './skillsScene.ts';
 import { SshHostScene } from './sshHostScene.ts';
 import { TasksScene } from './tasksScene.ts';
 import { WindowScene } from './windowScene.ts';
@@ -23,6 +24,7 @@ export class Scenes {
     new ConcurrencyLimitScene(),
     new QueueScene(),
     new SettingsScene(),
+    new SkillsScene(),
   ];
 
   // The scenes with the names given, or all of them without any.
