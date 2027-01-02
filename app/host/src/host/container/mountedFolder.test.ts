@@ -48,12 +48,14 @@ test('ends the root of a disk in a slash, whichever system it’s on', () => {
   assert.deepEqual(paths, ['/', 'C:/', 'C:/']);
 });
 
-test('takes two paths for the same folder’s when only their separators differ', () => {
+test('takes two paths for the same folder’s when they differ only in what Windows passes over: a separator, or on a drive, a capital', () => {
   // Given
   const pairs = [
     ['C:\\data\\a', 'C:/data/a'],
+    ['C:\\Data', 'c:\\data'],
     ['/srv/data', '/srv/data'],
     ['', ''],
+    ['/srv/data', '/srv/Data'],
     ['/srv/data', '/srv/other'],
     ['/srv/data', ''],
   ];
@@ -62,5 +64,5 @@ test('takes two paths for the same folder’s when only their separators differ'
   const same = pairs.map(([one, other]) => MountedFolder.isSame(one, other));
 
   // Then
-  assert.deepEqual(same, [true, true, true, false, false]);
+  assert.deepEqual(same, [true, true, true, true, false, false, false]);
 });

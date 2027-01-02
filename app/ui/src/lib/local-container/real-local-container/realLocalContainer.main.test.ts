@@ -16,7 +16,7 @@ function valuesOf(args: string[], name: string) {
 
 test("keeps the container's files in the volumes a host's setup does", () => {
   // Given
-  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, 2222);
+  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, { port: 2222 });
 
   // When
   const args = new RealLocalContainer().settings();
@@ -27,7 +27,7 @@ test("keeps the container's files in the volumes a host's setup does", () => {
 
 test("restarts the container, and keeps its log, as a host's setup does", () => {
   // Given
-  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, 2222);
+  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, { port: 2222 });
 
   // When
   const args = new RealLocalContainer().settings();

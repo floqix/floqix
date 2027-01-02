@@ -21,8 +21,13 @@ export class MountedFolder {
   }
 
   // Whether one and other are the same folder's path, either of them '' for no folder. Windows
-  // takes a slash for a backslash.
+  // takes a slash for a backslash, and on a drive, a capital for a small letter.
   static isSame(one: string, other: string) {
-    return one.replaceAll('\\', '/') === other.replaceAll('\\', '/');
+    return MountedFolder.inOneSpelling(one) === MountedFolder.inOneSpelling(other);
+  }
+
+  private static inOneSpelling(path: string) {
+    const slashed = path.replaceAll('\\', '/');
+    return /^[A-Za-z]:/.test(slashed) ? slashed.toLowerCase() : slashed;
   }
 }
