@@ -748,6 +748,7 @@ test("what a command in the background printed is given as claude gives it, when
   await settle();
 
   // Then
+  // Each line it printed answers a control request, and holds its answer as claude's does.
   const answers = cli.printed.map((line) => (line.response as PrintedLine).response);
   assert.deepEqual(answers, [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}]);
 });
