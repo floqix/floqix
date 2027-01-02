@@ -12,8 +12,8 @@ import { ImageRegistry } from './sites/imageRegistry.ts';
 import { MockClaudeServer } from './sites/mock-claude-server/mockClaudeServer.ts';
 import { RealSite } from './sites/realSite.ts';
 import type { Site } from './sites/site.ts';
-import type { SiteRequest } from './web-server/siteRequest.ts';
-import { WebServer } from './web-server/webServer.ts';
+import type { SiteRequest } from './siteRequest.ts';
+import { WebServer } from './webServer.ts';
 
 // The internet as a test's hosts see it, whose DNS server and web server are the runner's,
 // at address: the real one, but for the sites that are mocks here, floqix.com, ghcr.io and

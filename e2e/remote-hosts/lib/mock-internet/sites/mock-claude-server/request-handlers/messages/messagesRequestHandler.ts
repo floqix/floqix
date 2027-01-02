@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { Answer } from '../../../../web-server/answer.ts';
-import type { SiteRequest } from '../../../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../../../siteAnswer.ts';
+import type { SiteRequest } from '../../../../siteRequest.ts';
 import type { ToolCall } from '../../interfaces/ToolCall.ts';
 import type { ModelReplies } from '../../model-replies/modelReplies.ts';
 import type { ModelRequests } from '../../modelRequests.ts';
@@ -39,7 +39,7 @@ export class MessagesRequestHandler extends ClaudeRequestHandler {
     const call = this.replies.nextToolCall(message, MessagesRequestHandler.toolResults(messages.slice(at + 1)));
     const content = call ? MessagesRequestHandler.callEvents(call) : MessagesRequestHandler.textEvents(this.replies.parts(message));
     const events = MessagesRequestHandler.events(model, content, call ? 'tool_use' : 'end_turn');
-    return Answer.streaming(200, { 'content-type': 'text/event-stream', 'request-id': 'req_test' }, Readable.from(events));
+    return SiteAnswer.streaming(200, { 'content-type': 'text/event-stream', 'request-id': 'req_test' }, Readable.from(events));
   }
 
   // What the user says in a message, without what Claude Code tells Claude beside it, in blocks
@@ -68,7 +68,7 @@ export class MessagesRequestHandler extends ClaudeRequestHandler {
   // A reply by model of text that comes in parts, once all of it has.
   private static async whole(model: string, parts: AsyncIterable<string>) {
     const text = (await Readable.from(parts).toArray()).join('');
-    return Answer.json({ ...MessagesRequestHandler.message(model), content: [{ type: 'text', text }], stop_reason: 'end_turn' });
+    return SiteAnswer.json({ ...MessagesRequestHandler.message(model), content: [{ type: 'text', text }], stop_reason: 'end_turn' });
   }
 
   // The events of a reply by model, around those of its content, and why it ends (stopReason).

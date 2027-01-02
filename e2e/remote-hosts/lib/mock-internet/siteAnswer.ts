@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 
 // What a site on the mock internet answers a request with: a status, headers, and a body,
 // whole or as a stream.
-export class Answer {
+export class SiteAnswer {
   readonly status: number;
   readonly headers: OutgoingHttpHeaders;
   // The body, as a stream: a new one each time for text.
@@ -18,26 +18,26 @@ export class Answer {
 
   // One whose body is text, whole.
   static text(status: number, headers: OutgoingHttpHeaders, text = '') {
-    return new Answer(status, headers, () => Readable.from([Buffer.from(text)]));
+    return new SiteAnswer(status, headers, () => Readable.from([Buffer.from(text)]));
   }
 
   // One whose body is body, a stream.
   static streaming(status: number, headers: OutgoingHttpHeaders, body: Readable) {
-    return new Answer(status, headers, () => body);
+    return new SiteAnswer(status, headers, () => body);
   }
 
   static json(value: unknown, status = 200) {
-    return Answer.text(status, { 'content-type': 'application/json' }, JSON.stringify(value));
+    return SiteAnswer.text(status, { 'content-type': 'application/json' }, JSON.stringify(value));
   }
 
   // A page of the title and the text given, in HTML.
   static page(title: string, content: string, status = 200) {
-    return Answer.text(status, { 'content-type': 'text/html; charset=utf-8' }, `<!DOCTYPE html>\n<html lang="en"><title>${title}</title><body>${content}</body></html>\n`);
+    return SiteAnswer.text(status, { 'content-type': 'text/html; charset=utf-8' }, `<!DOCTYPE html>\n<html lang="en"><title>${title}</title><body>${content}</body></html>\n`);
   }
 
   // The file at path, as type.
   static file(path: string, type: string, headers: OutgoingHttpHeaders = {}) {
-    return Answer.streaming(200, { 'content-type': type, 'content-length': fs.statSync(path).size, ...headers }, fs.createReadStream(path));
+    return SiteAnswer.streaming(200, { 'content-type': type, 'content-length': fs.statSync(path).size, ...headers }, fs.createReadStream(path));
   }
 
   // The body as a stream, however it was given.

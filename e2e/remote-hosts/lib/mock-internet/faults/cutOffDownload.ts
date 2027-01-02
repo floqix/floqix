@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import { Answer } from '../web-server/answer.ts';
+import { SiteAnswer } from '../siteAnswer.ts';
 import { Fault } from './fault.ts';
 
 // The connection drops partway through each of the site's downloads, once so many bytes of
@@ -12,9 +12,9 @@ export class CutOffDownload extends Fault {
     this.after = after;
   }
 
-  async answer(ask: () => Promise<Answer>) {
+  async answer(ask: () => Promise<SiteAnswer>) {
     const whole = await ask();
-    return Answer.streaming(whole.status, whole.headers, Readable.from(this.start(whole.stream())));
+    return SiteAnswer.streaming(whole.status, whole.headers, Readable.from(this.start(whole.stream())));
   }
 
   // The start of body, as far as it comes, and then the error that takes the connection

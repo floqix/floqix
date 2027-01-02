@@ -1,5 +1,5 @@
-import { Answer } from '../../web-server/answer.ts';
-import type { SiteRequest } from '../../web-server/siteRequest.ts';
+import { SiteAnswer } from '../../siteAnswer.ts';
+import type { SiteRequest } from '../../siteRequest.ts';
 import { Site } from '../site.ts';
 import { ClaudeAccount } from './claudeAccount.ts';
 import { ModelReplies } from './model-replies/modelReplies.ts';
@@ -52,6 +52,6 @@ export class MockClaudeServer extends Site {
 
   // An error, as Anthropic's API answers one.
   private static error(status: number, type: string, message: string) {
-    return Answer.json({ type: 'error', error: { type, message }, request_id: 'req_test' }, status);
+    return SiteAnswer.json({ type: 'error', error: { type, message }, request_id: 'req_test' }, status);
   }
 }

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { test, type TestContext } from 'node:test';
-import { SiteRequest } from '../web-server/siteRequest.ts';
+import { SiteRequest } from '../siteRequest.ts';
 
 const FILE = 'What the hosts download.';
 
