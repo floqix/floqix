@@ -13,7 +13,7 @@ export class ContainerKind extends HostKind {
   // Docker publishes any port.
   readonly lowestPort = 1;
 
-  command(appKey: string, code: string, port: number, system: CommandSystem) {
-    return ContainerCommand.of(system, appKey, code, port);
+  command(appKey: string, code: string, port: number, system: CommandSystem, mount?: string) {
+    return ContainerCommand.of(system, appKey, code, port, mount);
   }
 }

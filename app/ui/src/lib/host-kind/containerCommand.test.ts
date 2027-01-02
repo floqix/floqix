@@ -46,6 +46,28 @@ test("it says the port only when it isn't 2222, which setup publishes the contai
   assert.deepEqual(said, [undefined, '-e FLOQIX_PORT=2223']);
 });
 
+test('it ends with the folder to mount, when there is one, between quotes that every shell takes', () => {
+  // Given
+  const mounts = [undefined, '/srv/My Code', 'C:\\Users\\me\\code', ''];
+
+  // When
+  const said = mounts.map((mount) => ContainerCommand.of(CommandSystems.DESKTOP, KEY, CODE, HostLine.DEFAULT_PORT, mount).split(`setup "${KEY}"`)[1]);
+
+  // Then
+  assert.deepEqual(said, ['', ' --mount "/srv/My Code"', ' --mount "C:\\Users\\me\\code"', ' --mount ""']);
+});
+
+test('it takes no folder whose path a shell would read as more than itself between those quotes', () => {
+  // Given
+  const paths = ['/srv/data', 'C:\\Users\\me\\100% "real"', '/srv/$data', '/srv/`data`', '/srv/data!'];
+
+  // When
+  const takes = paths.map(ContainerCommand.canMount);
+
+  // Then
+  assert.deepEqual(takes, [true, false, false, false, false]);
+});
+
 test('each has no line break, tab or other control character, which terminals stop to ask about', () => {
   // Given
   const systems = CommandSystems.ALL;
