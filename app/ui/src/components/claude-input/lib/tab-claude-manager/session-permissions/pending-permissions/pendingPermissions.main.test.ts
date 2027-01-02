@@ -7,7 +7,7 @@ import { Wait } from '../../../../../../../../host/src/test-helpers/wait.ts';
 import { AppMcpServer } from '../../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ToolPermissionAsk } from '../../../../../../lib/claude-client/interfaces/ToolPermissionAsk.main.ts';
 import { MockSavedTabs } from '../../../../../../services/session-store/mockSavedTabs.main.ts';
-import { AnsweredClaude } from '../answeredClaude.main.ts';
+import { AnswerRecordingClaude } from '../answerRecordingClaude.main.ts';
 import { SampleAsks } from '../sampleAsks.main.ts';
 import { SessionGrants } from '../sessionGrants.main.ts';
 import { PendingPermissions } from './pendingPermissions.main.ts';
@@ -28,7 +28,7 @@ const ACCESS: ToolPermissionAsk = {
 function pending() {
   const saved = new MockSavedTabs();
   saved.addProject({ id: 2, name: 'shop-api' });
-  const claude = new AnsweredClaude();
+  const claude = new AnswerRecordingClaude();
   const server = new AppMcpServer(() => {}, { tabId: MockSavedTabs.ON_TASK, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
   const shown: string[][] = [];
   const onAsk = () => shown.push(permissions.requests().map(({ id }) => id));

@@ -5,7 +5,7 @@ import os from 'node:os';
 import { test } from 'node:test';
 import { AppMcpServer } from '../../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { MockSavedTabs } from '../../../../../services/session-store/mockSavedTabs.main.ts';
-import { AnsweredClaude } from './answeredClaude.main.ts';
+import { AnswerRecordingClaude } from './answerRecordingClaude.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
 import { SessionPermissions } from './sessionPermissions.main.ts';
 
@@ -22,7 +22,7 @@ function allowReadForSession() {
   SessionPermissions.forget(TAB);
   const saved = new MockSavedTabs();
   const server = new AppMcpServer(() => {}, { tabId: TAB, sessions: saved.allSessions(), access: saved.projectAccess(), tasks: saved.savedTasks() });
-  const pending = SessionPermissions.pendingFor(TAB, new AnsweredClaude(), server, { cwd: os.tmpdir() }, () => {});
+  const pending = SessionPermissions.pendingFor(TAB, new AnswerRecordingClaude(), server, { cwd: os.tmpdir() }, () => {});
   pending.add('r1', SampleAsks.OUTSIDE_READ);
   pending.answer('r1', 'allow-session');
 }
