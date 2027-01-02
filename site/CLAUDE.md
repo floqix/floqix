@@ -82,7 +82,7 @@ As the user asked, the website lists every version's pull requests, each as one 
 
 The page follows each new release with nothing to change here, as the user asked. `downloads.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `downloads.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
-So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `downloads.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
+So nothing in `index.html` in the repository names the latest version, though the copy that's published does, as the release notes' script writes the newest one in (see "Release notes"); `downloads.js` points the release-notes links at the version's notes on `releases/`, not on GitHub. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `downloads.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
 
 ## Publishing
 
