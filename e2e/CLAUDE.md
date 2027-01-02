@@ -77,6 +77,8 @@ A test makes its folders and starts the app in them (`AppFolders.make(t).startAp
 
 The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/png/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the reference screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.
 
+The documentation's pictures of the app are taken through `lib/` as well, by the scenes in `app/doc/src/scenes/`, which start the app as a test does and take each picture with `App.picture` (see "The pictures" in `app/doc/CLAUDE.md`). So when you change what `App`, `AppFolders`, `Turn` or `HeldEvents` offers, run `npm run typecheck` in `app/doc/` too.
+
 Its files, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
 - `*.test.ts`: the tests.
@@ -127,7 +129,7 @@ The workflow uploads each system's `results/` from a failed run as an artifact, 
 
 ## On GitHub
 
-- As the user asked, the workflow runs on each pull request into `main`, on Windows and Linux, as it's opened and with each push to its branch, and the pull request merges once it passes (see "Worktrees" in the repository's `CLAUDE.md`). Nothing runs after the merge. It tests the branch merged with `main`, so it doesn't start while the two conflict. A pull request that changes only what the tests don't cover, such as notes or the website, has no run (`paths` in the workflow).
+- As the user asked, the workflow runs on each pull request into `main`, on Windows and Linux, as it's opened and with each push to its branch, and the pull request merges once it passes (see "Worktrees" in the repository's `CLAUDE.md`). Nothing runs after the merge. It tests the branch merged with `main`, so it doesn't start while the two conflict. A pull request that changes only what the tests don't cover, such as notes, the website or the documentation, has no run (`paths` in the workflow).
 - Once a day it runs on `main`, on all three systems, which catches what two pull requests break only together, and a problem on macOS alone, which can so take a day to show. It also runs on any branch when started by hand, from the Actions page or with `gh workflow run e2e.yml --ref <branch>`, such as to try a branch before its pull request.
 - Each run also has the tests of remote hosts, on Linux, in three parts beside the others, and a pull request merges once they pass too. In the daily run, their hosts get the latest version of Claude Code (see "Claude Code's version" in `remote-hosts/CLAUDE.md`). They don't count towards the coverage.
 - When the tests fail on `main`, the `issue` job opens an issue, "The end-to-end tests fail on main", with the tests that failed on each system and a link to the run, or comments on it while it's open. A run that a newer one cancels opens none, and when the macOS job is re-run for want of a runner (see below), only what failed in it is reported, not what failed before on the other systems again. Close it once the tests pass there again.

@@ -3,9 +3,10 @@
 #
 # - The pages, site/, with the release notes (releases/), the feed and the sitemap filled in
 #   from the releases on GitHub, and the newest version on the home page (see "Release notes"
-#   in site/CLAUDE.md). As the user asked, they're published only with a release, once
-#   release.yml has published it, or when the user says so, and never because a merge changed
-#   them. The website branch holds them as they were last published.
+#   in site/CLAUDE.md), and the documentation (docs/), built from app/doc/ (see the CLAUDE.md
+#   there). As the user asked, they're published only with a release, once release.yml has
+#   published it, or when the user says so, and never because a merge changed them. The
+#   website branch holds them as they were last published.
 # - What a host downloads, all of it as it was for the latest image of the container, so a
 #   merge that changes it doesn't publish it either: it goes out once host-image.yml has
 #   published the next image, with a version or when the user asks for one (see "Versions" in
@@ -19,13 +20,15 @@
 # Once it has deployed, it tells the search engines that take part in IndexNow, Bing among
 # them, which pages changed (see "IndexNow" in site/CLAUDE.md). The notes, the images'
 # provenance files, the summaries and the script that fills them in stay in the repository. A
-# pull request that changes any of it has the setup of an SSH host checked, and the pages
-# built, and deploys nothing.
+# pull request that changes any of it has the setup of an SSH host checked, the documentation
+# tested, and the pages built, and deploys nothing.
 name: website
 
 on:
+  # The end-to-end tests' lib/ is there as the documentation's pictures are taken with it, which
+  # its type check covers, and the two notes as its pages link to sections of them.
   pull_request:
-    paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', '.github/workflows/website.yml']
+    paths: ['site/**', 'app/host/**', '!app/host/**/*.md', '!app/host/toolbox/**', 'app/doc/**', '!app/doc/*.md', '!app/doc/.impeccable/**', 'e2e/lib/**', 'docs/guide.md', 'app/host/CLAUDE.md', '.github/workflows/website.yml']
   # It publishes only when it's started by hand, from its Actions page or with gh workflow run
   # website.yml: what a host downloads, as host-image.yml has it do once it has published an
   # image, and the pages too if it's asked for them, with -f pages=true, as release.yml asks
@@ -69,11 +72,12 @@ jobs:
   # Builds the website's pages, when they're to be published, and keeps them in the website
   # branch, which every deploy takes them from, so that one for what a host downloads leaves
   # them as they were last published. On a pull request, it only builds them, so a mistake in
-  # the script that fills the release notes in shows there rather than once they're published.
+  # the script that fills the release notes in, or in the documentation, shows there rather
+  # than once they're published.
   pages:
     if: github.event_name == 'pull_request' || inputs.pages
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     # One at a time on main, so the branch never ends up with the older of two.
     concurrency:
       group: website-pages-${{ github.ref }}
@@ -81,7 +85,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # With the whole history, which says when each page of the documentation last changed and
+      # which version came with that, but not the files of earlier commits, which are large.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-node@v7
         with:
@@ -103,6 +112,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node site/scripts/releaseNotes.mjs _site
+
+      - name: Install what the documentation is built with
+        working-directory: app/doc
+        run: npm ci
+
+      # Its tests follow every link in it, among others, so a page that links to what isn't
+      # there isn't published.
+      - name: Check the documentation
+        working-directory: app/doc
+        run: |
+          npm run typecheck
+          npm test
+
+      # After the release notes, as it adds its own pages to the sitemap they're in.
+      - name: Build the documentation
+        run: node app/doc/src/build.ts _site
 
       # The branch is made afresh each time, one commit, which names the one on main that the
       # pages are from, so it never grows.

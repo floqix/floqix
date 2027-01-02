@@ -1,5 +1,6 @@
 import type { DevTools } from './dev-tools/devTools.ts';
 import type { FoundElement } from './interfaces/FoundElement.ts';
+import type { PageFindOptions } from './interfaces/PageFindOptions.ts';
 import type { PageQuery } from './interfaces/PageQuery.ts';
 import type { Target } from './interfaces/Target.ts';
 import { Stillness } from './stillness.ts';
@@ -13,10 +14,11 @@ export class PageElements {
   // Finds what a query points at on the page (see Target), and says where it is
   // (FoundElement), in a list of one, or an empty list when nothing that shows has it; or,
   // for count, how many things it points at. Brought into view first when scroll asks and
-  // it's out of view, outside the window or scrolled out of sight in what holds it. It runs in
-  // the page, so it's sent as its source, and uses nothing from outside itself. What it leaves
-  // undefined, the page leaves out of what it sends back.
-  private static readonly PAGE_FIND = (query: PageQuery, scroll: boolean, count: boolean) => {
+  // it's out of the window or scrolled out of sight in what holds it, or when there's a
+  // revealMargin and it, or that much around it, is out of view in what it scrolls in, such as
+  // a dialog. It runs in the page, so it's sent as its source, and uses nothing from outside
+  // itself. What it leaves undefined, the page leaves out of what it sends back.
+  private static readonly PAGE_FIND = (query: PageQuery, { scroll = false, revealMargin, count = false }: PageFindOptions) => {
     // The styles of element, and of each element that holds it.
     const stylesOf = (element: Element) => {
       const styles = [getComputedStyle(element)];
@@ -78,6 +80,11 @@ export class PageElements {
     if (count) return all(query, document).length;
     const [element] = pick(all(query, document), query.nth);
     if (!element) return [];
+    if (revealMargin !== undefined && (element instanceof HTMLElement || element instanceof SVGElement)) {
+      element.style.scrollMargin = `${revealMargin}px`;
+      element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      element.style.scrollMargin = '';
+    }
     let box = element.getBoundingClientRect();
     if (scroll && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth || isScrolledAway(element, box))) {
       element.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -110,7 +117,13 @@ export class PageElements {
   // brought into view first when scroll asks.
   async locate(target: Target, { scroll = false }: { scroll?: boolean } = {}) {
     // As PAGE_FIND answers when it isn't counting.
-    return ((await this.page.evaluate(PageElements.pageFind(target, scroll, false))) as FoundElement[]).at(0);
+    return ((await this.page.evaluate(PageElements.pageFind(target, { scroll }))) as FoundElement[]).at(0);
+  }
+
+  // Brings what target points at into view, with margin around it, in all that it scrolls in, no
+  // further than it takes.
+  async reveal(target: Target, margin: number) {
+    await this.page.evaluate(PageElements.pageFind(target, { revealMargin: margin }));
   }
 
   // Where each of what target points at is now, its nth aside.
@@ -123,7 +136,7 @@ export class PageElements {
   // How many of what target points at show now, its nth aside.
   async count(target: Target) {
     // As PAGE_FIND answers when it's counting.
-    return (await this.page.evaluate(PageElements.pageFind(target, false, true))) as number;
+    return (await this.page.evaluate(PageElements.pageFind(target, { count: true }))) as number;
   }
 
   // A check for a wait (see Wait.until), which finds what target points at once it has
@@ -169,7 +182,7 @@ export class PageElements {
   // is mostly drawn by then, so only a page that draws slowly makes the next one later.
   private async locateInNewFrame(target: Target, { scroll = false }: { scroll?: boolean } = {}) {
     const look = `(window.e2eFrameDrawn ?? Promise.resolve()).then(() => {
-      const found = ${PageElements.pageFind(target, scroll, false)};
+      const found = ${PageElements.pageFind(target, { scroll })};
       window.e2eFrameDrawn = ${PageElements.FRAME_DRAWN};
       return found;
     })`;
@@ -189,8 +202,8 @@ export class PageElements {
   }
 
   // PAGE_FIND's call for target, for the page to run.
-  private static pageFind(target: Target, scroll: boolean, count: boolean) {
-    return `(${PageElements.PAGE_FIND.toString()})(${JSON.stringify(PageElements.query(target))}, ${scroll}, ${count})`;
+  private static pageFind(target: Target, options: PageFindOptions) {
+    return `(${PageElements.PAGE_FIND.toString()})(${JSON.stringify(PageElements.query(target))}, ${JSON.stringify(options)})`;
   }
 
   // target as the page reads it (see PageQuery).

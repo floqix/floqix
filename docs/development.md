@@ -1,6 +1,6 @@
 # Working on Floqix
 
-How to run, change, and test Floqix from its source. The [README](../README.md) says what it is, and the [guide](guide.md) what each part of it does.
+How to run, change, and test Floqix from its source. The [README](../README.md) says what it is, and the [docs](../app/doc/pages/index.md) what each part of it does.
 
 ## Run it
 
@@ -66,15 +66,28 @@ The toolbox runs all of these but the last in a Linux container, the same way on
 docker compose -f app/host/toolbox/compose.yaml run --rm toolbox test
 ```
 
+## The documentation
+
+[`app/doc/`](../app/doc/) has the docs: their pages in Markdown, their pictures, and the program that makes a website of them. Its commands run there, after an `npm install` of its own.
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Shows the pages as the website will, at `http://localhost:4000/docs/`. After a change, reload the page. |
+| `npm test` | Runs the unit tests, and checks every link on every page. |
+| `npm run typecheck` | Checks the types. |
+| `npm run pictures` | Takes the pictures of the app again, from what `npm run build` made in `app/ui/`. |
+
+GitHub builds the pages for each pull request that changes them, and publishes them with the website at each release.
+
 ## What's in the repository
 
 | Folder | What it has |
 | --- | --- |
 | [`app/ui/`](../app/ui/) | The desktop app, in Electron, React, and TypeScript |
 | [`app/host/`](../app/host/) | The host server, and what installs it in a container or on an SSH host |
-| [`app/doc/`](../app/doc/) | Where the documentation will go. Until it's written, the manual is the [guide](guide.md) |
+| [`app/doc/`](../app/doc/) | The documentation, with its pictures and the program that builds its pages |
 | [`e2e/`](../e2e/) | The end-to-end tests |
 | [`site/`](../site/) | The website, [floqix.com](https://floqix.com/), in plain HTML, CSS, and JavaScript |
-| [`docs/`](.) | This page, the guide, the screenshots, and the logo |
+| [`docs/`](.) | This page, the [guide](guide.md), which has what the docs have no page for yet, the screenshots, and the logo |
 
 How each part works, and why it's built that way, is in the `CLAUDE.md` in its folder, which Claude Code reads as it works there. Start with [`CLAUDE.md`](../CLAUDE.md) at the root and [`app/ui/CLAUDE.md`](../app/ui/CLAUDE.md). The code's style is in the [`coding-style`](../.claude/skills/coding-style/SKILL.md) skill.

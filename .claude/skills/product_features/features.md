@@ -2,7 +2,7 @@
 
 How much each of Floqix's features counts with someone choosing an app for Claude Code, from the top down, in the places that [SKILL.md](SKILL.md) gives them.
 
-What a feature does in full, with each of its limits, is in `docs/guide.md`. Where the two disagree, the code is right.
+What a feature does in full, with each of its limits, is in the documentation, in `app/doc/pages/`, and for what that has no page for yet, in `docs/guide.md`. Where they disagree, the code is right.
 
 ## Lead
 
