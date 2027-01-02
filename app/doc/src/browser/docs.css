@@ -75,7 +75,7 @@ a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 img { display: block; max-width: 100%; height: auto; }
-code, pre, kbd { font-family: "Geist Mono", ui-monospace, monospace; }
+code, pre { font-family: "Geist Mono", ui-monospace, monospace; }
 ol[role="list"], ul[role="list"] { list-style: none; }
 .icon { flex: none; display: block; }
 
@@ -138,7 +138,7 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .search-results .excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .search-results mark { background: none; color: var(--ink); font-weight: 650; }
 .search-results li a:hover { background: var(--hover); }
-.search-results [aria-selected="true"] a { background: var(--soft); }
+.search-results li[aria-selected="true"] a { background: var(--soft); }
 .search-results p:not(:empty) { padding: .75rem; color: var(--muted); }
 
 /* Every page, at the left. */
@@ -334,7 +334,7 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
 
 .start { display: grid; gap: 1.25rem 2.5rem; margin-top: 1.5rem; counter-reset: start; }
 .start li { padding-left: 2.75rem; counter-increment: start; }
-.start li::before { content: counter(start); position: absolute; left: 0; top: .1875rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; }
+.start li::before { content: counter(start); position: absolute; left: 0; top: .1875rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: .9375rem; font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; }
 .start a, .topics a { font-weight: 600; }
 .start a { display: inline-flex; align-items: center; gap: .125rem; min-height: 2.25rem; }
 /* The one thing to do first is the page's one button. */
@@ -379,8 +379,9 @@ footer .updated { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; max-width
   .search, .theme, .copy { display: none; }
 }
 
-/* Where the sections don't fit beside the page, they're at its start. */
-@media (width < 73.75rem) {
+/* Where the sections beside a page would leave it too narrow for its tables' columns, they're at its
+   start. */
+@media (width < 76.25rem) {
   .page { grid-template-columns: minmax(0, 44rem); }
   .page > .sections { grid-column: 1; grid-row: auto; position: static; max-height: none; margin-top: 1.625rem; padding: 1rem 1.25rem .875rem; border-radius: 12px; background: var(--hover); font-size: .9375rem; }
   .sections p { margin-bottom: .25rem; font-size: inherit; }
