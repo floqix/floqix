@@ -198,7 +198,7 @@ ol[role="list"], ul[role="list"] { list-style: none; }
 .body > p:first-child { margin-top: 1rem; }
 .body > p, .body > ul, .body > ol:not(.steps) { max-width: var(--measure); }
 .body p + p, .body p + ul, .body p + ol, .body ul + p, .body ol + p, .body dl + p { margin-top: .75rem; }
-.body figure + p, .body .code + p, .body .note + p, .body table + p, .body table + ul, .body .with-icons + p { margin-top: 1.25rem; }
+.body :is(figure, .code, .note, table, .with-icons) + :is(p, ul) { margin-top: 1.25rem; }
 .body p + .steps { margin-top: 1.5rem; }
 .body .steps + p { margin-top: 2rem; }
 .body h2 + figure, .body h2 + .names, .body h2 + table { margin-top: 1.25rem; }
