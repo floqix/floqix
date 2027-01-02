@@ -6,14 +6,14 @@ import type { Page } from './pages/page/page.ts';
 // that someone who searches for a step or a setting gets to its place on the page.
 export class SearchablePage {
   private readonly page: Page;
-  // The page's group, such as How-to guides.
-  private readonly group: string;
+  // What the page is listed under, such as Hosts.
+  private readonly place: string;
   private readonly html: string;
 
   // html is the page's body.
-  constructor(page: Page, group: string, html: string) {
+  constructor(page: Page, place: string, html: string) {
     this.page = page;
-    this.group = group;
+    this.place = place;
     this.html = html;
   }
 
@@ -23,7 +23,7 @@ export class SearchablePage {
     // that's nothing.
     const [intro, ...sections] = `\n${this.html}`.split(/(?=<h[23] id=)/);
     return [
-      { title, place: this.group, url, text: `${lead} ${Html.text(intro)}`.trim() },
+      { title, place: this.place, url, text: `${lead} ${Html.text(intro)}`.trim() },
       ...sections.map((section) => {
         const [, anchor, heading, content] = /^<h[23] id="([^"]*)">(.*?)<\/h[23]>([\s\S]*)$/.exec(section) ?? [];
         return { title: Html.text(heading), place: title, url: `${url}#${anchor}`, text: Html.text(content) };

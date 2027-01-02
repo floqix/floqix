@@ -253,7 +253,7 @@ Electron's, Chromium's and web.dev's words, as the app runs on the first two and
 
 - **key**: a key on the keyboard, an SSH key, or the key of a map or a React list. Never what a task goes by.
 - **host**: a machine that sessions run on. In a URL, it's the hostname and port.
-- **guide**: one of the docs' how-to guides. The guide, on GitHub, is `docs/guide.md`, which has what the docs have no page for yet.
+- **guide**: one of the docs' how-to guides. The guide, on GitHub, is `docs/guide.md`, which says what Floqix stores and sends, and what isn't built yet.
 - **container**: Docker's. What Add a container adds is a container, and the machine under it is that container's host.
 - **tab**: one of a row that switches what a panel shows, or the Tab key. The code also calls an open session a `Tab`, from before the app called it a session: keep that in the code, and never show it.
 - **agent**: who works in a session is Claude, one that Claude starts is a subagent, and ssh's is the SSH agent.

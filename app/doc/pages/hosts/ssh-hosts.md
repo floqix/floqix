@@ -8,7 +8,7 @@ Floqix can run Claude Code on a Linux server and show its sessions beside your l
 - [x] **OpenSSH's server.** Installed there, but not necessarily running. If it's missing, the command says how to install it.
 - [x] **User who can run sudo.** Claude works as this user, with its files and tools. It has to be one of the server's own users, not one from a directory service such as LDAP.
 - [x] **Open port.** The server has to allow inbound connections from your laptop on TCP port 2222, or on another one from 1024 up.
-- [x] **Claude account.** To sign in with on the server. You can [use an API key](../containers-and-ssh-hosts.md#claudes-sign-in-on-a-host) instead.
+- [x] **Claude account.** To sign in with on the server. You can [use an API key](../hosts.md#claudes-sign-in-on-a-host) instead.
 
 ## Connect the server
 
@@ -66,11 +66,11 @@ Floqix can run Claude Code on a Linux server and show its sessions beside your l
 
    ![The sidebar, where the project has the server's name beside it, and its session under it.](../../images/ssh-session.webp)
 
-You can now close Floqix or your laptop, and Claude goes on until it's done or needs you. [What keeps going](../containers-and-ssh-hosts.md#what-keeps-going-without-floqix) says what waits until you're back.
+You can now close Floqix or your laptop, and Claude goes on until it's done or needs you. [What keeps going](../hosts.md#what-keeps-going-without-floqix) says what waits until you're back.
 
 ## If it doesn't connect
 
-Look for the message that Floqix shows as you add the server. Once it's connected, the [Hosts page](../containers-and-ssh-hosts.md#the-hosts-page) says what's wrong with it, and **Reconnect** there fixes a lost connection or sign-in.
+Look for the message that Floqix shows as you add the server. Once it's connected, the [Hosts page](../hosts.md#the-hosts-page) says what's wrong with it, and **Reconnect** there fixes a lost connection or sign-in.
 
 ### Couldn't resolve the hostname
 

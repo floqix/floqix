@@ -54,7 +54,8 @@ export abstract class Scene {
   private static readonly NARROW_PARTS_WINDOW = { width: App.NARROWEST, height: 800 };
   private static readonly PARTS_PADDING = 16;
 
-  private static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
+  // The folder of the documentation's pictures.
+  protected static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
   // The row at the end of a conversation while Claude works, whose timer counts.
   private static readonly THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
   // The models that Claude Code offers, as it describes them, and the levels they work at.
@@ -71,6 +72,11 @@ export abstract class Scene {
   abstract readonly name: string;
 
   private readonly endings: (() => unknown)[] = [];
+
+  // Whether it can be played on this system, as almost every scene can on any.
+  canPlay() {
+    return true;
+  }
 
   // Takes every picture of the scene, then closes its app and deletes its folders.
   async take() {
@@ -96,10 +102,11 @@ export abstract class Scene {
     fs.writeFileSync(path.join(Scene.IMAGES, `${name}.webp`), picture);
   }
 
-  // Takes the dialog that's open, or only the parts of it that frame is of, with frame's ring, then
-  // again as narrow screens get it. The window then has room for any dialog.
+  // Takes the dialog that's open, the one on top when there are two, or only the parts of it that
+  // frame is of, with frame's ring, then again as narrow screens get it. The window then has room for
+  // any dialog.
   protected async dialogPicture(app: App, name: string, { of: parts, ...ring }: PictureFrame) {
-    const of = parts ?? [{ selector: '[role="dialog"]' }];
+    const of = parts ?? [{ selector: '[role="dialog"]', nth: -1 }];
     await app.resize(Scene.NARROW_DIALOG_WINDOW.width, Scene.NARROW_DIALOG_WINDOW.height);
     await this.picture(app, `${name}-narrow`, { of, padding: parts ? Scene.DIALOG_PADDING : -Scene.DIALOG_INSET, ...ring });
     await app.resize(Scene.DIALOG_WINDOW.width, Scene.DIALOG_WINDOW.height);

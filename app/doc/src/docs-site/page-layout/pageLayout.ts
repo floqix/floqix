@@ -1,4 +1,5 @@
 import { Html } from '../html.ts';
+import type { ListedPage } from '../pages/interfaces/ListedPage.ts';
 import { Pages } from '../pages/pages.ts';
 import { Repository } from '../repository.ts';
 import type { PageParts } from './PageParts.ts';
@@ -103,17 +104,22 @@ ${this.metadata()}`;
     return `<button class="theme" type="button" aria-label="Dark theme" aria-pressed="false">${icons.html('moon')}${icons.html('sun')}</button>`;
   }
 
-  // Every page, in its group. On a narrow screen it's a popover, which the header's menu button
-  // opens with no script.
+  // Every page, in its group, with its sub pages under it. On a narrow screen it's a popover, which the
+  // header's menu button opens with no script.
   private pageList() {
-    const { page, pages } = this.parts;
-    const groups = pages.groups.map((group, position) => {
-      const items = group.pages.map((other) => `<li><a href="${this.url(other.url)}"${other === page ? ' aria-current="page"' : ''}>${Html.escape(other.title)}</a></li>`);
-      return `<p id="group-${position}">${Html.escape(group.name)}</p>\n<ul role="list" aria-labelledby="group-${position}">${items.join('')}</ul>`;
+    const groups = this.parts.pages.groups.map(({ name, pages }, position) => {
+      const items = pages.map((listed) => this.pageItem(listed));
+      return `<p id="group-${position}">${Html.escape(name)}</p>\n<ul role="list" aria-labelledby="group-${position}">${items.join('')}</ul>`;
     });
     return `<nav class="pages" id="pages" aria-label="Docs" popover>
 ${groups.join('\n')}
 <div class="pages-more">${this.links()}${this.themeSwitch()}</div>
 </nav>`;
+  }
+
+  private pageItem({ page, name, subpages }: ListedPage): string {
+    const link = `<a href="${this.url(page.url)}"${page === this.parts.page ? ' aria-current="page"' : ''}>${Html.escape(name)}</a>`;
+    const list = subpages.length > 0 ? `<ul role="list">${subpages.map((subpage) => this.pageItem(subpage)).join('')}</ul>` : '';
+    return `<li>${link}${list}</li>`;
   }
 }

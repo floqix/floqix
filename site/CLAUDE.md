@@ -6,7 +6,7 @@ The Floqix website: a home page and the release notes (`releases/`), in plain HT
 
 Study the app first, so you understand its features as they are today, not as the page or your memory has them. As the user asked:
 
-- Read `PRODUCT.md`, which says what Floqix is and has the words every page says it in, the documentation (`app/doc/pages/`) and `docs/guide.md`, which say what each part of the app does and where it stops, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
+- Read `PRODUCT.md`, which says what Floqix is and has the words every page says it in, the documentation (`app/doc/pages/`), which says what each part of the app does and where it stops, `docs/guide.md`, which says what it stores and sends and what isn't built yet, and `app/ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
 - Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`), as any of these can lag behind them.
 - Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
 - Before you change the headline, the subheadline, a picture, or which features the page shows and in what order, read the `product_features` skill (`.claude/skills/product_features/SKILL.md`). It says how much each feature counts, and which ones can't lead.

@@ -4,29 +4,24 @@ import type { AppFolders } from '../../../../e2e/lib/app-folders/appFolders.ts';
 import { HeldEvents } from '../../../../e2e/lib/held-events/heldEvents.ts';
 import { ProjectCopies } from '../../../../e2e/lib/projectCopies.ts';
 import { Turn } from '../../../../e2e/lib/turn.ts';
+import { ChangelogPlugin } from './changelogPlugin.ts';
 import { Scene } from './scene.ts';
 import { Shop } from './shop.ts';
+import { StagedSkill } from './stagedSkill.ts';
 
-// Your skills, MCP servers and plugins: the skills as you add them on the Skills page, a project's
-// page, where each is on or off, a skill that's out of sync in your projects once you've changed it,
-// your MCP servers, and the + menu's skills in a session. The MCP servers and the plugin are the
-// mock claude's.
+// Your skills: as you add them on the Skills page, on a project's page, where each is on or off beside
+// your MCP servers and plugins, which are the mock claude's, one that's out of sync in your projects
+// once you've changed it, and the + menu's skills in a session.
 export class SkillsScene extends Scene {
   readonly name = 'skills';
 
-  // The folder of the shop's skills, and each skill in it, with what it's for.
+  // The folder of the shop's skills, and the skills in it.
   private static readonly LIBRARY = 'team-skills';
-  private static readonly SKILLS = new Map([
-    ['deploy-preview', 'Puts a branch on a preview server and checks each page.'],
-    ['style-guide', "Checks what customers read against the shop's style guide."],
-    ['write-tests', 'Writes tests for a change, in the style of those around it.'],
-  ]);
-  // The skill that you change once your projects have it, and when the one on the local machine got it.
-  private static readonly CHANGED = 'write-tests';
+  private static readonly DEPLOY_PREVIEW = new StagedSkill('deploy-preview', 'Puts a branch on a preview server and checks each page.');
+  private static readonly STYLE_GUIDE = new StagedSkill('style-guide', "Checks what customers read against the shop's style guide.");
+  private static readonly WRITE_TESTS = new StagedSkill('write-tests', 'Writes tests for a change, in the style of those around it.');
+  // When the project on the local machine got the skill that you change after that.
   private static readonly SYNCED_AT = App.NOW - 6 * 86_400_000;
-  // The skill of the mock claude's plugin that the app copies, where Claude Code would install it (see
-  // mockClaudePlugins.main.ts in app/ui/src/lib/customizations/claude-plugins/).
-  private static readonly PLUGIN_SKILL = ['home', '.claude', 'plugins', 'cache', 'acme-tools', 'changelog', '0.4.0', 'skills', 'changelog', 'SKILL.md'];
 
   private static readonly SKILLS_ROW = { selector: 'nav button', name: 'Skills' };
   private static readonly HEADING = { selector: 'main h1' };
@@ -34,8 +29,6 @@ export class SkillsScene extends Scene {
   private static readonly TABS = { selector: 'main [role="tablist"]' };
   private static readonly TAB_PANEL = { selector: 'main [role="tabpanel"]' };
   private static readonly ADD_SKILLS = { selector: 'main button', name: 'Add skills' };
-  // The way back to the list, from the page that a row of it opens.
-  private static readonly BACK = { selector: 'main button', name: 'Skills' };
   // The skills found in the folder picked, in the dialog that Add skills opens, and its button.
   private static readonly FOUND_SKILLS = { selector: '[role="dialog"] div:has(> div > div > label)' };
   private static readonly ADD_FOUND = { selector: '[role="dialog"] button', name: 'Add 3 skills' };
@@ -46,19 +39,18 @@ export class SkillsScene extends Scene {
   private static readonly MENU = { selector: '[role="menu"]' };
 
   protected async play(folders: AppFolders) {
-    for (const name of SkillsScene.SKILLS.keys()) SkillsScene.writeSkill(folders, name, 'Go through it step by step.');
-    folders.write(SkillsScene.PLUGIN_SKILL, SkillsScene.skillFile('changelog', 'Keeps the changelog up to date.', 'Add a line for each commit.'));
+    for (const skill of [SkillsScene.DEPLOY_PREVIEW, SkillsScene.STYLE_GUIDE, SkillsScene.WRITE_TESTS]) skill.write(folders, [SkillsScene.LIBRARY], 'Go through it step by step.');
+    ChangelogPlugin.install(folders);
     Shop.open(folders, [{ title: 'Accept gift cards', projectId: Shop.SHOP }]);
     const args = [...new HeldEvents(folders, []).args, `--pick-folder=${folders.folder(SkillsScene.LIBRARY)}`];
     const app = await Scene.startApp(folders, { args, claude: [new Turn().reply('Done.').lines] }, Scene.STEP_WINDOW_WIDTH, 800);
     await Shop.connect(app);
     await this.takeAdding(app);
     await this.takeProjectPage(app);
-    await SkillsScene.turnOff(app, 'search', ['write-tests']);
-    await SkillsScene.turnOff(app, 'shop', ['style-guide']);
+    await SkillsScene.turnOff(app, 'search', [SkillsScene.WRITE_TESTS.name]);
+    await SkillsScene.turnOff(app, 'shop', [SkillsScene.STYLE_GUIDE.name]);
     await SkillsScene.changeSkill(folders);
     await this.takeResync(app);
-    await this.takeMcpServers(app);
     await this.takeSession(app);
   }
 
@@ -75,7 +67,7 @@ export class SkillsScene extends Scene {
 
   // Turns a skill and an MCP server off in the project in the container, on its page.
   private async takeProjectPage(app: App) {
-    await SkillsScene.turnOff(app, 'orders', ['style-guide', 'notes-db']);
+    await SkillsScene.turnOff(app, 'orders', [SkillsScene.STYLE_GUIDE.name, 'notes-db']);
     await app.waitForCount({ name: 'Synced', within: SkillsScene.TAB_PANEL }, 5);
     await app.resize(Scene.PAGE_WINDOW_WIDTH, 900);
     // Each ends with a row, rather than halfway through the next.
@@ -87,7 +79,7 @@ export class SkillsScene extends Scene {
 
   // Resyncs the skill that you've changed, from its row on the Skills page.
   private async takeResync(app: App) {
-    const row = { selector: 'main button', pattern: new RegExp(`^${SkillsScene.CHANGED}`) };
+    const row = { selector: 'main button', pattern: new RegExp(`^${SkillsScene.WRITE_TESTS.name}`) };
     await app.click(SkillsScene.SKILLS_ROW);
     const status = { name: '2 out of sync', within: row };
     await app.find(status);
@@ -97,16 +89,6 @@ export class SkillsScene extends Scene {
     await app.find(SkillsScene.RESYNC);
     await app.waitUntilGone({ name: 'Checking…' });
     await this.partsPicture(app, 'skill-projects', { of: [SkillsScene.TABS, { selector: 'main table' }], ring: [SkillsScene.RESYNC] });
-  }
-
-  // Takes your MCP servers, from the page of the skill that was resynced.
-  private async takeMcpServers(app: App) {
-    await app.click(SkillsScene.BACK);
-    await app.click({ selector: '[role="tab"]', pattern: /^MCP servers/ });
-    await app.find({ name: 'Needs sign-in' });
-    await app.resize(Scene.PAGE_WINDOW_WIDTH, 600);
-    await this.picture(app, 'mcp-servers', { ...Scene.PANEL, height: 446 });
-    await this.narrowPicture(app, 'mcp-servers', 516);
   }
 
   // Shows the skills that can be installed in a session in the local project, in its + menu.
@@ -122,10 +104,10 @@ export class SkillsScene extends Scene {
   // Changes one of the shop's skills, which the project on the local machine got some days ago.
   private static async changeSkill(folders: AppFolders) {
     const copies = new ProjectCopies(folders, 'shop');
-    const id = `skills/${SkillsScene.CHANGED}`;
+    const id = `skills/${SkillsScene.WRITE_TESTS.name}`;
     await copies.made(id);
     copies.setSyncedAt(id, SkillsScene.SYNCED_AT);
-    SkillsScene.writeSkill(folders, SkillsScene.CHANGED, 'Write the test first, and see it fail.');
+    SkillsScene.WRITE_TESTS.write(folders, [SkillsScene.LIBRARY], 'Write the test first, and see it fail.');
   }
 
   // Opens the page of the project named project, from its menu in the sidebar, and turns off what
@@ -142,14 +124,5 @@ export class SkillsScene extends Scene {
   // The switch of what's called name, on a project's page.
   private static switchOf(name: string) {
     return { selector: '[role="switch"]', name };
-  }
-
-  // Writes the shop's skill named name, with its instructions.
-  private static writeSkill(folders: AppFolders, name: string, instructions: string) {
-    folders.write([SkillsScene.LIBRARY, name, 'SKILL.md'], SkillsScene.skillFile(name, SkillsScene.SKILLS.get(name) ?? '', instructions));
-  }
-
-  private static skillFile(name: string, description: string, instructions: string) {
-    return `---\nname: ${name}\ndescription: ${description}\n---\n\n${instructions}\n`;
   }
 }

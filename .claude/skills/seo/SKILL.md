@@ -73,7 +73,7 @@ Words on the page:
 
 Adding pages: one page can rank for its brand and a few phrases. Ranking for many more phrases takes pages written for them. Each of these is a real page only if the user wants it, and only with true, first-hand content:
 
-- **The documentation,** at https://floqix.com/docs/, has a page for each feature, and a how-to guide for each thing that people search for how to do, titled in their words: "Run Claude Code on a remote server over SSH". `app/doc/CLAUDE.md` lists those still to come, and says how to write one. Each is a Markdown file, and the build gives it its title, description, canonical link, structured data and place in the sitemap. A setting gets a page of its own only where people search for it.
+- **The documentation,** at https://floqix.com/docs/, has a page for each page of the app, with sub pages for its parts, and a how-to guide for what people search for how to do, titled in their words: "Run Claude Code on a remote server over SSH". `app/doc/CLAUDE.md` says which pages there are, how to write one, and what's still to come. A page that moves leaves a redirect at its old URL (`redirects.json` there). Each is a Markdown file, and the build gives it its title, description, canonical link, structured data and place in the sitemap. A setting gets a page of its own only where people search for it.
 - **The release notes,** at `/releases/`, mirror the releases, which gives the site fresh dates.
 - **A comparison page,** which the site doesn't have, would be fair and dated, and say where the other is better.
 

@@ -122,7 +122,7 @@ It runs on the developer's laptop, beside their editor and terminal, and uses th
 - **The app has to be open** for a queued message, a task or a session waiting its turn to start.
 - **It has no** terminal, editor, file tree, phone app, schedules, plan mode or dark theme, and it doesn't commit, push or merge: Claude does, and the app lists what it made.
 
-`features.md` has the limits of each feature, and the documentation what they mean for someone who uses it, with `docs/guide.md` for what it has no page for yet.
+`features.md` has the limits of each feature, and the documentation what they mean for someone who uses it. `docs/guide.md` says what Floqix stores and sends, and what isn't built yet.
 
 ## Brand Commitments
 

@@ -9,22 +9,26 @@ Floqix is a desktop app for Claude Code. These pages show what each part of it d
 1. [Install Floqix](install.md): On Windows, macOS, or Linux.
 2. [Start your first session](install.md#start-your-first-session): Choose a folder and give Claude something to do.
 
-## Features
+## In the app
 
-- [Containers and SSH hosts](containers-and-ssh-hosts.md): Run Claude Code in Docker or on a Linux server.
+- [Sessions](sessions.md): Work with Claude, and see which sessions need you.
+  - [Messages](sessions/messages.md)
+  - [Permissions](sessions/permissions.md)
+  - [Queue messages](sessions/queue-messages.md)
+  - [Fork or roll back](sessions/fork-or-roll-back.md)
+  - [Subagents and commands](sessions/subagents-and-background-commands.md)
+  - [Side panel](sessions/side-panel.md)
+- [Projects](projects.md): Give Claude a folder to work in, on your local machine or on a host.
+  - [Concurrent sessions](projects/concurrent-sessions.md)
 - [Tasks](tasks.md): Write work down once, and have Claude start on it.
-- [Skills, MCP servers, and plugins](skills-mcp-servers-and-plugins.md): Choose which ones Claude has in each project.
+  - [Work through a list](tasks/task-list.md)
+- [Hosts](hosts.md): Run Claude Code in a container or on an SSH host.
+  - [Containers](hosts/containers.md)
+  - [SSH hosts](hosts/ssh-hosts.md)
+- [Skills](skills.md): Choose the skills, MCP servers, and plugins that Claude has in each project.
+  - [MCP servers](skills/mcp-servers.md)
+  - [Plugins](skills/plugins.md)
+- [Performance](performance.md): Find out what makes Floqix slow.
+- [Settings](settings.md): Update Floqix, see how much of your plan is used, and find every other setting.
 
-Permission prompts, forks, rollbacks, and the side panel don't have a page yet. The [guide on GitHub](../../../docs/guide.md) covers them.
-
-## How-to guides
-
-- [Run Claude Code on a remote server over SSH](guides/claude-code-over-ssh.md)
-- [Run Claude Code in a Docker container](guides/claude-code-in-docker.md)
-- [Give Claude Code a list of tasks to work through](guides/task-list.md)
-- [Limit how many Claude Code sessions run at once](guides/limit-concurrent-sessions.md)
-- [Queue a message while Claude Code is working](guides/queue-messages.md)
-
-## Reference
-
-- [All settings](settings.md): What each one does, its choices and default, and where it is.
+The [guide on GitHub](../../../docs/guide.md) says what Floqix stores and sends, and what isn't built yet.
