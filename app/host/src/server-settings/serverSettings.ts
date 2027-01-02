@@ -56,6 +56,10 @@ export class ServerSettings {
   // container. An SSH host's is the user's own, for them to update.
   static readonly UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
 
+  // Whether a mock takes the place of claude (see ClaudeCliProvider), as in a test that runs the
+  // whole program.
+  static readonly MOCK_CLAUDE = Boolean(process.env.HOST_SERVER_MOCK_CLAUDE);
+
   // The version that packaging/pack.sh packed these files as, in a file beside src/, or null
   // when they weren't packed by it, as those in the image aren't.
   private static installedVersion() {

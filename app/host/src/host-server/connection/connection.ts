@@ -53,7 +53,7 @@ export class Connection implements Listener {
     });
     input.on('close', () => {
       processes.detachAll(this);
-      options.health?.leave(this);
+      options.health.leave(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { ProcessEventLostEvent } from '../bus-events/processEventLostEvent.ts';
 import { EventBus } from '../event-bus/eventBus.ts';
-import { MockHealthChecks } from '../health-checks/mockHealthChecks.ts';
+import { MockHealthChecks } from './health-checks/mockHealthChecks.ts';
 import { HostHealth } from './hostHealth.ts';
 import type { ApiCheckResult } from '../protocol/interfaces/ApiCheckResult.ts';
 import type { HealthCheckResult } from '../protocol/interfaces/HealthCheckResult.ts';

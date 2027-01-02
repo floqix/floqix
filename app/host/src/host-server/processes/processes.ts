@@ -15,8 +15,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
 import { MessageReceivedEvent } from '../../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../../bus-events/processEventLostEvent.ts';
-import type { ClaudeCli } from '../../claude-cli/claudeCli.ts';
-import type { ClaudeInstaller } from '../../claude-installer/claudeInstaller.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
+import { ClaudeCliProvider } from '../claude-cli/claudeCliProvider.ts';
+import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
+import { ClaudeInstallerProvider } from '../claude-installer/claudeInstallerProvider.ts';
 import { EventBus } from '../../event-bus/eventBus.ts';
 import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { InputOrder } from './inputOrder.ts';
@@ -34,10 +36,8 @@ import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import type { ProcessEventBody } from '../../protocol/interfaces/ProcessEventBody.ts';
 import { Protocol } from '../../protocol/protocol.ts';
-import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
-import { RealClaudeInstaller } from '../../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../../protocol/refusal.ts';
-import { ServerEnvironment } from '../../server-environment/serverEnvironment.ts';
+import { ServerEnvironment } from '../serverEnvironment.ts';
 import { SessionStatePublisher } from './sessionStatePublisher.ts';
 
 export class Processes {
@@ -55,8 +55,8 @@ export class Processes {
   // from their files, and those started since.
   constructor({
     dataDir,
-    claude = new RealClaudeCli(),
-    claudeInstaller = new RealClaudeInstaller(),
+    claude,
+    claudeInstaller = ClaudeInstallerProvider.get(),
     browser = '/usr/local/bin/host-server-browser',
     eventBus = new EventBus(),
     log = () => {},
@@ -161,7 +161,7 @@ export class Processes {
     if (links) proc.links = new BrowserLinks();
     if (copies) proc.copies = copies;
     if (claude) proc.claude = claude;
-    const cli = claude ? new RealClaudeCli(claude.program) : this.claude;
+    const cli = claude ? ClaudeCliProvider.get(claude.program) : this.claude;
     const pluginArgs = plugin ? ['--plugin-dir', this.files.writePlugin(name, plugin)] : [];
     const child = cli.start([...this.copiesArgs(proc), ...args, ...pluginArgs], cwd, { ...this.environmentOf(proc), ...SessionStatePublisher.ENVIRONMENT });
     this.run(proc, child);

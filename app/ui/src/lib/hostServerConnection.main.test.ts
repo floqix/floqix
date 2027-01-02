@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { TestSocket } from '../../../host/src/test-helpers/testSocket.ts';
-import { MockHostServerUpdater } from '../../../host/src/host-server-updater/mockHostServerUpdater.ts';
+import { MockHostServerUpdater } from '../../../host/src/host-server/host-server-updater/mockHostServerUpdater.ts';
 import { EventRecorder } from '../../../host/src/test-helpers/eventRecorder.ts';
 import { HostServerConnection } from './hostServerConnection.main.ts';
 import { TestHostServer } from './testHostServer.main.ts';

@@ -1,6 +1,6 @@
 // host-server authorize <key>: authorizes an app's key on the host server's own SSH server, as
 // setup runs it, in the container or on an SSH host, and prints the server's host key.
-import { AppKey } from '../../app-key/appKey.ts';
+import { AppKey } from '../appKey.ts';
 import { PairingCodes } from '../../pairing-codes/pairingCodes.ts';
 import { PairingCode } from '../../pairing-codes/pairing-code/pairingCode.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';

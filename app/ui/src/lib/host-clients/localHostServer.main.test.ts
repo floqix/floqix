@@ -14,7 +14,7 @@ import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 
 const HOST = path.join(import.meta.dirname, '..', '..', '..', '..', 'host', 'src');
-const MOCK_CLAUDE = path.join(HOST, 'claude-cli', 'mock-claude-cli', 'mockClaudeProgram.ts');
+const MOCK_CLAUDE = path.join(HOST, 'host-server', 'claude-cli', 'mock-claude-cli', 'mockClaudeProgram.ts');
 const NAMES = new HostProcessNames('0123abcd');
 
 // What the mock claude is run with: the test's own environment, each variable in it that's

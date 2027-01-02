@@ -5,7 +5,8 @@
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { BusEventStore } from '../../../../../../host/src/bus-event-store/busEventStore.ts';
-import { MockClaudeCli } from '../../../../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from '../../../../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockHealthChecks } from '../../../../../../host/src/host-server/health-checks/mockHealthChecks.ts';
 import { HostServer } from '../../../../../../host/src/host-server/hostServer.ts';
 
 export class EventStoringHostServer {
@@ -30,6 +31,7 @@ export class EventStoringHostServer {
       eventsDir: path.join(folder, EventStoringHostServer.EVENTS),
       kind,
       claude: new MockClaudeCli(),
+      healthChecks: new MockHealthChecks(),
     });
     this.busEvents = server.busEvents;
     this.stdin.on('data', (request: Buffer) => {
