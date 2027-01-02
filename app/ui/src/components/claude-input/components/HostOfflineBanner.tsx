@@ -5,7 +5,7 @@ import { HostStatuses } from '@/services/hostStatuses';
 // The small grey button: 28px tall, 10px in at the sides, 12px text, with the dialog
 // buttons' fill, edge and shading (see Dialog). Kept whole for Tailwind to find.
 const SMALL_BUTTON =
-  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap text-on-light shadow-control outline-none [--button-color:var(--color-secondary)] transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
+  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap text-on-light shadow-control outline-none [--button-color:var(--color-secondary)] transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:border-button-active-edge active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
 // The banner across the top of a chat whose session runs on a host the app can't reach
 // (host, while status, 'offline' or 'connecting', says so): "build-box is offline", then, once the chat has a

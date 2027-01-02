@@ -5,14 +5,15 @@ import { PreviousFocus } from '@/components/common/lib/previousFocus';
 
 // What the buttons share, whatever their size: 8px corners, a fill (--button-color) with
 // a 1px edge 13% darker, a faint light line along the top inside and a dark one along the
-// bottom (shadow-control). Hover darkens the fill 7% and pressing 14%, without moving the
+// bottom (shadow-control). Pointing at it darkens the fill and its edge, and pressing it
+// darkens them more, or lightens both where the fill is near-black, without moving the
 // button; changes ease over 200ms. Keyboard focus shows a 2px grey outline 2px out. While
-// disabled, it fades to half and takes no clicks. The darker shades are the palette's
-// filled-button colours (button-edge, button-hover and button-active, in
+// disabled, it fades to half and takes no clicks. The shades are the palette's
+// filled-button colours (button-hover, button-active and the edge of each, in
 // src/styles/colors.css), which the browser mixes from the variable: mixed when the CSS
 // is built, the red would keep all of its colour.
 const BUTTON =
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:border-button-active-edge active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
 // The buttons in each colour, at a size, each with the text colour that suits its fill:
 // secondary, light grey with black text, for Cancel and the like; destructive, the
