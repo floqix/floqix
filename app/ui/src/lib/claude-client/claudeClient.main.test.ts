@@ -7,7 +7,7 @@ import { ClaudeClient } from './claudeClient.main.ts';
 import type { AllowPermissionResult } from './interfaces/AllowPermissionResult.main.ts';
 import type { ClaudeListener } from './interfaces/ClaudeListener.main.ts';
 import type { DenyPermissionResult } from './interfaces/DenyPermissionResult.main.ts';
-import { RecordingClaudeCli } from './recordingClaudeCli.main.ts';
+import { RecordingClaudeCli } from '../claude-cli/recordingClaudeCli.main.ts';
 
 // What the tests read of a line that goes to claude: a request of the app's, or its answer to one
 // of claude's.

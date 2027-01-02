@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { ChildProcessClaudeCli } from '../../../claude-cli/childProcessClaudeCli.main.ts';
 import { ClaudeClient } from '../../../claude-client/claudeClient.main.ts';
 import type { ClaudeMcpServer } from '../../../claude-client/interfaces/ClaudeMcpServer.main.ts';
-import { RecordingClaudeCli } from '../../../claude-client/recordingClaudeCli.main.ts';
+import { RecordingClaudeCli } from '../../../claude-cli/recordingClaudeCli.main.ts';
 import { TestClaudeProcess } from '../../../claude-client/testClaudeProcess.main.ts';
 import type { McpStatusAnswer } from '../McpStatusAnswer.main.ts';
 import { ReportedMcpServers } from './reportedMcpServers.main.ts';

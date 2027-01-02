@@ -13,7 +13,7 @@
 // never removed, nor is one by the name of one, which blocking would block too.
 import os from 'node:os';
 import type { McpServer, McpServerChange } from '../../../bridge.ts';
-import { ChildProcessClaudeCli } from '../../../claude-cli/childProcessClaudeCli.main.ts';
+import { ClaudeCliProvider } from '../../../claude-cli/claudeCliProvider.main.ts';
 import { ClaudeClient } from '../../../claude-client/claudeClient.main.ts';
 import { SystemMcpServers } from '../../../systemMcpServers.main.ts';
 import { ClaudeMcpServers } from '../claudeMcpServers.main.ts';
@@ -53,7 +53,7 @@ export class RealClaudeMcpServers extends ClaudeMcpServers {
   }
 
   protected ask() {
-    return ReportedMcpServers.read(new ChildProcessClaudeCli(ClaudeClient.ARGS, os.homedir()), RealClaudeMcpServers.CHECK_MS);
+    return ReportedMcpServers.read(ClaudeCliProvider.onLocalMachine(ClaudeClient.ARGS, os.homedir()), RealClaudeMcpServers.CHECK_MS);
   }
 
   // The names of the servers your own settings block, each removed here or in them by hand.

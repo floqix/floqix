@@ -126,10 +126,12 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     return new HostClaudeCli(connection, left.process, [], undefined, { left });
   }
 
-  // How far the app has got with claude, for the app to take it up when it opens again, or
-  // undefined before claude has started, and once it has ended.
-  progress() {
-    if (!this.started || this.over) return undefined;
+  // From when claude has started until it has ended.
+  override canBeTakenUp() {
+    return this.started && !this.over;
+  }
+
+  override progress(): HostClaudeProgress {
     return { process: this.name, seq: this.lastSeq, inputs: this.inputs.made(), unconfirmed: this.inputs.unconfirmedInputs() };
   }
 
@@ -187,7 +189,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // Stops claude, whatever it's doing. While the app can't reach the host, it's stopped as
   // soon as the app connects again.
-  stop() {
+  override stop() {
     if (this.over) return;
     if (!this.startAsked) {
       this.endUnstarted();
@@ -200,7 +202,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Goes to url on the host for the browser on the local machine, which a page that
   // claude opened redirected there, and resolves with claude's response, or rejects with
   // why it couldn't, such as when the app can't reach the host.
-  visit(url: string): Promise<PageResponse> {
+  override visit(url: string): Promise<PageResponse> {
     if (!this.server || this.server.isClosed()) return Promise.reject(new Error(`${this.connection.host.name} is offline.`));
     return this.server.request('visit', { process: this.name, url });
   }

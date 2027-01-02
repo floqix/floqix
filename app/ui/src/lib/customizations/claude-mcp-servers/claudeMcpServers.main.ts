@@ -3,6 +3,7 @@
 // putting one back; and those you've added to it, which the app copies to your projects (see
 // FloqixFolders). RealClaudeMcpServers has those of the claude that's installed, and
 // MockClaudeMcpServers has servers of its own, for --mock-claude and the tests.
+// ClaudeMcpServersProvider says which of them the app has.
 import type { McpServerCopy } from '../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import type { McpCheck, McpServer, McpServerChange } from '../../bridge.ts';
 import { ListedMcpServers } from './listedMcpServers.main.ts';
@@ -42,7 +43,10 @@ export abstract class ClaudeMcpServers {
     return this.inYourSettings().filter(({ name }) => !blocked.has(name));
   }
 
-  // Removes server from Claude Code, for every session, and resolves with what came of it.
+  // Removes server from Claude Code, for every session, and resolves with what came of it. One in
+  // your own Claude Code settings is taken out of them. Any other, such as a connector on your
+  // claude.ai account, stays where it comes from, and Claude Code blocks it, for putBack to undo.
+  // One that comes with Floqix can't be removed.
   abstract remove(server: McpServer): Promise<McpServerChange>;
 
   // Has Claude Code load the removed server named name again, and says what came of it.

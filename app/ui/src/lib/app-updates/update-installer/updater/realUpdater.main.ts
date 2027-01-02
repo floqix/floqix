@@ -13,7 +13,7 @@
 // for it.
 import type { AppUpdater, ProgressInfo } from 'electron-updater';
 import { VersionNumbers } from '../../../versionNumbers.ts';
-import type { UpdaterKind } from '../updater-kinds/updaterKind.main.ts';
+import type { UpdaterKind } from './updater-kinds/updaterKind.main.ts';
 import { Updater } from './updater.main.ts';
 
 export class RealUpdater extends Updater {

@@ -4,7 +4,6 @@
 // window.speech, and, through window.claude, the slash commands its menu lists and the
 // models its pickers offer.
 import path from 'node:path';
-import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 import { ModelSettings } from '../../lib/modelSettings.main.ts';
@@ -12,15 +11,10 @@ import { ModelPicks } from '../../lib/modelPicks.main.ts';
 import { ClaudeStarter } from '../../lib/tab-claude-manager/claude-starter/claudeStarter.main.ts';
 import { TabClaudeManager } from '../../lib/tab-claude-manager/tabClaudeManager.main.ts';
 import { HostClients } from '../../../../lib/host-clients/hostClients.main.ts';
-import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
-import { RealSpeechRecognizer } from './lib/speech-recognizer/real-speech-recognizer/realSpeechRecognizer.main.ts';
-import type { SpeechRecognizer } from './lib/speech-recognizer/speechRecognizer.main.ts';
+import { SpeechRecognizerProvider } from './lib/speech-recognizer/speechRecognizerProvider.main.ts';
 
-// What transcribes what you dictate, or a mock of it, in a copy of the app started with
-// --mock-speech=<words>.
-const speechRecognizer: SpeechRecognizer = app.commandLine.hasSwitch('mock-speech')
-  ? new MockSpeechRecognizer(app.commandLine.getSwitchValue('mock-speech'))
-  : new RealSpeechRecognizer();
+// What transcribes what you dictate.
+const speechRecognizer = SpeechRecognizerProvider.get();
 
 // Saves an image pasted into the text box, from its type and its bytes (see
 // Attachments.savePastedImage), and resolves with { path, name }, where it was saved and

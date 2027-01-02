@@ -13,6 +13,7 @@
 // sign-in it can't renew it removes, so it says it's signed out from then on, but one with
 // nothing to renew it with, it keeps.
 import type { SignInState } from '../../bridge.ts';
+import { ClaudeCliProvider } from '../../claude-cli/claudeCliProvider.main.ts';
 import { ClaudeClient } from '../../claude-client/claudeClient.main.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 
@@ -50,7 +51,7 @@ export class SavedSignIn {
   // never stopped before, not even as the app quits, as it could be renewing the sign-in, which
   // would be lost.
   async isAccepted() {
-    const cli = this.client.startClaude('usage', SavedSignIn.ARGS);
+    const cli = ClaudeCliProvider.forSignIn(this.client, 'usage', SavedSignIn.ARGS);
     cli.setOutlivesApp(true);
     const limits = new ClaudeClient(cli).planLimits();
     cli.end();
@@ -65,7 +66,7 @@ export class SavedSignIn {
   // as one that can't be asked does.
   private printed() {
     return new Promise<string>((resolve, reject) => {
-      const claude = this.client.startClaude('authstatus', ['auth', 'status']);
+      const claude = ClaudeCliProvider.forSignIn(this.client, 'authstatus', ['auth', 'status']);
       let printed = '';
       let errors = '';
       claude.on('stdout', (text) => (printed += text));

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { app } from 'electron';
 import { AppPlugin } from '../appPlugin.main.ts';
 import type { Skill, SkillSearch } from '../bridge.ts';
-import { Desktop } from '../desktop.main.ts';
+import { DesktopProvider } from '../desktop/desktopProvider.main.ts';
 import { SkillFolders } from '../skill-folders/skillFolders.main.ts';
 import { SavedSkills } from './savedSkills.main.ts';
 import { SkillFinder } from './skill-finder/skillFinder.main.ts';
@@ -47,6 +47,6 @@ export class Skills {
 
   // Shows the SKILL.md of the skill in folder picked out there, in the system's file manager.
   static showInFolder(folder: string) {
-    Desktop.showInFolder(path.join(folder, SkillFolders.SKILL_FILE));
+    DesktopProvider.get().showInFolder(path.join(folder, SkillFolders.SKILL_FILE));
   }
 }

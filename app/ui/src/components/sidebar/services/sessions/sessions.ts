@@ -145,7 +145,7 @@ import { ItemFactory } from './itemFactory';
 import { ItemName } from './itemName';
 import type { SessionsNow } from './interfaces/SessionsNow';
 import { KeptPage } from './keptPage';
-import { Notifications } from './notifications';
+import { Notifications } from './notifications/notifications';
 import { OpeningSessions } from './openingSessions';
 import { PanelName } from './panelName';
 import { ProjectAccessList } from './projectAccessList';
