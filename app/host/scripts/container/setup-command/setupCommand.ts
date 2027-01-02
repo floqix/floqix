@@ -2,14 +2,13 @@
 // src/command-handlers/setup/setupCommandHandler.ts), as the image's check (check.ts, beside
 // this file's folder) runs it.
 import { spawnSync } from 'node:child_process';
+import type { SetupCommandOptions } from './SetupCommandOptions.ts';
 
 export class SetupCommand {
   // Runs host-server setup from image as the app's command does, as root with Docker's
-  // socket, for the app whose public key is key, creating or keeping container, with its SSH
-  // server on port, or on any that's free, piping it the pairing code (code), as the command
-  // does, or none, as an app's from before pairing doesn't. Gives how it ended and what it
-  // printed.
-  static run(image: string, key: string, container: string, port = '0', code?: string) {
+  // socket, for the app whose public key is key, creating or keeping container, as options say.
+  // Gives how it ended and what it printed.
+  static run(image: string, key: string, container: string, { port = '0', code, mount }: SetupCommandOptions = {}) {
     const ran = spawnSync(
       'docker',
       [
@@ -29,6 +28,7 @@ export class SetupCommand {
         image,
         'setup',
         key,
+        ...(mount === undefined ? [] : ['--mount', mount]),
       ],
       { encoding: 'utf8', input: code ? `${code}\n` : undefined },
     );
