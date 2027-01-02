@@ -1,5 +1,5 @@
-import type { InstallStage } from '../../../install-stage/installStage.ts';
-import type { MockAccount } from '../mockAccount.main.ts';
+import type { InstallStage } from '../../install-stage/installStage.ts';
+import type { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
 import type { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
@@ -24,9 +24,10 @@ import type { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
 // unless it says; how that server's update to the latest version goes, when it can update
 // itself: it resolves with the version once it's installed, after which the server restarts, or
 // rejects with why it couldn't be (update); and the .floqix folders of the projects there, which
-// it otherwise has only for as long as one connection to it lasts (floqixFolders).
+// its host server adds as the app first connects to it, so they're there for every connection
+// after (floqixFolders).
 export interface MockHost {
-  account: MockAccount;
+  account: MockClaudeAccount;
   install?: (stage: InstallStage) => Promise<void>;
   crashing?: boolean;
   port?: number;

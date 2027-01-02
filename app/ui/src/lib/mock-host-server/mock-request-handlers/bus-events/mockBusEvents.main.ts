@@ -3,8 +3,8 @@
 // started, a session there did a turn in which Claude asked for your permission, and another
 // has just started one: that event is still on the bus, as few of a real host's ever are for
 // long enough to be seen.
-import type { BusEventList } from '../../../../../../../host/src/protocol/interfaces/BusEventList.ts';
-import type { StoredBusEvent } from '../../../../../../../host/src/protocol/interfaces/StoredBusEvent.ts';
+import type { BusEventList } from '../../../../../../host/src/protocol/interfaces/BusEventList.ts';
+import type { StoredBusEvent } from '../../../../../../host/src/protocol/interfaces/StoredBusEvent.ts';
 
 export class MockBusEvents {
   private static readonly STARTED_AT = Date.now();

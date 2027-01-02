@@ -17,8 +17,8 @@ import type { Host } from '../../bridge.ts';
 import { ClaudeCommand } from '../../claude-command/claudeCommand.main.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import { JsonLines } from '../../jsonLines.main.ts';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { TestHostClient } from './testHostClient.main.ts';
 
@@ -63,7 +63,7 @@ function repositoryIn(server: TestHostServer) {
 // The app's client of host, once it has connected to the host server there, one from before it
 // could do what a client asks.
 async function outdated(t: TestContext, host?: Host) {
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }), host);
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), old: true }), host);
   await client.connected();
   return client;
 }
@@ -72,7 +72,7 @@ async function outdated(t: TestContext, host?: Host) {
 // claude there loaded a project's copies: one that has never heard of them, and version 1.11.0's,
 // which keeps them.
 async function beforeCopies(t: TestContext) {
-  const clients = [{ old: true }, { withoutCopies: true }].map((lacking) => clientOf(t, async () => new MockHostServer({ account: new MockAccount(), ...lacking })));
+  const clients = [{ old: true }, { withoutCopies: true }].map((lacking) => clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), ...lacking })));
   await Promise.all(clients.map((client) => client.connected()));
   return clients;
 }
@@ -80,7 +80,7 @@ async function beforeCopies(t: TestContext) {
 // What the host server on host is asked to start for a claude in no project, without the name
 // of its process there.
 async function startAsked(t: TestContext, host: Host) {
-  const server = new MockHostServer({ account: new MockAccount() });
+  const server = new MockHostServer({ account: new MockClaudeAccount() });
   const lines = new JsonLines<{ method: string; params: { process?: string } }>();
   const starts: { process?: string }[] = [];
   server.stdin.on('data', (chunk: string) => {

@@ -1,17 +1,17 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of the host server on a host, joined to the app as docker exec or ssh
-// would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
-// and for the tests of signing Claude in on a host. It answers hello, installs Claude Code
-// where the host has none yet (see MockClaudeInstaller), and runs a claude that's asked
-// about its sign-in or its plan's usage (see MockHostClaude). It refuses to run any other: a
-// chat on a mock host works with the mock claude (--mock-claude), which needs no host. Any
-// page Claude previews there is the same one, and none of its folders is in a git
-// repository, so a fork there gets no worktree. Each request it answers has a handler (see
-// MockRequestHandlers).
+// would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts) or
+// --mock-claude (see MockLocalHostServer), and for the tests of what the app does on a host. It
+// answers hello, installs Claude Code where the host has none yet (see MockClaudeInstaller), and
+// runs a claude that's asked about its sign-in or its plan's usage (see MockHostClaude). It
+// refuses to run any other: a chat on a mock host works with the mock claude (--mock-claude),
+// which needs no host. Any page Claude previews there is the same one, and none of its folders is
+// in a git repository, so a fork there gets no worktree. Each request it answers has a handler
+// (see MockRequestHandlers).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
-import type { ProcessEvent } from '../../../../../host/src/protocol/interfaces/ProcessEvent.ts';
-import { JsonLines } from '../../jsonLines.main.ts';
+import type { ProcessEvent } from '../../../../host/src/protocol/interfaces/ProcessEvent.ts';
+import { JsonLines } from '../jsonLines.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockRequestHandlers } from './mock-request-handlers/mockRequestHandlers.main.ts';

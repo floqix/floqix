@@ -1,7 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: Claude's sign-in on a mock host (see MockHostServer), which stays as it is from
-// one connection of the app's to the next, as a host's does.
-export class MockAccount {
+// Electron: Claude's sign-in on a mock host, which the mock host server there (MockHostServer)
+// and the mock claude of a chat there (MockClaudeCli) share. It stays as it is from one connection
+// of the app's to the next, as a host's does.
+export class MockClaudeAccount {
   // The account Claude signs in with there.
   static readonly EMAIL = 'you@example.com';
 
@@ -10,7 +11,7 @@ export class MockAccount {
 
   // One that Claude is signed in to.
   static signedIn() {
-    const account = new MockAccount();
+    const account = new MockClaudeAccount();
     account.signIn();
     return account;
   }

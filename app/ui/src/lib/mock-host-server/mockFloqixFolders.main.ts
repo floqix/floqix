@@ -3,11 +3,11 @@
 // in memory what the host server would keep in files (see FloqixFolder in
 // app/host/src/floqix-folder/): the copies the app has sent each project, by the project's
 // folder. Nobody works in a mock host's projects, so none of its copies is ever changed there.
-import { FloqixFolder } from '../../../../../host/src/floqix-folder/floqixFolder.ts';
-import type { CustomizationCopies } from '../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
-import type { FloqixFolderContents } from '../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
-import type { FoundCopies } from '../../../../../host/src/protocol/interfaces/FoundCopies.ts';
-import type { FoundCopy } from '../../../../../host/src/protocol/interfaces/FoundCopy.ts';
+import { FloqixFolder } from '../../../../host/src/floqix-folder/floqixFolder.ts';
+import type { CustomizationCopies } from '../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { FoundCopies } from '../../../../host/src/protocol/interfaces/FoundCopies.ts';
+import type { FoundCopy } from '../../../../host/src/protocol/interfaces/FoundCopy.ts';
 
 export class MockFloqixFolders {
   // The copies in each project's .floqix folder, by the project's folder, and there by their IDs.

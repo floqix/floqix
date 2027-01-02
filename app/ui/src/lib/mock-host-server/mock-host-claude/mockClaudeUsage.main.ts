@@ -3,7 +3,7 @@
 // (see SavedSignIn), which it asks Anthropic with its sign-in. It answers as claude
 // 2.1.357 did in December 2026, but for the figures, which are made up: with the plan's limits
 // when Anthropic accepts the sign-in, and otherwise without them.
-import { JsonLines } from '../../../jsonLines.main.ts';
+import { JsonLines } from '../../jsonLines.main.ts';
 import { MockHostClaude } from './mockHostClaude.main.ts';
 
 // A control request of the app's, by its ID.

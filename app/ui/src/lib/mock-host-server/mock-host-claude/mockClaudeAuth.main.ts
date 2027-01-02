@@ -6,8 +6,8 @@
 // any code that's whole (see write).
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
-import type { PageResponse } from '../../../../../../host/src/protocol/interfaces/PageResponse.ts';
-import { MockAccount } from '../mockAccount.main.ts';
+import type { PageResponse } from '../../../../../host/src/protocol/interfaces/PageResponse.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
 import { MockHostClaude } from './mockHostClaude.main.ts';
 
 export class MockClaudeAuth extends MockHostClaude {
@@ -55,7 +55,7 @@ export class MockClaudeAuth extends MockHostClaude {
   private sayStatus() {
     const signedIn = this.host.account.isSignedIn();
     const status = signedIn
-      ? { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', email: MockAccount.EMAIL, subscriptionType: 'max' }
+      ? { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', email: MockClaudeAccount.EMAIL, subscriptionType: 'max' }
       : { loggedIn: false, authMethod: 'none', apiProvider: 'firstParty' };
     this.tell({ type: 'stdout', data: `${JSON.stringify(status, null, 2)}\n` });
     this.tell({ type: 'exit', code: signedIn ? 0 : 1 });

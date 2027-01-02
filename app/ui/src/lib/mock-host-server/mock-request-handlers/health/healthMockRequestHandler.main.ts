@@ -3,11 +3,11 @@
 // Claude Code is installed and Claude is signed in, or where claude crashes, or while the host
 // has no internet access, and what the mock host has wrong with it (see MockHost). The checks
 // run as the app first asks on a connection, and each time it asks for them to run now.
-import type { Requests } from '../../../../../../../host/src/protocol/interfaces/Requests.ts';
-import type { ApiCheckResult } from '../../../../../../../host/src/protocol/interfaces/ApiCheckResult.ts';
-import type { DiskCheckResult } from '../../../../../../../host/src/protocol/interfaces/DiskCheckResult.ts';
-import type { HealthCheckResult } from '../../../../../../../host/src/protocol/interfaces/HealthCheckResult.ts';
-import type { MemoryCheckResult } from '../../../../../../../host/src/protocol/interfaces/MemoryCheckResult.ts';
+import type { Requests } from '../../../../../../host/src/protocol/interfaces/Requests.ts';
+import type { ApiCheckResult } from '../../../../../../host/src/protocol/interfaces/ApiCheckResult.ts';
+import type { DiskCheckResult } from '../../../../../../host/src/protocol/interfaces/DiskCheckResult.ts';
+import type { HealthCheckResult } from '../../../../../../host/src/protocol/interfaces/HealthCheckResult.ts';
+import type { MemoryCheckResult } from '../../../../../../host/src/protocol/interfaces/MemoryCheckResult.ts';
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';

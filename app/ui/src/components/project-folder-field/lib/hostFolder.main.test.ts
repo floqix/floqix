@@ -6,14 +6,14 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { TestHostClient } from '../../../lib/host-clients/host-client/testHostClient.main.ts';
-import { MockAccount } from '../../../lib/mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../../lib/mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../../../lib/mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../../lib/mock-host-server/mockHostServer.main.ts';
 import { HostFolder } from './hostFolder.main.ts';
 
 // The app's client of a mock host whose host server is from before it could say what's at a
 // path when old is set, once the app has connected to it.
 async function connected(t: TestContext, old = false) {
-  const client = new TestHostClient(async () => new MockHostServer({ account: new MockAccount(), old }), TestHostClient.SSH_HOST);
+  const client = new TestHostClient(async () => new MockHostServer({ account: new MockClaudeAccount(), old }), TestHostClient.SSH_HOST);
   t.after(() => client.close());
   await client.connected();
   return client;

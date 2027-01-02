@@ -11,8 +11,8 @@ import { Wait } from '../../../../../host/src/test-helpers/wait.ts';
 import type { ConnectCommand } from '../../hostServerConnection.main.ts';
 import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
 import { TestHostClient } from '../../host-clients/host-client/testHostClient.main.ts';
-import { MockAccount } from '../../mock-hosts/mock-host-server/mockAccount.main.ts';
-import { MockHostServer } from '../../mock-hosts/mock-host-server/mockHostServer.main.ts';
+import { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { ProjectSwitches } from '../../projectSwitches.ts';
 import { TestHostServer } from '../../testHostServer.main.ts';
 import { McpServerCustomization } from './customization/mcpServerCustomization.main.ts';
@@ -294,7 +294,7 @@ test('a folder says whether what it should have changes', () => {
 test("a folder is Floqix's own once it has been filled, unless Floqix can't use it, or its host can't make one yet", async (t) => {
   // Given
   errorsOf(t);
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), old: true }));
   await client.connected();
   const withLink = TempFolder.make();
   linkSkills(withLink);
@@ -314,7 +314,7 @@ test("a folder is Floqix's own once it has been filled, unless Floqix can't use 
 
 test("a folder on a host is still Floqix's own while the app can't reach the host", async (t) => {
   // Given
-  const server = new MockHostServer({ account: new MockAccount() });
+  const server = new MockHostServer({ account: new MockClaudeAccount() });
   const client = clientOf(t, async () => server);
   await client.connected();
   const folder = folderOf('/workspace/garden', client);
@@ -526,7 +526,7 @@ test("a folder that has copies from before is refilled once the app can reach it
 test('a project on a host whose host server is from before claude loaded copies gets none, with nothing logged', async (t) => {
   // Given
   const errors = errorsOf(t);
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), old: true }));
   await client.connected();
 
   // When
@@ -677,7 +677,7 @@ test('the copies in a project on a host are told as they are there', async (t) =
 test("a copy on a host the app can't reach any more says when it was last synced", async (t) => {
   // Given
   stopTimeAt(t, 1_000_000);
-  const server = new MockHostServer({ account: new MockAccount() });
+  const server = new MockHostServer({ account: new MockClaudeAccount() });
   const client = clientOf(t, async () => server);
   await client.connected();
   const folder = folderOf('/workspace/garden', client);
@@ -695,7 +695,7 @@ test("a copy on a host the app can't reach any more says when it was last synced
 
 test("a host whose host server is from before claude loaded copies says so for each of them", async (t) => {
   // Given
-  const client = clientOf(t, async () => new MockHostServer({ account: new MockAccount(), old: true }));
+  const client = clientOf(t, async () => new MockHostServer({ account: new MockClaudeAccount(), old: true }));
   await client.connected();
 
   // When
