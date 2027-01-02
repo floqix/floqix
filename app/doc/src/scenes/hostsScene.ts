@@ -15,15 +15,15 @@ export class HostsScene extends Scene {
       { title: 'Retry lost payments', projectId: Shop.ORDERS },
       { title: 'Speed up reindexing', projectId: Shop.SEARCH },
     ]);
-    const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [new Turn().reply('Done.').lines] }, 1040, 690);
+    const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [new Turn().reply('Done.').lines] }, Scene.PAGE_WINDOW_WIDTH, 690);
     await Shop.connect(app);
     await app.waitForCount({ name: 'Healthy' }, 3);
     await this.picture(app, 'hosts', { ...Scene.PANEL, height: 320 });
     await this.narrowPicture(app, 'hosts', 380);
-    await app.resize(1040, 690);
+    await app.resize(Scene.PAGE_WINDOW_WIDTH, 690);
     await app.click({ selector: 'td button', name: 'gpu-box' });
     await app.find({ name: 'Signed in as you@example.com' });
-    await this.picture(app, 'host', Scene.PANEL);
+    await this.picture(app, 'host', { ...Scene.PANEL, height: 570 });
     await this.narrowPicture(app, 'host', 730);
   }
 }

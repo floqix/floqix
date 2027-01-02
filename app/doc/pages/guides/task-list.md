@@ -19,25 +19,23 @@ Write down what you want done as tasks in Floqix, then start them together. Clau
 
    ![The New task page, with a task's name, project, and description, and the buttons Cancel, Create and start, and Create task.](../../images/task-save.webp)
 
-3. ### Put them in order
+3. ### Put them in order and start them
 
-   Drag the rows. Of the tasks you start together, the one nearest the top goes first.
-
-4. ### Start them together
-
-   Ctrl-click the tasks (Cmd-click on a Mac), or check their boxes, then click **Start** in the bar that appears.
+   Drag the rows into order, as the task nearest the top goes first. Then Ctrl-click the tasks (Cmd-click on a Mac), or check their boxes, and click **Start** in the bar that appears.
 
    ![The Tasks page with three tasks selected, and a bar with Start, Status, Priority, Project, and Delete.](../../images/tasks-selected.webp)
 
-5. ### Answer Claude when it needs you
+4. ### Answer Claude when it needs you
 
    A task turns to User input when Claude wants your permission or an answer. Click **Open** in its row to go to its session.
 
    ![The Tasks page, where the row of a task that needs an answer has the status User input and the button Open.](../../images/tasks-open.webp)
 
-6. ### Check what's ready
+5. ### Check what's ready
 
-   A task turns to Review when Claude says that it's finished. Look at the work in its session, then set the task to Done, or tell Claude there what to change.
+   A task turns to Review when Claude says that it's finished. Look at the work in its session, and tell Claude there what to change. Once nothing is left, click the task's status and choose **Done**.
+
+   ![The Tasks page, where the menu of a finished task's status is open, from No status to Done.](../../images/tasks-done.webp)
 
 [What each status means](../tasks.md#what-each-status-means) has the rest of them.
 

@@ -8,9 +8,6 @@ import { Scene } from './scene.ts';
 export class FirstSessionScene extends Scene {
   readonly name = 'first-session';
 
-  // What the pictures show in place of the project's real folder, which is a temporary one in
-  // your user's folder.
-  private static readonly FOLDER = 'C:\\code\\shop';
   private static readonly ANSWER = new Turn()
     .thinking()
     .call('read-1', 'Read', { file_path: 'README.md' })
@@ -23,19 +20,20 @@ export class FirstSessionScene extends Scene {
     const folder = folders.repository('shop', { 'README.md': '# shop\n' });
     const app = await Scene.startApp(folders, { args: new HeldEvents(folders, []).args, claude: [FirstSessionScene.ANSWER] }, 720, 480);
     await app.click({ name: 'New project' });
-    await this.picture(app, 'new-project-local', { ...Scene.DIALOG, ring: [Scene.dialogButton('Local machine')] });
+    await this.dialogPicture(app, 'new-project-local', { ring: [Scene.dialogButton('Local machine')] });
     await app.click({ name: 'Local machine', within: { selector: '[role="dialog"]' } });
     await app.click({ name: 'My project' });
     await app.type('shop');
     await app.press('Tab');
-    await app.type(FirstSessionScene.FOLDER);
-    await this.picture(app, 'new-project-folder', { ...Scene.DIALOG, ring: Scene.PROJECT_FIELDS });
+    await app.type(Scene.LOCAL_FOLDER);
+    await this.dialogPicture(app, 'new-project-folder', Scene.PROJECT_FIELDS);
     await app.press('a', { ctrl: true });
     await app.type(folder);
     await app.click({ selector: 'button', name: 'Create project' });
     await app.click({ selector: 'main button', name: 'New session' });
     await app.click({ name: 'Prompt' });
     await app.type('What does this project do?');
+    await app.resize(Scene.SESSION_WINDOW_WIDTH, 440);
     await this.picture(app, 'first-message', { ring: [Scene.TEXT_BOX] });
     await this.narrowPicture(app, 'first-message', 320, { ring: [Scene.TEXT_BOX] });
   }

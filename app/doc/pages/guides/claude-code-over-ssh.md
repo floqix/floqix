@@ -54,9 +54,15 @@ Floqix can run Claude Code on a Linux server and show its sessions beside your l
 
    ![The New project dialog for the server, with a name and the folder's absolute path filled in.](../../images/ssh-project.webp)
 
-7. ### Send a message
+7. ### Start a session
 
-   Click **New session** and tell Claude what you want done. The project has the server's name beside it in the sidebar.
+   The project's own page opens. Click **New session** there.
+
+   ![The top of the project's own page, with its name, its folder on the server, and the button New session.](../../images/ssh-new-session.webp)
+
+8. ### Send Claude a message
+
+   Say what you want done. In the sidebar, the project has the server's name beside it.
 
    ![The sidebar, where the project has the server's name beside it, and its session under it.](../../images/ssh-session.webp)
 

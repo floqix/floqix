@@ -11,23 +11,48 @@ import type { AppOptions } from '../../../../e2e/lib/interfaces/AppOptions.ts';
 // staged in it, and what's done there from one picture to the next. So the pictures show the real
 // app, cost nothing, come out the same each time, and have nothing of yours in them.
 export abstract class Scene {
-  // What a picture shows of the dialog that's open.
-  protected static readonly DIALOG: PictureFrame = { of: [{ selector: '[role="dialog"]' }] };
-  // The top of that dialog, from its title to the button that closes it.
-  protected static readonly DIALOG_HEADER: Target[] = [{ selector: '[role="dialog"] h2' }, { selector: '[role="dialog"] button', name: 'Close' }];
-  // The address and the port, in the dialog that sets a container or an SSH host up.
-  protected static readonly ADDRESS_FIELDS: Target[] = [{ selector: '[role="dialog"] label', name: 'Address' }, { selector: '[role="dialog"] input', nth: 1 }];
-  // How much of a dialog shows around its parts, in a picture of some of them: no more than there is
-  // before its edges, and before the next step.
-  protected static readonly DIALOG_PADDING = 13;
-  // What one shows of the page beside the sidebar, or of the chat.
+  // How far the ring is from fields, which have their labels at its edge.
+  protected static readonly FIELDS_RING_GAP = 6;
+  // The top of the dialog that's open, from its title to the ✕ that closes it.
+  protected static readonly DIALOG_HEADER: Target[] = [{ selector: '[role="dialog"] h2' }, { selector: 'svg', within: { selector: '[role="dialog"] button', name: 'Close' } }];
+  // A ring around the address and the port, in the dialog that sets a container or an SSH host up.
+  protected static readonly ADDRESS_FIELDS: PictureFrame = { ring: [{ selector: '[role="dialog"] label', name: 'Address' }, { selector: '[role="dialog"] input', nth: 1 }], ringGap: Scene.FIELDS_RING_GAP };
+  // A ring around the name and the folder of a new project, down to what's said under the folder, in
+  // its dialog.
+  protected static readonly PROJECT_FIELDS: PictureFrame = { ring: [{ selector: '[role="dialog"] label', name: 'Name' }, { selector: '[role="dialog"] input', nth: 1 }, { selector: '[role="dialog"] p[id$="-note"]' }], ringGap: Scene.FIELDS_RING_GAP };
+  // What a picture shows of the page beside the sidebar, or of the chat.
   protected static readonly PANEL: PictureFrame = { of: [{ selector: 'main' }] };
-  // The name and the folder of a new project, in its dialog.
-  protected static readonly PROJECT_FIELDS: Target[] = [{ selector: '[role="dialog"] label', name: 'Name' }, { selector: '[role="dialog"] input', nth: 1 }];
+  // How wide the window is for that to be as wide as the documentation has room for: under a step, and
+  // anywhere else on a page.
+  protected static readonly STEP_WINDOW_WIDTH = 864;
+  protected static readonly PAGE_WINDOW_WIDTH = 908;
+  // The narrowest window with the whole width of the sidebar, where a project's name fits beside its
+  // host's.
+  protected static readonly SESSION_WINDOW_WIDTH = 688;
+  // The folder that a picture shows of a project on the local machine, in place of its real one, which
+  // is a temporary one in your user's folder.
+  protected static readonly LOCAL_FOLDER = 'C:\\code\\shop';
   // What one shows of the projects in the sidebar.
   protected static readonly PROJECTS: PictureFrame = { of: [{ selector: 'section[aria-label="Projects"]' }], padding: 8 };
   // The text box.
   protected static readonly TEXT_BOX = { selector: 'form:has([aria-label="Prompt"])' };
+
+  // The window that a dialog's picture is taken in, which has room for every dialog of the app, and the
+  // one for narrow screens, narrower than the app's own can be, where the dialog comes out about as wide
+  // as it's shown there.
+  private static readonly DIALOG_WINDOW = { width: 1000, height: 900 };
+  private static readonly NARROW_DIALOG_WINDOW = { width: 392, height: 900 };
+  // How much of a dialog shows around its parts, in a picture of some of them: no more than there is
+  // before its edges, and before the next step.
+  private static readonly DIALOG_PADDING = 13;
+  // How far inside its edges the whole of one is taken for narrow screens, where its corners are
+  // rounder than in any window that the app can have.
+  private static readonly DIALOG_INSET = 8;
+  // The windows that the parts of a page are taken in, for a step and for narrow screens, so high that
+  // nothing scrolls, and how much of the page shows around them: what there is before its left edge.
+  private static readonly PARTS_WINDOW = { width: Scene.STEP_WINDOW_WIDTH, height: 800 };
+  private static readonly NARROW_PARTS_WINDOW = { width: App.NARROWEST, height: 800 };
+  private static readonly PARTS_PADDING = 16;
 
   private static readonly IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
   // The row at the end of a conversation while Claude works, whose timer counts.
@@ -71,12 +96,37 @@ export abstract class Scene {
     fs.writeFileSync(path.join(Scene.IMAGES, `${name}.webp`), picture);
   }
 
+  // Takes the dialog that's open, or only the parts of it that frame is of, with frame's ring, then
+  // again as narrow screens get it. The window then has room for any dialog.
+  protected async dialogPicture(app: App, name: string, { of: parts, ...ring }: PictureFrame) {
+    const of = parts ?? [{ selector: '[role="dialog"]' }];
+    await app.resize(Scene.NARROW_DIALOG_WINDOW.width, Scene.NARROW_DIALOG_WINDOW.height);
+    await this.picture(app, `${name}-narrow`, { of, padding: parts ? Scene.DIALOG_PADDING : -Scene.DIALOG_INSET, ...ring });
+    await app.resize(Scene.DIALOG_WINDOW.width, Scene.DIALOG_WINDOW.height);
+    await this.picture(app, name, { of, padding: parts ? Scene.DIALOG_PADDING : 0, ...ring });
+  }
+
+  // Takes the parts of a page that frame is of, with some of the page around them, in a window of the
+  // size given, then what narrowFrame says of it for narrow screens, in a narrowWindow, which stays.
+  protected async partsPicture(app: App, name: string, frame: PictureFrame, { window = Scene.PARTS_WINDOW, narrowWindow = Scene.NARROW_PARTS_WINDOW, narrowFrame = frame } = {}) {
+    await app.resize(window.width, window.height);
+    await this.picture(app, name, { padding: Scene.PARTS_PADDING, ...frame });
+    await app.resize(narrowWindow.width, narrowWindow.height);
+    await this.picture(app, `${name}-narrow`, { padding: Scene.PARTS_PADDING, ...narrowFrame });
+  }
+
+  // Takes the top of a project's own page, which is open, down to its tabs, with a ring around the
+  // button that opens a session in the project.
+  protected async newSessionPicture(app: App, name: string) {
+    await this.partsPicture(app, name, { of: [{ selector: 'main header' }, { selector: 'main [role="tablist"]' }], ring: [{ selector: 'main button', name: 'New session' }] });
+  }
+
   // Takes what narrow screens, such as a phone's, get in place of the picture called name (see
   // Picture): the page beside the sidebar, or the chat, in a window height high, and width wide, or
   // the narrowest that the app has, with a ring around what ring points at. The window stays so.
-  protected async narrowPicture(app: App, name: string, height: number, { width = App.NARROWEST, ring }: { width?: number; ring?: Target[] } = {}) {
+  protected async narrowPicture(app: App, name: string, height: number, { width = App.NARROWEST, ...ring }: PictureFrame = {}) {
     await app.resize(width, height);
-    await this.picture(app, `${name}-narrow`, { ...Scene.PANEL, ring });
+    await this.picture(app, `${name}-narrow`, { ...Scene.PANEL, ...ring });
   }
 
   // Starts the app in folders with options (see AppOptions), in a window of width by height, with

@@ -12,13 +12,9 @@ A limit of 1 keeps two sessions from changing the same files at the same time. A
 
    ![A project in the sidebar with its menu open: Rename, Project settings, and Delete project.](../../images/project-menu.webp)
 
-2. ### Open Advanced
+2. ### Enter a number and save
 
-   Click the **Settings** tab, then **Advanced**.
-
-3. ### Enter a number and save
-
-   Choose **At most**, enter a number from 1 to 99, and click **Save**.
+   Click the **Settings** tab and open **Advanced**. Under **Concurrent sessions**, choose **At most**, enter a number from 1 to 99, and click **Save**.
 
    ![A project's Settings tab. Under Advanced, its concurrent sessions are limited to at most 3.](../../images/limit-setting.webp)
 

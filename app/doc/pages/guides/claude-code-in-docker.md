@@ -37,9 +37,15 @@ There's nothing to run in a terminal, and no port opens.
 
    ![The New project dialog for the container, with a name and the folder /home/claude filled in. Under it, Floqix says which folders stay when the container is recreated.](../../images/container-project.webp)
 
-5. ### Have Claude clone your repository
+5. ### Start a session
 
-   Your code isn't in the container yet. Click **New session** and ask Claude to clone it. For a private repository on GitHub, Claude can run `gh auth login --web` and give you the code to enter.
+   The project's own page opens. Click **New session** there.
+
+   ![The top of the project's own page, with its name, its folder in the container, and the button New session.](../../images/container-new-session.webp)
+
+6. ### Have Claude clone your repository
+
+   Your code isn't in the container yet, so ask Claude to clone it. For a private repository on GitHub, Claude can run `gh auth login --web` and give you the code to enter.
 
    ![A session in the container, where Claude has cloned a repository and run its tests.](../../images/container-session.webp)
 

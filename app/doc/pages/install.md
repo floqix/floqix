@@ -40,13 +40,19 @@ A project is a folder that Claude works in. Create one for a folder that you alr
 
    ![The New project dialog, with a name and a folder filled in, and the button Create project.](../images/new-project-folder.webp)
 
-3. ### Send Claude a message
+3. ### Start a session
 
-   The project's own page opens. Click **New session** there, type what you want done, and press Enter.
+   The project's own page opens. Click **New session** there.
+
+   ![The top of the project's own page, with its name, its folder, and the button New session.](../images/new-session.webp)
+
+4. ### Send Claude a message
+
+   Type what you want done and press Enter.
 
    ![A new session in the project, with a message in the text box.](../images/first-message.webp)
 
-4. ### Allow or deny what Claude asks
+5. ### Allow or deny what Claude asks
 
    Claude asks before it edits a file or runs a command that does more than read. Click **Allow once** or open the menu beside it for more, such as all edits in this session. **Deny** stops Claude, so that you can say what you'd rather have.
 

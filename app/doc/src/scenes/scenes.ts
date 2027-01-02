@@ -2,6 +2,7 @@ import { ConcurrencyLimitScene } from './concurrencyLimitScene.ts';
 import { ContainerScene } from './containerScene.ts';
 import { FirstSessionScene } from './firstSessionScene.ts';
 import { HostsScene } from './hostsScene.ts';
+import { ProjectPageScene } from './projectPageScene.ts';
 import { QueueScene } from './queueScene.ts';
 import type { Scene } from './scene.ts';
 import { SettingsScene } from './settingsScene.ts';
@@ -14,6 +15,7 @@ export class Scenes {
   private static readonly ALL: readonly Scene[] = [
     new WindowScene(),
     new FirstSessionScene(),
+    new ProjectPageScene(),
     new ContainerScene(),
     new SshHostScene(),
     new HostsScene(),

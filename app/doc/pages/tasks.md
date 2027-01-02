@@ -26,21 +26,25 @@ Tasks are work for Claude that you write down once. Start one, and Claude works 
 
 ## Give Claude a task
 
-1. ### Open Tasks in the sidebar and click New task
+1. ### Open a new task
 
-2. ### Name the task and choose its project
+   Click **Tasks** in the sidebar, then **New task**.
 
-   Claude works in that project's folder, with its skills and MCP servers. Without a project, it works on your local machine.
+   ![The top of the Tasks page, with the button New task.](../images/task-new.webp)
 
-3. ### Describe what you want done
+2. ### Describe what you want done
+
+   Name the task, choose its project, and say what Claude should do. Claude works in that project's folder, with its skills and MCP servers. Without a project, it works on your local machine.
 
    Paste images if they help, or type / to name a skill.
 
-4. ### Click Create and start
+   ![The New task page, with a task's name, its project, and a description that says what to do and how to tell that it's done.](../images/task-describe.webp)
+
+3. ### Click Create and start
 
    Claude starts on it in a new session. To save the task for later, click **Create task** instead.
 
-   ![The New task page, with a task's name, project, and description, and the buttons Cancel, Create and start, and Create task.](../images/task-start.webp)
+   ![The foot of the New task page, with the buttons Cancel, Create and start, and Create task.](../images/task-start.webp)
 
 > [!NOTE]
 > The tasks of a project work in the same folder, as its other sessions do. Keep apart those that change the same files, or [limit the project to one session at a time](guides/limit-concurrent-sessions.md).
