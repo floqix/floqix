@@ -83,11 +83,12 @@ export class RealLocalContainer extends LocalContainer {
 
   // Starts the container created, whose ID is created, in place of the one there before, if the
   // state that was in (before) says there was one. That one stops first, as the two have the same
-  // volumes, and is removed once the new one has started, which takes its name. When the new one
-  // can't start, it's removed instead, and the one before starts again.
+  // volumes, and is removed once the new one has started, which takes its name. When that one
+  // can't stop, or the new one can't start, the new one is removed instead, and the one before
+  // starts again.
   private async startInPlace(created: string, before: ContainerState) {
-    if (before !== ContainerStates.MISSING) await Docker.stop(this.name);
     try {
+      if (before !== ContainerStates.MISSING) await Docker.stop(this.name);
       await Docker.start(created);
     } catch (error) {
       await Docker.remove(created);

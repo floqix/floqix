@@ -80,24 +80,33 @@ export class AppContainer extends Host {
   // before, if there was one. It's created under a name of Docker's choosing while existing still
   // runs, so a folder that Docker can't mount leaves that as it was. Then existing stops, for a
   // newer image to take over its volumes and its port, and the new one takes its name once it has
-  // started with the port published; when it can't, it's removed, and existing starts again, as
-  // it was. Gives the new container's ID.
+  // started with the port published. When existing can't stop, or the new one can't start, the new
+  // one is removed, and existing starts again, as it was. Gives the new container's ID.
   private async replace(image: string, { port, mount }: SetupOptions, existing?: Container) {
     const old = existing && { container: existing, imageEnv: await Docker.imageEnv(existing.Image) };
     const withFolder = mount ? `, with ${mount} mounted at ${MountedFolder.TARGET}` : '';
     if (existing) console.log(`Recreating the ${this.containerName} container from ${image}, with the volumes it had${withFolder}…`);
     else console.log(`Starting the ${this.containerName} container, from ${image}${withFolder}…`);
     const created = await this.create(AppContainer.settings(this.containerName, image, { port, mount, old }), mount);
-    if (existing) await Docker.stop(existing.Id);
-    const why = await Docker.tryStart(created);
-    if (why !== undefined || !AppContainer.publishedOn(await Docker.inspect(created))) {
+    try {
+      if (existing) await Docker.stop(existing.Id);
+      await this.startPublished(created, port, mount);
+    } catch (error) {
       await Docker.tryRemove(created);
       if (existing?.State.Running) await Docker.tryStart(existing.Id);
-      throw this.notStarted(port, why ?? 'port is already allocated', mount);
+      throw error;
     }
     if (existing) await Docker.remove(existing.Id);
     await Docker.rename(created, this.containerName);
     return created;
+  }
+
+  // Starts the container created (its ID) with its server published on port, or fails with what
+  // to do about what kept it from that, such as the port or the folder it has mounted (mount).
+  private async startPublished(created: string, port: number, mount?: string) {
+    const why = await Docker.tryStart(created);
+    if (why !== undefined) throw this.notStarted(port, why, mount);
+    if (!AppContainer.publishedOn(await Docker.inspect(created))) throw SetupProblem.portInUse(port);
   }
 
   // Creates the container with settings, and gives its ID, or fails with why Docker couldn't,
