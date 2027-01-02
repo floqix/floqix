@@ -1,8 +1,7 @@
-// HostClaudeCli, against a real host server in the test's process, joined through
-// host-server connect, as docker exec and ssh join one on a host (see TestHostServer),
-// whose processes run the mock claude that the host server's own tests run (see
-// MockClaudeProgram): it prints how it was started, then echoes each line it's
-// written, and says bye once its input ends.
+// HostClaudeCli, against a real host server in the test's process (see TestHostServer), whose
+// processes run the mock claude that the host server's own tests run (see MockClaudeProgram):
+// it prints how it was started, then echoes each line it's written, and says bye once its input
+// ends.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -22,7 +21,7 @@ import { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../hostServerConnection.main.ts';
 import { JsonLines } from '../../../jsonLines.main.ts';
-import { TestHostServer } from '../../../testHostServer.main.ts';
+import { TestHostServer } from '../../../test-host-server/testHostServer.main.ts';
 import { HostClaudeCli } from './hostClaudeCli.main.ts';
 import type { FileTexts } from '../../../../../../host/src/protocol/interfaces/FileTexts.ts';
 

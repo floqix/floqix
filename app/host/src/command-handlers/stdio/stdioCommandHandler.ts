@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { finished } from 'node:stream';
-import { HostServer } from '../../host-server/hostServer.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { StopSignals } from '../stopSignals.ts';
@@ -22,6 +21,9 @@ export class StdioCommandHandler extends CommandHandler {
   }
 
   async handle() {
+    // Here, rather than at the top, so that the other commands start without it (see
+    // CommandHandlers).
+    const { HostServer } = await import('../../host-server/hostServer.ts');
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
     // The app's own host server, so it has no version of its own to tell the app, and is updated
     // with the app rather than by itself.
