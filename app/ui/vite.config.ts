@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -26,6 +27,23 @@ export default defineConfig({
         // turns the name back into the file (see CoverageRecorder in e2e/lib/main-process/lib/).
         postFooter: (chunk) => `//# sourceURL=blob:floqix/${chunk.fileName}`,
       },
+      plugins: [
+        {
+          // Has the comment that says where a file's source map is give its whole URL, as DevTools
+          // would otherwise look for the map beside the name above, where there's nothing. The
+          // files have their own names by then, which are hashes of what's in them, so a commit's
+          // bundle still has the same name whichever folder it's built in (see "Which code it was"
+          // in src/lib/hang-log/CLAUDE.md).
+          name: 'floqix:source-map-urls',
+          generateBundle(_options, bundle) {
+            for (const file of Object.values(bundle)) {
+              if (file.type !== 'chunk' || !file.sourcemapFileName) continue;
+              const map = pathToFileURL(path.resolve(import.meta.dirname, 'dist', file.sourcemapFileName)).href;
+              file.code = file.code.replace(/(?<=\n\/\/# sourceMappingURL=)\S+$/, () => map);
+            }
+          },
+        },
+      ],
     },
   },
 });
