@@ -22,8 +22,8 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 const AGENTS_PILL = { selector: 'button', pattern: /^\d+ agents? · / };
 
 // The figures of a subagent at work, on the agent map and on its card, once how long it has
-// worked, which counts up each second, has the two digits that it keeps for the rest of a test:
-// a mask hides them, but not how wide they are.
+// worked, which counts up each second, has two digits, as in the reference screenshots: a mask
+// hides them, but not how wide they are.
 const COUNTING_FIGURES = { selector: '.tabular-nums', pattern: /^\d\ds · 1\.2k tokens$/ };
 
 // What Read gave of the garden's notes.
@@ -199,8 +199,13 @@ test("a subagent at work shows the call it waits on, and the agent map and its c
 
   // When
   await app.find({ selector: '.timeline-step', pattern: /^Grep/ });
+  // From here on, the time passes only as the test says, or on a slow machine, the subagent would
+  // have worked for a minute or more by the last screenshot, in more than two digits.
+  await app.pauseClock();
   const timeline = await app.screenshot({ mask: [THINKING_ROW], crops: [{ component: 'claude-input/components/agent-step', name: 'foreground-working', of: [{ selector: 'div:has(> .timeline-step[data-first])', pattern: /^Agent: Count the beds/ }] }] });
   await app.click(AGENTS_PILL);
+  await app.find({ name: 'Agent map' });
+  await app.advanceClock(10_000);
   await app.find(COUNTING_FIGURES);
   const map = await app.screenshot({ mask: [THINKING_ROW, COUNTING_FIGURES], crops: [{ component: 'claude-input/components/agent-map', name: 'one-working', of: [DIALOG] }] });
   await app.click({ name: 'Count the beds', within: DIALOG });

@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import { ProcessEventLostEvent } from '../app/host/src/bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from '../app/host/src/bus-events/sessionStateChangedEvent.ts';
 import { App } from './lib/app/app.ts';
+import type { Target } from './lib/app/interfaces/Target.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/held-events/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -27,6 +28,21 @@ const MAIN = { selector: 'main' };
 const EVENT_BUS = { selector: 'section', name: 'Event bus' };
 const EVENT_PANEL = { selector: 'aside', name: 'SessionStateChangedEvent' };
 
+// The first of the events that addEvents adds, and what the tab says while there are none.
+const FIRST_EVENT = { selector: 'table button', pattern: /^ProcessEventLostEvent/ };
+const NO_EVENTS = { selector: 'section p', pattern: /^No events yet/ };
+
+// How the Events tab is waited for. On a busy machine, the host server on the local machine can take
+// longer to start than the 10 seconds that the tab gives it. The tab then says so, and reads the
+// events there only once you press Refresh, so the wait presses it, for up to three minutes.
+const HOST_SERVER_STARTING = {
+  limit: 180_000,
+  retry: { selector: 'button', name: 'Refresh', within: { selector: 'section', pattern: /Floqix's host server there didn't answer/ } },
+};
+
+// What came of a Refresh, which the tab says for a few seconds.
+const REFRESHED = { selector: '[role="status"]', within: EVENT_BUS };
+
 // Slow code in the page, which takes 120 ms over each key, so that every run has slow keys
 // and long animation frames to show.
 const SLOW_KEYS = `addEventListener('keydown', function slowKey() { for (const end = performance.now() + 120; performance.now() < end; ); }) ?? true`;
@@ -36,7 +52,7 @@ const LAST = {
   Responsiveness: { selector: 'table', name: 'The code that ran longest in long animation frames' },
   Processes: { selector: 'table', name: 'IPC messages between the page and the main process' },
   Setup: { selector: 'section h2', name: 'Page' },
-  Events: { selector: 'section p', pattern: /^No events yet/ },
+  Events: NO_EVENTS,
 };
 
 // The page's tabs, which a screenshot leaves out, as they're marked by what the page measured.
@@ -80,11 +96,13 @@ function addEvents(folders: AppFolders) {
   }
 }
 
-// Opens the Performance page's Events tab in app, and waits until it lists the events.
-async function openEvents(app: App) {
+// Opens the Performance page's Events tab in app, and waits until it shows what it has read, such
+// as the first event.
+async function openEvents(app: App, read: Target) {
   await app.click({ selector: 'button', name: 'Performance' });
   await app.click({ selector: '[role="tab"]', name: 'Events' });
-  await app.find({ selector: 'table button', pattern: /^ProcessEventLostEvent/ });
+  await app.find(read, HOST_SERVER_STARTING);
+  await app.waitUntilGone(REFRESHED);
 }
 
 test("the sidebar's Performance row opens the Performance page, with its sections under four tabs", { timeout: TIMEOUT }, async (t) => {
@@ -131,7 +149,7 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
   const problems = new Map<string, unknown[]>();
   for (const [tab, last] of Object.entries(LAST)) {
     await app.click({ selector: '[role="tab"]', pattern: new RegExp(`^${tab}`) });
-    await app.find(last);
+    await app.find(last, HOST_SERVER_STARTING);
     // Its figures change all the time, and are painted over, so that the page holds still.
     const screenshot = await app.screenshot({ mask: [{ selector: 'main' }] });
     problems.set(tab, [screenshot.problems, screenshot.narrowest?.problems]);
@@ -144,11 +162,9 @@ test("each of the Performance page's tabs is laid out right, in the narrowest wi
 test('the Events tab says that there are no events yet, until the event bus has had one', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
-  await app.click({ selector: 'button', name: 'Performance' });
 
   // When
-  await app.click({ selector: '[role="tab"]', name: 'Events' });
-  await app.find(LAST.Events);
+  await openEvents(app, NO_EVENTS);
 
   // Then
   Screenshots.check({ 'performance-no-events': await app.screenshot({ mask: [TABS], crops: [{ component: 'performance-monitor/components/events-section', name: 'empty', of: [EVENT_BUS] }] }) });
@@ -160,7 +176,7 @@ test('Refresh on the Events tab lists an event that has come in since, the one s
   addEvents(folders);
   const app = await folders.startApp();
   await app.resize(WIDE.width, WIDE.height);
-  await openEvents(app);
+  await openEvents(app, FIRST_EVENT);
 
   // When
   // It comes in only now, as what's on the bus as the host server first opens the store was left
@@ -186,7 +202,7 @@ test("the Events tab names the SSH host and the container that it couldn't reach
   await app.resize(800, 720);
 
   // When
-  await openEvents(app);
+  await openEvents(app, FIRST_EVENT);
   await app.find({ name: 'Some events may be missing' });
 
   // Then
@@ -199,7 +215,7 @@ test('a click on an event opens its metadata beside the table, or over it in the
   addEvents(folders);
   const app = await folders.startApp();
   await app.resize(WIDE.width, WIDE.height);
-  await openEvents(app);
+  await openEvents(app, FIRST_EVENT);
 
   // When
   await app.click({ selector: 'table button', pattern: /09:13:05\.402$/ });

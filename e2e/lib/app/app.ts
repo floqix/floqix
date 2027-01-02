@@ -162,9 +162,15 @@ export class App {
   }
 
   // Waits until target shows on the page, for up to limit ms, or as long as any wait, and says
-  // where it is.
-  async find(target: Target, { limit }: { limit?: number } = {}) {
-    return this.waitFor(`${PageElements.describe(target)} to show`, 100, () => this.elements.locate(target), limit);
+  // where it is. Each time retry shows in the meantime, it clicks that, such as the button that
+  // tries again what the app gave up on, as it may on a busy machine.
+  async find(target: Target, { limit, retry }: { limit?: number; retry?: Target } = {}) {
+    const look = async () => {
+      const found = await this.elements.locate(target);
+      if (!found && retry && (await this.elements.locate(retry))) await this.click(retry);
+      return found;
+    };
+    return this.waitFor(`${PageElements.describe(target)} to show`, 100, look, limit);
   }
 
   // Waits until nothing target points at shows on the page, for up to limit ms, or as long as
@@ -321,6 +327,19 @@ export class App {
       const wait = window.setTimeout;
       window.setTimeout = (done, ms, ...args) => wait(done, ms >= ${App.LONG_WAIT_MS} ? ms / ${App.SHORTENED} : ms, ...args);
     })()`);
+  }
+
+  // Has the page's clock stand still from now on, so that what counts up each second, such as how
+  // long Claude has worked, says the same for as long as the test takes, on a slow machine too. Only
+  // advanceClock moves it on then. The page's timers run as before, and so does the main process's
+  // clock, by which the mock claude prints a turn.
+  async pauseClock() {
+    await this.page.evaluate('(() => { const now = Date.now(); Date.now = () => now; })()');
+  }
+
+  // Moves the page's clock on by ms, as if that long had passed.
+  async advanceClock(ms: number) {
+    await this.page.evaluate(`(() => { const now = Date.now; Date.now = () => now() + ${ms}; })()`);
   }
 
   // Has the page's animations run a hundred times slower from now on, for what a user can do

@@ -120,8 +120,12 @@ test('while a command runs, the dialog counts up how long, and shows the last li
 
   // When
   await app.click(COMMANDS_PILL);
-  // With the two digits that it keeps for the rest of the test, as a mask hides the time, but not
-  // how wide it is, which moves the end of the command's name.
+  await app.find(RUN_TIME);
+  // With two digits, which it keeps however long the screenshot takes, as in the reference
+  // screenshot: a mask hides the time, but not how wide it is, which moves the end of the
+  // command's name.
+  await app.pauseClock();
+  await app.advanceClock(10_000);
   await app.find({ ...RUN_TIME, pattern: /^Running · \d\ds$/ });
 
   // Then
