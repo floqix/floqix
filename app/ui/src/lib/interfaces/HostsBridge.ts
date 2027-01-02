@@ -85,6 +85,9 @@ export interface HostsBridge {
   // asks claude there whether it's signed in.
   installClaude(id: number): Promise<void>;
   // Opens claude's page in your browser, to sign it in on the host whose ID is id, the way
+  // Stops installing Claude Code on the host whose ID is id, or signing Claude in there,
+  // whichever is under way.
+  stopSignIn(id: number): Promise<void>;
   // given, or opens it again: on a page that redirects your browser back to the app
   // ('browser'), or one that shows a code you give the app ('code').
   signIn(id: number, way: string): Promise<void>;
