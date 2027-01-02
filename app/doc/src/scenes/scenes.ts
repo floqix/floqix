@@ -16,6 +16,7 @@ import { SessionsScene } from './sessionsScene.ts';
 import { SettingsScene } from './settingsScene.ts';
 import { SkillsScene } from './skillsScene.ts';
 import { SshHostScene } from './sshHostScene.ts';
+import { SubagentsScene } from './subagentsScene.ts';
 import { TasksScene } from './tasksScene.ts';
 import { WindowScene } from './windowScene.ts';
 
@@ -39,6 +40,7 @@ export class Scenes {
     new QueueScene(),
     new ForkScene(),
     new RollbackScene(),
+    new SubagentsScene(),
     new SettingsScene(),
     new SkillsScene(),
   ];

@@ -9,13 +9,6 @@ Both follow the code on `main`, which can be ahead of the [latest release](https
 
 ## Working with Claude
 
-### Subagents and background commands
-
-Each has a button under the text box, once there are any.
-
-- **The agent map** shows which subagents Claude started, and which ones those started in turn, with the state, time, and tokens of each. Click one for its prompt, tool calls, and report. You can stop it while the turn that started it is under way.
-- **Background commands** are in a list, with the output of each as it prints and a button to stop it.
-
 ### The side panel
 
 The button at the top of the chat, or Ctrl+Shift+B (Cmd+Shift+B on a Mac), opens and closes it. It also opens by itself when Claude reports something new.

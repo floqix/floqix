@@ -97,10 +97,11 @@ export abstract class Scene {
     fs.writeFileSync(path.join(Scene.IMAGES, `${name}.webp`), picture);
   }
 
-  // Takes the dialog that's open, or only the parts of it that frame is of, with frame's ring, then
-  // again as narrow screens get it. The window then has room for any dialog.
+  // Takes the dialog that's open, the one on top when there are two, or only the parts of it that
+  // frame is of, with frame's ring, then again as narrow screens get it. The window then has room for
+  // any dialog.
   protected async dialogPicture(app: App, name: string, { of: parts, ...ring }: PictureFrame) {
-    const of = parts ?? [{ selector: '[role="dialog"]' }];
+    const of = parts ?? [{ selector: '[role="dialog"]', nth: -1 }];
     await app.resize(Scene.NARROW_DIALOG_WINDOW.width, Scene.NARROW_DIALOG_WINDOW.height);
     await this.picture(app, `${name}-narrow`, { of, padding: parts ? Scene.DIALOG_PADDING : -Scene.DIALOG_INSET, ...ring });
     await app.resize(Scene.DIALOG_WINDOW.width, Scene.DIALOG_WINDOW.height);

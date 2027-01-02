@@ -30,7 +30,7 @@ The sessions of a project work in the same folder, except for [a fork](sessions/
 ![A chat where Claude has answered. Its steps are folded into the line Worked for 2s. Under it are the file that it edited, with the diff, and its reply, which names the file in a link.](../images/chat.webp)
 
 - **Each step that Claude takes,** as it happens. Once Claude answers, the steps fold into one line, such as "Worked for 12m". Click it to see them again.
-- **Each file that Claude changed,** with its diff. These stay in view, and so do subagents, background commands, and the questions that Claude asked.
+- **Each file that Claude changed,** with its diff. These stay in view, and so do [subagents and background commands](sessions/subagents-and-background-commands.md), and the questions that Claude asked.
 - **Claude's reply,** once it's complete, rather than word by word. On your local machine, the files that it names are links, which open in the app that your system has for them. Under it are buttons to copy it, and to [roll the session back or fork it](sessions/fork-or-roll-back.md).
 - **Your last message,** in a line at the top once it has scrolled away. Click it to go back to it, or use the arrows beside it to go from one message to the next.
 
