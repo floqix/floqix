@@ -5,6 +5,6 @@
 import { Scenes } from './scenes/scenes.ts';
 
 for (const scene of Scenes.of(process.argv.slice(2))) {
-  await scene.take();
-  console.log(`Took the pictures of ${scene.name}.`);
+  if (scene.canPlay()) await scene.take();
+  console.log(scene.canPlay() ? `Took the pictures of ${scene.name}.` : `Left out those of ${scene.name}, which can't be played on this system.`);
 }

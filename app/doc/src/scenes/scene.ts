@@ -73,6 +73,11 @@ export abstract class Scene {
 
   private readonly endings: (() => unknown)[] = [];
 
+  // Whether it can be played on this system, as almost every scene can on any.
+  canPlay() {
+    return true;
+  }
+
   // Takes every picture of the scene, then closes its app and deletes its folders.
   async take() {
     try {

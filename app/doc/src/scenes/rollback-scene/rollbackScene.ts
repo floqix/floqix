@@ -24,6 +24,10 @@ export class RollbackScene extends Scene {
   private static readonly REPLY = { selector: 'main .group\\/message', nth: -1 };
   private static readonly ROLL_BACK = { selector: 'button', name: 'Roll back to here', nth: -1 };
 
+  canPlay() {
+    return process.platform !== 'win32';
+  }
+
   protected async play(folders: AppFolders) {
     const command = [process.execPath, RollbackScene.CLAUDE, ...RollbackScene.FILES].map((each) => `'${each}'`).join(' ');
     fs.chmodSync(folders.write(['home', '.local', 'bin', 'claude'], `#!/bin/sh\nexec ${command}\n`), 0o755);
