@@ -41,7 +41,7 @@ For each pull request in the list:
    | --- | --- |
    | Nothing | What someone sees and does is what the pages say. That goes for a fix to something that no page mentions. |
    | An update | A sentence, a step, a row, a limit or a picture is no longer right, or the page that has the subject leaves out what's new in it. |
-   | A new page | There's something new that someone would look up by itself, with a screen or steps of its own, and no page is about it. "Still to come" in `app/doc/CLAUDE.md` may have its title. |
+   | A new page | The app has a page, or a branch of one, that the documentation has none for, or there's something new that someone would look up by itself, with a screen or steps of its own. "Which pages there are" in `app/doc/CLAUDE.md` says where it goes, and "Still to come" there may have its title. |
    | A redo | A feature works so differently that its page, patched, would read as the old one with exceptions: other steps, or another screen at its top. Write the page again from the app, in the same file, as its name is its URL. |
 
 **Then see which screens changed,** whatever the descriptions say. The end-to-end tests keep a reference screenshot of each screen they reach, so this lists them: `git diff --name-status <the same range> -- 'e2e/screenshots/*-win32.png'`. Where a page shows one of them, take its pictures again (see "The pictures" in `app/doc/CLAUDE.md`), and read the words around them. Keep a new picture only when it shows something else. A timer, or a code that's made at random, comes out differently each time, and so do some edges, and a picture changed for that alone would change the date of its page.
@@ -99,7 +99,7 @@ for url in $(curl -s https://floqix.com/sitemap.xml | grep -o 'https://floqix.co
 done
 ```
 
-**Then point the README at pages that are new.** Where it still links to the Markdown of a page that's now on the website, as `git grep -n 'app/doc/pages' README.md` shows, link to the published page, in a pull request of its own.
+**Then point the README at pages that are new.** Where it still links to the Markdown of a page that's now on the website, as `git grep -n 'app/doc/pages' README.md` shows, link to the published page, in a pull request of its own. Do the same where it still links to the old URL of a page that has moved, as `app/doc/redirects.json` has them. Those links go on working, but through a redirect.
 
 ## 6. Tell the user
 
