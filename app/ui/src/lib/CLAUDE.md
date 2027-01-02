@@ -48,6 +48,7 @@ As the user asked, the page's services are classes that `renderer.tsx` makes onc
 - `SessionStore`, in `session-store/`: the sessions as the app has saved them.
 - `KnownProjectCustomizations`, in `knownProjectCustomizations.ts`: what Claude would have in each project, as it was last read, which the project's page and a task's share.
 - `NewProjectOpener`, in `newProjectOpener.ts`: opening the New project dialog from outside the sidebar.
+- `ButtonPresses`, in `button-presses/`: marking the button you press for as long as its press shows, which a filled button's classes draw (see "Colours" in `src/styles/CLAUDE.md`). No component asks for it, so it has no context.
 
 And these are in the `services/` folder of the component they're for:
 
@@ -55,7 +56,7 @@ And these are in the `services/` folder of the component they're for:
 - `ClaudeModels`, in the text box's, `src/components/claude-input/components/text-box/services/claude-models/`: the models claude offers, and what each chat's claude works with.
 - `KnownCustomizations`, in `src/components/project-page/components/project-skills-tab/services/`: your skills, MCP servers and plugins, as they were last read, for a project's page to list as it opens.
 
-Each makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
+Each of the others makes its context with `ServiceContext.create<Service>()` (`src/lib/serviceContext.ts`), which holds nothing outside renderer.tsx's provider, without a union written for it.
 
 ## The app's event bus
 

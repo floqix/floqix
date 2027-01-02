@@ -8,6 +8,7 @@ import { HostHealths } from '@/services/hostHealths';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostVersions } from '@/services/host-versions/hostVersions';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
+import { ButtonPresses } from '@/services/button-presses/buttonPresses';
 import { PageHangLog } from '@/services/page-hang-log/pageHangLog';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
@@ -45,6 +46,10 @@ const knownProjectCustomizations = new KnownProjectCustomizations();
 const sessionStore = new SessionStore();
 const newProjectOpener = new NewProjectOpener();
 const featuresInDevelopment = new FeaturesInDevelopment();
+
+// Shows each press of a button from now on. No component asks for it, as it marks the
+// buttons itself, so the page isn't provided with it.
+new ButtonPresses();
 
 // The element in index.html that the page is drawn in.
 const container = document.getElementById('root');

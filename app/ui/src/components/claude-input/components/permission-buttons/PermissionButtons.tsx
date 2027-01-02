@@ -7,19 +7,21 @@ import { ContentWidth } from './lib/contentWidth';
 
 // What the buttons share: 28px tall, 10px in at the sides, 12px text, a fill
 // (--button-color) with a 1px edge 13% darker and the filled buttons' bevel
-// (shadow-control). Hover darkens the fill 7% and pressing 14%, without moving the
-// button; changes ease over 200ms. Keyboard focus shows a 2px grey outline 2px out.
-// While an answer is on its way they fade to half and take no clicks.
+// (shadow-control). Pointing at one darkens the fill and its edge, and pressing it
+// darkens them more, without moving the button. A press shows at once, and every other
+// change eases over 200ms. Keyboard focus shows a 2px grey outline 2px out. While an
+// answer is on its way they fade to half and take no clicks.
 const BUTTON =
-  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 border border-button-edge bg-button bg-clip-padding text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
+  'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 border border-button-edge bg-button bg-clip-padding text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:border-button-hover-edge hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-pressed:border-button-active-edge data-pressed:bg-button-active data-pressed:transition-[color,box-shadow,opacity] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
 // Deny: the grey of a dialog's Cancel with black text.
 const DENY = `${BUTTON} rounded-full px-2.5 [--button-color:var(--color-secondary)] text-on-light`;
 
 // Allow: the accent blue, with white text. With a menu of more ways to allow, it's the
-// left half of a split pill, and the chevron the right, a white line at 20% between them.
+// left half of a split pill, and the chevron the right, a white line at 20% between them,
+// which stays as it is while the rest of the chevron's edge gets darker.
 const ALLOW = `${BUTTON} px-2.5 [--button-color:var(--color-accent-blue)] text-on-dark`;
-const ALLOW_MENU = `${BUTTON} w-7 rounded-r-full border-l-split-line [--button-color:var(--color-accent-blue)] text-on-dark`;
+const ALLOW_MENU = `${BUTTON} w-7 rounded-r-full border-l-split-line hover:border-l-split-line data-pressed:border-l-split-line [--button-color:var(--color-accent-blue)] text-on-dark`;
 
 // The buttons that answer what Claude waits on you to allow or deny (request; see
 // PermissionRequest in src/lib/bridge.ts), under the question that asks it: in the

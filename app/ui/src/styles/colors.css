@@ -494,14 +494,20 @@
 }
 
 /* A filled button: it sets --button-color to its fill, one of the colours above, such
-   as [--button-color:var(--color-primary)], and takes bg-button, border-button-edge,
-   hover:bg-button-hover and active:bg-button-active for its edge 13% darker than the
-   fill, and the fill 7% darker while pointed at and 14% while pressed. Inline, so
-   each is mixed where the button sets its fill. The send button and a dialog's
-   buttons. */
+   as [--button-color:var(--color-primary)], and takes bg-button, with button-hover while
+   you point at it and button-active while you press it, each with its edge, 13% darker
+   than it, such as border-button-edge. Inline, so each is worked out where the button
+   sets its fill. The send button and a dialog's buttons.
+
+   The fill moves by the same amount whatever its colour, in OKLCH's lightness: 7 points
+   of 100 while pointed at, and 16 while pressed. It gets darker, or lighter when it's as
+   dark as primary, which has no room below it: pressed, each fill once took 14% of black,
+   which moved near-black by only 3 points, so you couldn't tell that you'd pressed it. */
 @theme inline {
   --color-button: var(--button-color);
   --color-button-edge: color-mix(in oklab, var(--button-color), #000 13%);
-  --color-button-hover: color-mix(in oklab, var(--button-color), #000 7%);
-  --color-button-active: color-mix(in oklab, var(--button-color), #000 14%);
+  --color-button-hover: oklch(from var(--button-color) calc(l - 0.07 * sign(l - 0.3)) c h);
+  --color-button-hover-edge: color-mix(in oklab, oklch(from var(--button-color) calc(l - 0.07 * sign(l - 0.3)) c h), #000 13%);
+  --color-button-active: oklch(from var(--button-color) calc(l - 0.16 * sign(l - 0.3)) c h);
+  --color-button-active-edge: color-mix(in oklab, oklch(from var(--button-color) calc(l - 0.16 * sign(l - 0.3)) c h), #000 13%);
 }
