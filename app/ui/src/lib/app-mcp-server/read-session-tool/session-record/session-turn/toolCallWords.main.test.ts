@@ -1,7 +1,7 @@
 // Tests for how a call of a tool reads to Claude (toolCallWords.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SampleMessages } from './sampleMessages.main.ts';
+import { SampleMessages } from '../../sampleMessages.main.ts';
 import { ToolCallWords } from './toolCallWords.main.ts';
 
 test('a call is the tool, with what says best what it was called for', () => {

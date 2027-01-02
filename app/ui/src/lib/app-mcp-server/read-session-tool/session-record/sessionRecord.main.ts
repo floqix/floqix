@@ -3,12 +3,12 @@
 // turns, one turn in full, or the turns that have some words. It's JSON, which keeps what
 // others wrote apart from what the app says of it, as Anthropic advises for text that may hold
 // instructions of its own, and it starts by saying whose record it is.
-import type { Tab } from '../../bridge.ts';
-import type { ConversationNow } from '../../interfaces/ConversationNow.main.ts';
-import type { ProjectSessions } from '../projectSessions.main.ts';
-import { SessionFields } from '../sessionFields.main.ts';
+import type { Tab } from '../../../bridge.ts';
+import type { ConversationNow } from '../../../interfaces/ConversationNow.main.ts';
+import type { ProjectSessions } from '../../projectSessions.main.ts';
+import { SessionFields } from '../../sessionFields.main.ts';
 import { Page } from './page.main.ts';
-import { SessionTurn } from './sessionTurn.main.ts';
+import { SessionTurn } from './session-turn/sessionTurn.main.ts';
 
 export class SessionRecord {
   // Whose record it is: another session's, or the one's that reads it.

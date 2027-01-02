@@ -3,11 +3,11 @@
 // message of yours, with all that came of it until your next one. What you steer into a turn is
 // part of it, and so is what Claude goes on to by itself after it, as when a command in the
 // background ends.
-import { AgeWords } from '../../ageWords.ts';
-import type { ChatMessage, Step, ToolStep } from '../../bridge.ts';
-import type { ConversationNow } from '../../interfaces/ConversationNow.main.ts';
-import { MessageRoles } from '../../messageRoles.ts';
-import { StepKinds } from '../../stepKinds.ts';
+import { AgeWords } from '../../../../ageWords.ts';
+import type { ChatMessage, Step, ToolStep } from '../../../../bridge.ts';
+import type { ConversationNow } from '../../../../interfaces/ConversationNow.main.ts';
+import { MessageRoles } from '../../../../messageRoles.ts';
+import { StepKinds } from '../../../../stepKinds.ts';
 import { ToolCallWords } from './toolCallWords.main.ts';
 import { TurnEntryKinds } from './turn-entry-kind/turnEntryKinds.main.ts';
 import { TurnEntry } from './turnEntry.main.ts';

@@ -15,7 +15,7 @@ import { ProjectSessions } from '../projectSessions.main.ts';
 import { RequestAccessTool } from '../request-access-tool/requestAccessTool.main.ts';
 import { SessionFields } from '../sessionFields.main.ts';
 import { ToolInput } from '../toolInput.main.ts';
-import { SessionRecord } from './sessionRecord.main.ts';
+import { SessionRecord } from './session-record/sessionRecord.main.ts';
 
 export class ReadSessionTool implements AppMcpTool {
   // The tool, as the server names it.

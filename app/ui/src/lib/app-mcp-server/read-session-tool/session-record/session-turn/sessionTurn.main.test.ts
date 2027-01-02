@@ -2,7 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SampleMessages } from './sampleMessages.main.ts';
+import { SampleMessages } from '../../sampleMessages.main.ts';
 import { SessionTurn } from './sessionTurn.main.ts';
 
 const { user, claude, stopped, note, call } = SampleMessages;

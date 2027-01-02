@@ -3,7 +3,7 @@
 // the tool, by the name Claude knows it by, with what it was called for, and how the call
 // ended. What the tool returned isn't in it, as it's most of a conversation's size, and often
 // other people's text.
-import type { ToolStep } from '../../bridge.ts';
+import type { ToolStep } from '../../../../bridge.ts';
 
 export class ToolCallWords {
   // What says what a call was for, by the names Claude Code's own tools have for it: the
