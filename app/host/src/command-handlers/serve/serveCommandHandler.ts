@@ -5,7 +5,6 @@
 // checks its host's health for the apps that ask, stores the events that its event bus receives,
 // and updates itself when an app asks, which stops it in the same way.
 // What it does as it starts on one kind of host alone, a setting turns on (see ServerSettings).
-import { HostServer } from '../../host-server/hostServer.ts';
 import { ServerLog } from '../../server-log/serverLog.ts';
 import { ServerSettings } from '../../server-settings/serverSettings.ts';
 import { SshHost } from '../../host/ssh-host/sshHost.ts';
@@ -21,6 +20,9 @@ export class ServeCommandHandler extends CommandHandler {
   }
 
   async handle() {
+    // Here, rather than at the top, so that the other commands start without it (see
+    // CommandHandlers).
+    const { HostServer } = await import('../../host-server/hostServer.ts');
     const { SOCKET, DATA, BROWSER, KIND, VERSION, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await SshHost.enterLoginEnvironment();
     const server = new HostServer({
