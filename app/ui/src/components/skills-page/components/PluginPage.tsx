@@ -7,11 +7,12 @@ import type { Plugin, PluginChange } from '@/lib/bridge';
 import { CustomizationPage } from './customization-page/CustomizationPage';
 
 // A plugin's page (plugin), which a click on its row opens in the Skills page's place, laid out as
-// an MCP server's is (see McpServerPage): where it comes from, its name, what it's for and what you
-// can do with it. Under them it says whether Claude Code loads it, with why it couldn't when it
-// failed to, in claude's words, and when a change reaches Claude; where Claude has it; what it gives
-// Claude, kind by kind; and its version, author and ID. Plugins, over the page, or Escape, goes back
-// to the list (onBack).
+// an MCP server's is (see McpServerPage): where it comes from, its name, what it's for, what you can
+// do with it, and why Claude doesn't have it on your hosts, for one that can't be copied there
+// (warning). Under them it says whether Claude Code loads it, with why it couldn't when it failed to,
+// in claude's words, and when a change reaches Claude; where Claude has it; what it gives Claude, kind
+// by kind; and its version, author and ID. Plugins, over the page, or Escape, goes back to the list
+// (onBack).
 //
 // Its buttons: Disable or Enable (onEnabledChange), which says Disabling… or Enabling… while it's
 // under way, and, when it couldn't be done, why, in red; and, for one not built into Claude Code,
@@ -23,12 +24,13 @@ import { CustomizationPage } from './customization-page/CustomizationPage';
 // (DetailSection). A name in what it gives Claude is in 12px monospace, 8px between names.
 interface PluginPageProps {
   plugin: Plugin;
+  warning?: string;
   onEnabledChange: (enabled: boolean) => Promise<PluginChange>;
   onUninstall: () => void;
   onBack: () => void;
 }
 
-export function PluginPage({ plugin, onEnabledChange, onUninstall, onBack }: PluginPageProps) {
+export function PluginPage({ plugin, warning, onEnabledChange, onUninstall, onBack }: PluginPageProps) {
   const [changing, setChanging] = useState(false);
   // Why enabling or disabling the plugin couldn't be done, once that's known.
   const [problem, setProblem] = useState<string>();
@@ -76,7 +78,16 @@ export function PluginPage({ plugin, onEnabledChange, onUninstall, onBack }: Plu
   }
 
   return (
-    <CustomizationPage back="Plugins" place={plugin.place} name={plugin.name} description={plugin.description} actions={actions()} problem={problem} onBack={onBack}>
+    <CustomizationPage
+      back="Plugins"
+      place={plugin.place}
+      name={plugin.name}
+      description={plugin.description}
+      actions={actions()}
+      problem={problem}
+      warning={warning}
+      onBack={onBack}
+    >
       <div className="flex flex-col">
         <DetailSection title="Status">
           <p className="text-control text-foreground">{PluginWords.state(plugin)}</p>

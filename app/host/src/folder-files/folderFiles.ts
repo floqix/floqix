@@ -84,7 +84,7 @@ export class FolderFiles {
           const at = path.join(folder, entry.name);
           if (entry.isDirectory()) return FolderFiles.pathsIn(at, root);
           if (!entry.isSymbolicLink()) return entry.isFile() ? [at] : [];
-          if (!(await FolderFiles.leadsToFileIn(at, root))) throw new Error(`${path.relative(root, at)} is a link that can't be copied. Put the file itself in its place.`);
+          if (!(await FolderFiles.leadsToFileIn(at, root))) throw new Error(`It has a link that can't be copied: ${path.relative(root, at)}. Replace the link with what it leads to.`);
           return [at];
         }),
     );

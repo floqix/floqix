@@ -5,6 +5,8 @@ import { McpServerWords } from '@/lib/mcp-server-words/mcpServerWords';
 import { PluginLists } from '@/lib/pluginLists';
 import { PluginWords } from '@/lib/plugin-words/pluginWords';
 import { SkillLists } from '@/lib/skillLists';
+import { CopyProblemList } from '@/lib/copyProblemList';
+import { CopyProblemWords } from '@/lib/copyProblemWords';
 import { WindowFocus } from '@/lib/windowFocus';
 import type { Host, Project } from '@/lib/bridge';
 import { CustomizationStore } from '@/lib/customization-store/customizationStore';
@@ -34,7 +36,8 @@ import { KnownCustomizations } from './services/knownCustomizations';
 // With no skills yet, the tab says where to add some (NoSkills, onOpenSkills). Under it all are what
 // Claude has there besides these, and that the host is offline (ProjectNotes). On a host whose host
 // server has to be updated before Claude there has any of them, the line over the switches says that
-// instead of what turning one on does.
+// instead of what turning one on does. What's on but can't be copied to the host says so, and why, in
+// its row (CopyProblemList).
 //
 // Its look: 20px between its parts, the line at its top in 13px grey.
 interface ProjectSkillsTabProps {
@@ -48,6 +51,7 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
   const lists = SkillLists.useSkillLists();
   const mcp = McpServerLists.useMcpServerLists();
   const plugins = PluginLists.usePluginLists();
+  const copyProblems = CopyProblemList.useCopyProblemList();
   const statuses = HostStatuses.useHostStatuses();
   const versions = HostVersions.useHostVersions();
   const customizations = CustomizationStore.useCustomizationStore(project).state();
@@ -67,6 +71,18 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
 
   WindowFocus.useWindowFocus(lists.readAgain);
   WindowFocus.useWindowFocus(plugins.check);
+  WindowFocus.useWindowFocus(copyProblems.readAgain);
+
+  // Whether item is on, for Claude to have it in the project.
+  function isOn({ id, isAvailable }: SwitchableCustomization) {
+    return isAvailable && switches.isOn(id);
+  }
+
+  // Why Claude doesn't have item on the project's host though it's on, when it can't be copied there.
+  function problemOf(item: SwitchableCustomization) {
+    const why = copyProblems.of(item.id);
+    return host && why !== undefined && isOn(item) ? CopyProblemWords.inWords(why, host.name) : undefined;
+  }
 
   function handleTurn({ id }: SwitchableCustomization, on: boolean) {
     onTurn(id, on);
@@ -90,7 +106,7 @@ export function ProjectSkillsTab({ project, host, onTurn, onOpenSkills }: Projec
     return (
       <SwitchSection title={title} count={ProjectSkillsWords.on(list, switches)} said={said}>
         {shown.map((item) => (
-          <SwitchRow key={item.id} item={item} on={item.isAvailable && switches.isOn(item.id)} onTurn={(on) => handleTurn(item, on)} />
+          <SwitchRow key={item.id} item={item} on={isOn(item)} problem={problemOf(item)} onTurn={(on) => handleTurn(item, on)} />
         ))}
       </SwitchSection>
     );

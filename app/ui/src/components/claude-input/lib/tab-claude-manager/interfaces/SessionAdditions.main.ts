@@ -1,4 +1,4 @@
-import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/customized-projects/session-customizations/sessionCustomizations.main.ts';
 import type { SessionSkillsFolder } from '../session-skills/session-skills-folder/sessionSkillsFolder.main.ts';
 
 // What the app has a session's claude have of what you've added to Claude, beyond what Claude Code

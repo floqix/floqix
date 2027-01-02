@@ -15,13 +15,10 @@ export class SavedSkills {
     return saved.skills.filter(SavedSkills.isFolder);
   }
 
-  // Keeps the folders the page sent (folders) as the list, and gives those that weren't in it.
-  // It's written whole, so the app closing mid-write never leaves half of it (see JsonFile).
+  // Keeps the folders the page sent (folders) as the list. It's written whole, so the app closing
+  // mid-write never leaves half of it (see JsonFile).
   static save(folders: unknown[]) {
-    const before = new Set(SavedSkills.folders());
-    const skills = folders.filter(SavedSkills.isFolder);
-    JsonFile.write(SavedSkills.file(), { skills });
-    return skills.filter((folder) => !before.has(folder));
+    JsonFile.write(SavedSkills.file(), { skills: folders.filter(SavedSkills.isFolder) });
   }
 
   // Whether something the page sent, or the list file holds, is a folder's absolute path.

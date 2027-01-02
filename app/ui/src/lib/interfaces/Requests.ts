@@ -13,6 +13,7 @@ import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
 import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, LocalSetupRequest, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
 import type { CommitRequest } from './CommitRequest.ts';
+import type { CopyProblems } from './CopyProblems.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
@@ -91,6 +92,7 @@ export interface Requests {
   'skills:check-plugins': () => PluginCheck;
   'skills:set-plugin-enabled': (plugin: Plugin, enabled: boolean) => PluginChange;
   'skills:uninstall-plugin': (plugin: Plugin) => PluginChange;
+  'skills:copy-problems': () => CopyProblems;
   'forks:make-worktree': (folder?: string, hostId?: number) => MadeWorktree;
   'forks:remove-worktree': (folder: string, hostId?: number) => void;
   'artifacts:commit-page': (request: CommitRequest) => CommitPage;

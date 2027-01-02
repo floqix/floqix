@@ -7,9 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
 import { TestClaudeProcess } from '../../../../lib/claude-client/testClaudeProcess.main.ts';
-import { TestSessionCustomizations } from '../../../../lib/customizations/floqix-folders/session-customizations/testSessionCustomizations.main.ts';
+import { TestSessionCustomizations } from '../../../../lib/customizations/customized-projects/session-customizations/testSessionCustomizations.main.ts';
 import { SessionSettings } from './sessionSettings.main.ts';
 import { SessionSkills } from './session-skills/sessionSkills.main.ts';
 
@@ -64,6 +63,19 @@ test('claude is given the folders of the skills installed in its session to read
   assert.deepEqual(settings, { permissions: { additionalDirectories: [docx, pdf] } });
 });
 
+test('claude is given the folders of the skills that are on in the project to read as it starts', (t) => {
+  // Given
+  const root = tempFolder(t);
+  const pdf = makeSkill(path.join(root, 'pdf'));
+  const customizations = TestSessionCustomizations.local(path.join(root, 'project'), [pdf], []);
+
+  // When
+  const settings = SessionSettings.atStart({ skillsFolder: chatFolder(root, []), customizations }, false);
+
+  // Then
+  assert.deepEqual(settings, { permissions: { additionalDirectories: [pdf] } });
+});
+
 test("what turns off what's off in the project goes in the same settings", (t) => {
   // Given
   const root = tempFolder(t);
@@ -102,8 +114,8 @@ test('a claude that runs may no longer read the folders of skills that have been
   assert.deepEqual(settings, { permissions: { additionalDirectories: [] } });
 });
 
-// A session in a project whose claude finds a skill called SKILL there by itself, or has it from the
-// copy in the project's .floqix folder.
+// A session in a project whose claude finds a skill called SKILL there by itself, or has it from
+// Floqix, through a link to where it is.
 class SkillSession {
   private readonly root: string;
   private readonly project: string;
@@ -125,24 +137,14 @@ class SkillSession {
     return makeSkill(path.join(this.root, 'library', SKILL));
   }
 
-  // Makes the skill somewhere else, with a link that leads out of its folder, so that Floqix copies it
-  // to no project.
-  uncopiableSkill() {
-    const skill = this.otherSkill();
-    fs.symlinkSync(this.root, path.join(skill, 'data'), 'junction');
-    return skill;
-  }
-
   // The names that claude lists the skill in folder by, which is in your list, as it starts as the
   // app starts it, with what has its ID in off turned off in the project, and with the skills in
   // installed installed in the session.
   async skillNames(folder: string, off: string[], installed: string[]) {
     const customizations = TestSessionCustomizations.local(this.project, [folder], off);
     const skillsFolder = chatFolder(this.root, installed);
-    const toLoad = await customizations.copies();
-    const copies = new FloqixFolder(this.project, toLoad.app).argsToLoad(toLoad.projectId, toLoad, path.join(this.root, 'servers.mcp'), process.env);
     const settings = JSON.stringify(SessionSettings.atStart({ skillsFolder, customizations }, false));
-    this.claude = new TestClaudeProcess([...copies, '--add-dir', skillsFolder.path, '--settings', settings], this.project);
+    this.claude = new TestClaudeProcess([...customizations.args(), '--add-dir', skillsFolder.path, '--settings', settings], this.project);
     const commands = (await this.claude.client.initializationResult())?.commands;
     // claude's own list, which the tests only read.
     return ((commands ?? []) as { name: string }[]).map(({ name }) => name).filter((name) => name.includes(SKILL));
@@ -181,7 +183,7 @@ test("claude has a skill that's off in the project in a session it's installed i
   assert.deepEqual(names, [SKILL]);
 });
 
-test("claude has a skill that's on in the project from its copy there", { timeout: 90_000 }, async (t) => {
+test("claude has a skill that's on in the project from where it is", { timeout: 90_000 }, async (t) => {
   // Given
   if (!(await TestClaudeProcess.isInstalled())) {
     t.skip('claude is not installed');
@@ -192,23 +194,6 @@ test("claude has a skill that's on in the project from its copy there", { timeou
 
   // When
   const names = await session.skillNames(skill, [], []);
-
-  // Then
-  assert.deepEqual(names, [SKILL]);
-});
-
-test("claude has a skill that's on in the project, but couldn't be copied there, in a session it's installed in", { timeout: 90_000 }, async (t) => {
-  // Given
-  if (!(await TestClaudeProcess.isInstalled())) {
-    t.skip('claude is not installed');
-    return;
-  }
-  t.mock.method(console, 'error', () => {});
-  const session = new SkillSession(t);
-  const skill = session.uncopiableSkill();
-
-  // When
-  const names = await session.skillNames(skill, [], [skill]);
 
   // Then
   assert.deepEqual(names, [SKILL]);

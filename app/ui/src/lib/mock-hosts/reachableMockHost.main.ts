@@ -12,7 +12,6 @@ import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import type { InstallStage } from '../install-stage/installStage.ts';
 import { InstallStages } from '../install-stage/installStages.ts';
 import type { MockHost } from '../mock-host-server/interfaces/MockHost.main.ts';
-import type { MockFloqixFolders } from '../mock-host-server/mockFloqixFolders.main.ts';
 import { MockHostServer } from '../mock-host-server/mockHostServer.main.ts';
 import { MockClaudeAccount } from '../mockClaudeAccount.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
@@ -43,7 +42,7 @@ export class ReachableMockHost implements MockHost {
 
   // The mock hosts that have something wrong with them, or an older host server, by the name
   // that each has in its hostname: one from before the health checks, from before it said what
-  // each of them found, or from before claude there loaded a project's copies. Where claude
+  // each of them found, or from before it kept copies of your skills and plugins. Where claude
   // crashes, Claude Code is installed already.
   private static readonly VARIANTS = new Map<string, Partial<MockHost>>([
     ['full-disk', { problem: 'low-space' }],
@@ -69,7 +68,6 @@ export class ReachableMockHost implements MockHost {
   problem?: string;
   healthReport?: string;
   withoutCopies?: boolean;
-  floqixFolders?: MockFloqixFolders;
 
   // The app's connections to its host server, which updating it ends.
   private readonly servers = new Set<MockHostServer>();
@@ -93,8 +91,8 @@ export class ReachableMockHost implements MockHost {
   }
 
   // It has been updated, by recreating its container or by its host server itself, so it runs
-  // the latest version from now on, which says all that its health checks found and has claude
-  // load a project's copies, and its connections end, as either ends them, for the app to
+  // the latest version from now on, which says all that its health checks found and keeps copies
+  // of your skills and plugins, and its connections end, as either ends them, for the app to
   // connect again.
   updated() {
     this.version = ReachableMockHost.LATEST_VERSION;

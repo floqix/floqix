@@ -1,6 +1,6 @@
 // The version of the host server on each host, whether it can update itself, and the latest
 // version, for the Hosts page and the sidebar's Hosts row, which show which hosts have an
-// update; and whether claude there loads the copies of what you've added, for a project's page.
+// update; and whether it keeps copies of what you've added to Claude, for a project's page.
 // The main process learns all but the latest version as it connects to a host (see HostClients),
 // and that one from floqix.com (see LatestHostVersion), and says each, then each time it changes,
 // which this keeps for the page.
@@ -62,12 +62,12 @@ export class HostVersions {
     return this.versions.get(id)?.updatesItself ?? false;
   }
 
-  // Whether the host server on the host with the ID id is from before claude there loaded the
-  // copies in a project's .floqix folder, as version 1.11.0's is, so that Claude there has none of
-  // what you've added until it's updated. Not until it has connected, as nothing says so yet.
+  // Whether the host server on the host with the ID id is from before it kept copies of your skills
+  // and plugins, as version 1.12.0's is, so that Claude there has none of what you've added until it's
+  // updated. Not until it has connected, as nothing says so yet.
   isBeforeCopies(id: number): boolean {
     const said = this.versionOf(id);
-    return said !== undefined && !said.loadsCopies;
+    return said !== undefined && !said.keepsCopies;
   }
 
   // The latest version of the host server, or undefined until the app has read it.

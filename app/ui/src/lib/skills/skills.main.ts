@@ -25,10 +25,9 @@ export class Skills {
     return SavedSkills.folders();
   }
 
-  // Keeps the skills in folders, as the page sent them, as your list, and gives the folders of
-  // those you've just added to it.
+  // Keeps the skills in folders, as the page sent them, as your list.
   static saveList(folders: unknown[]) {
-    return SavedSkills.save(folders);
+    SavedSkills.save(folders);
   }
 
   // The skills that come with the app, in its own plugin (see AppPlugin), which Claude has

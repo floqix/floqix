@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: Claude Code's MCP servers, for the Skills page: which it has, removing one, and
-// putting one back; and those you've added to it, which the app copies to your projects (see
-// FloqixFolders). RealClaudeMcpServers has those of the claude that's installed, and
-// MockClaudeMcpServers has servers of its own, for --mock-claude and the tests.
+// putting one back; and those you've added to it, which the app gives Claude in a container and on an
+// SSH host too (see SessionCopies). RealClaudeMcpServers has those of the claude that's installed,
+// and MockClaudeMcpServers has servers of its own, for --mock-claude and the tests.
 // ClaudeMcpServersProvider says which of them the app has.
 import type { McpServerCopy } from '../../../../../host/src/protocol/interfaces/McpServerCopy.ts';
 import type { McpCheck, McpServer, McpServerChange } from '../../bridge.ts';

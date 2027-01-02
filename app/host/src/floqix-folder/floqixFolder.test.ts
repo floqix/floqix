@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { CopyHash } from '../copy-hash/copyHash.ts';
 import type { CopiedFile } from '../protocol/interfaces/CopiedFile.ts';
 import type { FolderCopy } from '../protocol/interfaces/FolderCopy.ts';
 import type { FoundCopies } from '../protocol/interfaces/FoundCopies.ts';
@@ -211,7 +212,7 @@ test('a copy that two apps have is as either of them wrote it last, for both', a
   const found = await Promise.all([APP, ANOTHER_APP].map((app) => folderOf(project, app).copies(['skills/deploy'])));
 
   // Then
-  const hash = FloqixFolder.hashesOf(yours).get('skills/deploy');
+  const hash = CopyHash.ofFiles(yours.skills[0].files);
   assert.deepEqual(found.map(({ copies = [] }) => copies.map((copy) => ({ hash: copy.hash, edited: copy.edited }))), [[{ hash, edited: false }], [{ hash, edited: false }]]);
 });
 
@@ -368,8 +369,8 @@ test('each copy is found with the hash that yours has, and when it was written',
   const found = await folderOf(project).copies(ids);
 
   // Then
-  const yours = FloqixFolder.hashesOf(copies);
-  assert.deepEqual(found, { copies: ids.map((id) => ({ id, hash: yours.get(id), writtenAt: '2026-12-01T09:41:00.000Z', edited: false })) });
+  const yours = [CopyHash.ofFiles(copies.skills[0].files), CopyHash.ofFiles(copies.plugins[0].files), CopyHash.ofConfig(copies.mcpServers[0].config)];
+  assert.deepEqual(found, { copies: ids.map((id, index) => ({ id, hash: yours[index], writtenAt: '2026-12-01T09:41:00.000Z', edited: false })) });
 });
 
 test('a copy that was changed in the project counts as edited, and the others do not', async () => {

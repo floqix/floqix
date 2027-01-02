@@ -1,6 +1,5 @@
 import type { InstallStage } from '../../install-stage/installStage.ts';
 import type { MockClaudeAccount } from '../../mockClaudeAccount.main.ts';
-import type { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): Claude's sign-in there
 // (account); how each stage of Claude Code's installer goes there, while Claude Code isn't
@@ -16,17 +15,13 @@ import type { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
 // before them ('none'), or only which fail, as one from before it said what each found
 // ('only-failed') (healthReport); whether it's the local machine, where memory isn't checked
 // (local); whether its host server is from before it could hand on the pages claude opens, read
-// those Claude makes, give a fork its worktree, install Claude Code, make a project's .floqix
-// folder, say what's at a new project's folder, check its host's health, read a file that Claude
-// asks to write, or list the events its event bus received (old), or is only from before it kept
-// copies of your skills and plugins, as version 1.12.0's is, and before claude there loaded those in
-// that folder, as version 1.11.0's is (withoutCopies); the version of its host server (version), none,
-// as one built by hand has,
-// unless it says; how that server's update to the latest version goes, when it can update
-// itself: it resolves with the version once it's installed, after which the server restarts, or
-// rejects with why it couldn't be (update); and the .floqix folders of the projects there, which
-// its host server adds as the app first connects to it, so they're there for every connection
-// after (floqixFolders).
+// those Claude makes, give a fork its worktree, install Claude Code, say what's at a new project's
+// folder, check its host's health, read a file that Claude asks to write, or list the events its
+// event bus received (old), or is only from before it kept copies of your skills and plugins, as
+// version 1.12.0's is (withoutCopies); the version of its host server (version), none, as one built
+// by hand has, unless it says; and how that server's update to the latest version goes, when it can
+// update itself: it resolves with the version once it's installed, after which the server restarts,
+// or rejects with why it couldn't be (update).
 export interface MockHost {
   account: MockClaudeAccount;
   install?: (stage: InstallStage) => Promise<void>;
@@ -42,5 +37,4 @@ export interface MockHost {
   withoutCopies?: boolean;
   version?: string;
   update?: () => Promise<string>;
-  floqixFolders?: MockFloqixFolders;
 }

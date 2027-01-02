@@ -11,6 +11,6 @@ export class UserMcpServerScope extends McpServerScope {
   }
 
   removalOutcome() {
-    return "This removes it from your Claude Code settings, so Claude won't have it in any session, in Floqix and in a terminal. The copies in your projects stay. To have it again, add it with claude mcp add.";
+    return "This removes it from your Claude Code settings, so Claude won't have it in any session, in Floqix and in a terminal. To have it again, add it with claude mcp add.";
   }
 }

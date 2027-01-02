@@ -15,9 +15,10 @@
 // gets to Claude" in app/host/CLAUDE.md).
 //
 // With plugin, claude there starts with the app's own plugin too, whose files the app sends
-// along, as claude can't reach the local machine's (see AppPlugin). With copies, it starts with
-// copies in its project's .floqix folder too (see FloqixFolder.argsToLoad in
-// app/host/src/floqix-folder/), once the app has those there: copies resolves with which ones.
+// along, as claude can't reach the local machine's (see AppPlugin). With customizations, it starts with
+// skills, plugins and MCP servers of yours too, from copies on the host (see CopiesFolder in
+// app/host/src/host-server/copies-folder/), once the app has those there: customizations resolves with
+// which ones.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can redirect that browser back to
@@ -36,7 +37,7 @@
 // it can be worked out again, then that it has caughtUp with what the app had read, and then
 // what claude printed while the app was closed, and goes on.
 import type { ClaudeProgram } from '../../../../../../host/src/protocol/interfaces/ClaudeProgram.ts';
-import type { CopiesToLoad } from '../../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
+import type { CustomizationsToLoad } from '../../../../../../host/src/protocol/interfaces/CustomizationsToLoad.ts';
 import type { Exit } from '../../../../../../host/src/protocol/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../../../host/src/protocol/interfaces/PageResponse.ts';
 import type { StartedProcess } from '../../../../../../host/src/protocol/interfaces/StartedProcess.ts';
@@ -57,7 +58,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly cwd?: string;
   private readonly links: boolean;
   private readonly plugin?: FileTexts;
-  private readonly copies?: () => Promise<CopiesToLoad>;
+  private readonly customizations?: () => Promise<CustomizationsToLoad>;
   private readonly claude?: ClaudeProgram;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
@@ -88,8 +89,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Starts claude with args, in the folder cwd on the host connection reaches, or in the
   // home folder there, as the process named name, as soon as the app can reach the host;
   // with links, for the app to open the pages it opens in a browser, with the files of the
-  // app's own plugin (plugin) and with copies in its project (copies, which never rejects; see
-  // above); and on the local machine, with the claude to run (claude).
+  // app's own plugin (plugin) and with yours (customizations, which never rejects; see above); and on
+  // the local machine, with the claude to run (claude).
   // Given how far the app that ran before had got with it (left), it's running already (see
   // takeUp).
   constructor(
@@ -100,10 +101,10 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     {
       links = false,
       plugin,
-      copies,
+      customizations,
       claude,
       left,
-    }: { links?: boolean; plugin?: FileTexts; copies?: () => Promise<CopiesToLoad>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
+    }: { links?: boolean; plugin?: FileTexts; customizations?: () => Promise<CustomizationsToLoad>; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
     this.connection = connection;
@@ -112,7 +113,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.cwd = cwd;
     this.links = links;
     this.plugin = plugin;
-    this.copies = copies;
+    this.customizations = customizations;
     this.claude = claude;
     this.left = left;
     this.inputs = new HostInputs(left?.inputs, left?.unconfirmed);
@@ -241,14 +242,14 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // asked, the next asks, and when it does before the server answers, the next takes claude
   // up. A server from before links leaves them out of its answer, so none will come.
   private async start(server: HostServerConnection) {
-    // With no copies to wait for, the server is asked at once, so claude starts even when its
-    // input ends right away.
-    const copies = this.copies && (await this.copies());
+    // With nothing to wait for, the server is asked at once, so claude starts even when its input
+    // ends right away.
+    const customizations = this.customizations && (await this.customizations());
     if (this.over || server.isClosed()) return;
     this.startAsked = true;
     let started;
     try {
-      started = await this.requestStart(server, copies);
+      started = await this.requestStart(server, customizations);
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;
@@ -259,9 +260,9 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.sendInputs();
   }
 
-  // Sends the request that has the host server (server) start claude, with copies to load, and
-  // resolves with its answer.
-  protected requestStart(server: HostServerConnection, copies?: CopiesToLoad): Promise<StartedProcess> {
+  // Sends the request that has the host server (server) start claude, with what it's to load of yours
+  // (customizations), and resolves with its answer.
+  protected requestStart(server: HostServerConnection, customizations?: CustomizationsToLoad): Promise<StartedProcess> {
     const { name, args, cwd, links, plugin, claude } = this;
     return server.request('start', {
       process: name,
@@ -269,7 +270,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
       ...(cwd === undefined ? {} : { cwd }),
       ...(links ? { links } : {}),
       ...(plugin ? { plugin } : {}),
-      ...(copies ? { copies } : {}),
+      ...(customizations ? { customizations } : {}),
       ...(claude ? { claude } : {}),
     });
   }

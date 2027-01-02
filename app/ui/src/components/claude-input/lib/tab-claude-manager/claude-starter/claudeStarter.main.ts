@@ -9,7 +9,7 @@ import type { HostClient } from '../../../../../lib/host-clients/host-client/hos
 import { HostClients } from '../../../../../lib/host-clients/hostClients.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../../../../lib/fileLinks.main.ts';
-import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/customized-projects/session-customizations/sessionCustomizations.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
 import { PickedEffort } from '../pickedEffort.main.ts';
@@ -67,9 +67,9 @@ export class ClaudeStarter {
   // so every session has the skills that come with the app (see AppPlugin in
   // src/lib/appPlugin.main.ts). On a host, none: claude there finds the project's own skills
   // and those on the host itself, and gets the app's own plugin from the files startCli sends,
-  // but can't reach the local machine's skills. Everywhere, what's on in the session's project
-  // comes from the copies there (see startCli), and what's off is taken away by the settings
-  // it starts with (see SessionSettings).
+  // but can't reach the local machine's skills. Everywhere, startCli adds what's on in the session's
+  // project of what you've added to Claude, and what's off is taken away by the settings it starts
+  // with (see SessionSettings).
   private static skillArgs(skillsFolder: SessionSkillsFolder, host?: HostClient) {
     if (host) return [];
     return ['--add-dir', skillsFolder.prepare(), ...AppPlugin.args(AppPlugin.folder(app.getAppPath()))];
@@ -149,11 +149,14 @@ export class ClaudeStarter {
   // (purpose, such as tab3). A session on a host is always in a project there, whose folder
   // claude starts in (cwd), and one on the local machine that's in none starts where the app
   // did. The files of the app's own plugin go with claude to a host, as claude there can't reach
-  // the plugin's folder (see AppPlugin.files). Everywhere, it loads the copies in its project's
-  // .floqix folder of what's on there (see SessionCustomizations.copies), once they're there.
+  // the plugin's folder (see AppPlugin.files). Everywhere, it has what's on in its project of what
+  // you've added to Claude (customizations), from where that is or as copies on its host. The
+  // arguments for that come first: of two skills by one name, claude lists the one in the folder it's
+  // given last by the folder's name too, which is how the settings tell the skills installed in the
+  // session from those (see SessionCustomizations.settings).
   private static startCli(purpose: string, args: string[], { cwd, host }: ClaudeWorkplace, customizations?: SessionCustomizations) {
     const plugin = host ? AppPlugin.files(AppPlugin.folder(app.getAppPath())) : undefined;
-    const copies = customizations && (() => customizations.copies());
-    return ClaudeCliProvider.forSession(host ?? HostClients.local(), purpose, args, { cwd, plugin, copies });
+    const toLoad = customizations && (() => customizations.toLoad());
+    return ClaudeCliProvider.forSession(host ?? HostClients.local(), purpose, [...(customizations?.args() ?? []), ...args], { cwd, plugin, customizations: toLoad });
   }
 }

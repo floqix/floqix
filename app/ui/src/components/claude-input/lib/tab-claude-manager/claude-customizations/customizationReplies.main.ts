@@ -3,7 +3,7 @@
 // from what a claude started in the task's project's folder says (see ClaudeCustomizations).
 // Nothing promises the shape of what it says, so each field is checked before use.
 import type { ProjectMcpServer, ProjectPlugin, TaskCustomizations } from '../../../../../lib/bridge.ts';
-import { FloqixFolder } from '../../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import { LinkedSkills } from '../../../../../../../host/src/linked-skills/linkedSkills.ts';
 import type { ClaudeMcpServer } from '../../../../../lib/claude-client/interfaces/ClaudeMcpServer.main.ts';
 import { McpServerConfig } from '../../../../../lib/mcpServerConfig.main.ts';
 import type { InitializeReply } from '../../../../../lib/claude-client/interfaces/InitializeReply.main.ts';
@@ -14,12 +14,12 @@ import type { JsonObject } from '../../../../../lib/interfaces/JsonObject.ts';
 import type { LookupReplies } from './LookupReplies.main.ts';
 
 export class CustomizationReplies {
-  // Where claude says a skill in the project's own .claude/skills comes from, and so does a copy of
-  // yours in the project's .floqix folder.
+  // Where claude says a skill in the project's own .claude/skills comes from, and one of yours that
+  // Floqix gives it.
   private static readonly PROJECT_SKILL = 'project';
 
-  // What the name of such a copy starts with where claude has another skill of its name.
-  private static readonly COPY = `${FloqixFolder.NAME}:`;
+  // What the name of one of yours starts with where claude has another skill of its name.
+  private static readonly YOURS = `${LinkedSkills.NAME}:`;
 
   // The settings that hold for the project, as claude names them: its own, in
   // .claude/settings.json, and yours for it alone, in .claude/settings.local.json.
@@ -44,13 +44,13 @@ export class CustomizationReplies {
   }
 
   // What Claude has, from what claude says as it initializes (start) and of the rest (replies).
-  // isCopied says whether claude has a skill, by its folder's name, from a copy of yours in the
-  // project (see SessionCustomizations.isCopied), which isn't the project's own.
-  static customizations(start: InitializeReply, isCopied: (name: string) => boolean, { settings, mcpServers: reported, loaded }: LookupReplies = {}): TaskCustomizations {
+  // isYours says whether claude has a skill, by its folder's name, from Floqix, as one of yours (see
+  // SessionCustomizations.gives), which isn't the project's own.
+  static customizations(start: InitializeReply, isYours: (name: string) => boolean, { settings, mcpServers: reported, loaded }: LookupReplies = {}): TaskCustomizations {
     const skills = SlashCommandReplies.skillsOf(start.commands);
     const plugins = CustomizationReplies.projectPlugins(CustomizationReplies.enabledPlugins(settings), loaded);
     const mcpServers = CustomizationReplies.projectMcpServers(reported ?? [], plugins);
-    const own = CustomizationReplies.ownSkills(start, isCopied);
+    const own = CustomizationReplies.ownSkills(start, isYours);
     const projectSkills = skills.filter(({ name }) => own.has(name) || CustomizationReplies.isOfPlugin(name, plugins));
     return { skills, project: { skills: CustomizationReplies.byName(projectSkills), mcpServers, plugins } };
   }
@@ -66,11 +66,11 @@ export class CustomizationReplies {
   // The names of the skills in the project's own .claude/skills, of those that claude says it has
   // as it initializes (start). A skill whose SKILL.md names it otherwise than its folder has its
   // folder's name among its aliases.
-  private static ownSkills(start: InitializeReply, isCopied: (name: string) => boolean) {
+  private static ownSkills(start: InitializeReply, isYours: (name: string) => boolean) {
     const inProject = CustomizationReplies.objectsIn(start.commands).filter(({ source }) => source === CustomizationReplies.PROJECT_SKILL);
     const own = inProject.filter(({ name, aliases }) => {
       const names = [name, ...(Array.isArray(aliases) ? aliases : [])].filter((each) => typeof each === 'string');
-      return !names.some((each) => each.startsWith(CustomizationReplies.COPY) || isCopied(each));
+      return !names.some((each) => each.startsWith(CustomizationReplies.YOURS) || isYours(each));
     });
     return new Set(own.map(({ name }) => name));
   }

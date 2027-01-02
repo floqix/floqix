@@ -8,9 +8,8 @@
 // It says whether the app can reach the host (status), since when it can't (offlineSince),
 // and why (whyOffline), and what its host server said as the app last connected: which version
 // it runs (version), whether it can update itself (updatesItself), and whether it keeps copies of
-// your skills and plugins (keepsCopies), and loads those in a project (loadsCopies). It asks the host
-// server for what the app needs there, such as a fork's worktree (request), and runs the app's
-// processes there (run): each is told of every
+// your skills and plugins (keepsCopies). It asks the host server for what the app needs there, such
+// as a fork's worktree (request), and runs the app's processes there (run): each is told of every
 // connection made (HostProcess.connected), to start its process the first time or take it up
 // again after a drop, and handed its events as they come (HostProcess.take). The host server
 // keeps a process running while the app is away, even once the app has quit when the process
@@ -113,12 +112,6 @@ export class HostConnection {
   // as it said as the app last connected to it, or undefined until the app has connected.
   keepsCopies() {
     return this.said && (this.said.keepsCopies ?? false);
-  }
-
-  // Whether the claudes that the host's host server starts load the copies in their project's
-  // .floqix folder, as it said as the app last connected to it.
-  loadsCopies() {
-    return this.said?.loadsCopies ?? false;
   }
 
   // How long nothing has come from the host, in ms, though the app has a connection to it

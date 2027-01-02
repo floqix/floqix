@@ -39,18 +39,3 @@ test('in a project where every skill is on, says only that', () => {
   // Then
   assert.deepEqual(summaries, ['All 2 skills are on in this project', 'Your skill is on in this project']);
 });
-
-test("in a project where every skill is on, says how to have one that couldn't be copied there", () => {
-  // Given
-  const [uncopied] = inProject(true).map((skill) => ({ ...skill, isCopyMissing: true }));
-  const libraries = [[uncopied, ...inProject(true)], [uncopied]];
-
-  // When
-  const summaries = libraries.map(SkillListWords.summary);
-
-  // Then
-  assert.deepEqual(summaries, [
-    "All 2 skills are on in this project · Click one that isn't copied to install it here",
-    'Your skill is on in this project · Click it to install it here',
-  ]);
-});

@@ -28,8 +28,9 @@ export class AppInstance {
     app.setPath('userData', DataFolder.take(app.getPath('appData'), app.name, AppInstance.NAME));
   }
 
-  // The ID that tells this copy from every other (see InstanceId), such as in a project's .floqix
-  // folder, which the apps on several machines may use (see CopyRecords in app/host/src/floqix-folder/).
+  // The ID that tells this copy from every other (see InstanceId), such as in the .floqix folder that
+  // versions 1.11.0 and 1.12.0 wrote in a project, which the apps on several machines may have used (see
+  // CopyRecords in app/host/src/floqix-folder/).
   static id() {
     AppInstance.instanceId ??= InstanceId.inFolder(app.getPath('userData'));
     return AppInstance.instanceId;

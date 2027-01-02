@@ -130,16 +130,17 @@ export class DevServer {
   // hostServerConnection.main.ts), pairing with one (see pairingAttempt.main.ts), and on the
   // local machine, the folder mounted in the app's container (see localContainer.main.ts), the
   // worktrees of forks (see forks.main.ts), the files that Claude asks to write (see
-  // sessionFiles.main.ts), the .floqix folder of each project (see
-  // projectFloqixFolder.main.ts), what a project has of its own for Claude (see
-  // localSessionCustomizations.main.ts), and folders with links in them (see
+  // sessionFiles.main.ts), the hashes of your skills and plugins (see folderHashes.main.ts), the
+  // links to your skills, with what a project has of its own for Claude (see
+  // localSessionCustomizations.main.ts), the .floqix folder that earlier versions wrote in a
+  // project (see projectFloqixFolder.main.ts), and folders with links in them (see
   // sessionSkillsFolder.main.ts): each file's path from the root.
   private static hostCode(root: string) {
     const events = ['bus-event-store/*', 'bus-events/busEvent', 'bus-events/retention/*', 'event-bus/*'];
     const connections = ['pairing-code/*', 'protocol/*', 'refusal/*'];
     const containers = ['host/container/mountedFolder'];
     const projects = ['floqix-folder/*', 'floqix-folder/skill-links/*', 'mcp-config/*', 'own-customizations/*', 'project-folder/*', 'project-scope/*'];
-    const files = ['copy-hash/*', 'folder/*', 'folder-files/*', 'folder-locks/*', 'folder-paths/*', 'git/*', 'replacement/*', 'text-files/*', 'worktrees/*'];
+    const files = ['cache-folder/*', 'copy-hash/*', 'folder/*', 'folder-files/*', 'folder-locks/*', 'folder-paths/*', 'git/*', 'linked-skills/*', 'replacement/*', 'text-files/*', 'worktrees/*'];
     const code = fs.globSync([...events, ...connections, ...containers, ...projects, ...files].map((each) => `../host/src/${each}.ts`), { cwd: root });
     return code.filter((file) => !file.endsWith('.test.ts'));
   }

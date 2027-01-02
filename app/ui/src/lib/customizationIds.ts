@@ -1,11 +1,10 @@
-import type { FloqixFolderContents } from '../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { CustomizationNames } from './interfaces/CustomizationNames.ts';
 
-// The IDs of what you've added to Claude that Floqix copies to your projects (see FloqixFolders):
-// each its kind and what its copies are called, such as skills/deploy. A project's .floqix folder
-// has its copies by the same IDs (see CopyIds in app/host/src/floqix-folder/), so the page can
-// tell which of them are copies of what it shows. Node runs it too, for the main process.
+// The IDs of what you've added to Claude: each its kind and what it's called, such as skills/deploy.
+// Each project is saved with those of what's off in it (see ProjectSwitches), so what an ID looks like
+// can't change. The page and the main process both go by them, so Node runs it too.
 export class CustomizationIds {
-  // The ID of the skill in folder, an absolute path, whose copies are called what its folder is.
+  // The ID of the skill in folder, an absolute path, by what its folder is called.
   static ofSkill(folder: string) {
     return `skills/${folder.split(/[\\/]/).findLast((part) => part !== '')}`;
   }
@@ -25,13 +24,8 @@ export class CustomizationIds {
     return `mcpServers/${name}`;
   }
 
-  // The IDs of all that a project's .floqix folder has copies of (its contents).
-  static of({ skills, plugins, mcpServers }: FloqixFolderContents) {
-    return [...skills.map(CustomizationIds.ofSkill), ...plugins.map(CustomizationIds.ofPlugin), ...mcpServers.map(CustomizationIds.ofMcpServer)];
-  }
-
-  // What has the IDs in ids, as a project's .floqix folder would have it (see of).
-  static named(ids: string[]): FloqixFolderContents {
+  // What those with the IDs in ids are called, by their kind.
+  static named(ids: string[]): CustomizationNames {
     const ofKind = (kind: string) => ids.filter((id) => id.startsWith(kind)).map((id) => id.slice(kind.length));
     return { skills: ofKind('skills/'), plugins: ofKind('plugins/'), mcpServers: ofKind('mcpServers/') };
   }

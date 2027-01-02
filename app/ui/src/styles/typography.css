@@ -161,7 +161,9 @@
      src/components/host-setup-steps/components/: NumberedStep.tsx (the number on each step,
      semibold, with tabular-nums) and AddressFields.tsx (what the app found of the host, at
      its address's end), and src/components/HostName.tsx (that Claude can't work on a
-     project's host, after its name, on the Projects page). */
+     project's host, after its name, on the Projects page), and
+     src/components/project-page/components/project-skills-tab/components/SwitchRow.tsx
+     (why Claude doesn't have a skill or a plugin on a project's host though it's on). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 

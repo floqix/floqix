@@ -1,7 +1,7 @@
 // What you've added to Claude, as a project's page lists it, with a switch for each (see
 // SwitchableCustomization). The tests run it in Node, which finds our files by their paths, with .ts.
 import type { McpServer, Plugin, Skill } from '../../../../../lib/bridge.ts';
-import { CopiedIds } from '../../../../../lib/copiedIds.ts';
+import { AddedIds } from '../../../../../lib/addedIds.ts';
 import { CustomizationIds } from '../../../../../lib/customizationIds.ts';
 import { CustomizationLines } from '../../../../../lib/customizationLines.ts';
 import type { SwitchableCustomization } from './SwitchableCustomization.ts';
@@ -14,7 +14,7 @@ export class SwitchableCustomizations {
   private static readonly DISABLED = "It's disabled in Claude Code. Enable it on the Skills page.";
 
   // Your skills (skills, in the order you added them), A to Z. Those whose folders have the same name
-  // share a switch, as they share a copy in the project, which is of the last one added that's there.
+  // share a switch, as Claude has only one of them in the project, the last one added that's there.
   static ofSkills(skills: Skill[]): SwitchableCustomization[] {
     const byId = new Map<string, Skill>();
     for (const skill of [...skills.filter(({ missing }) => missing), ...skills.filter(({ missing }) => !missing)]) byId.set(CustomizationIds.ofSkill(skill.path), skill);
@@ -40,7 +40,7 @@ export class SwitchableCustomizations {
   static ofPlugins(plugins: Plugin[]): SwitchableCustomization[] {
     const byId = new Map<string, Plugin>();
     for (const plugin of plugins) {
-      const id = CopiedIds.ofPlugin(plugin);
+      const id = AddedIds.ofPlugin(plugin);
       if (id !== undefined && !byId.get(id)?.enabled) byId.set(id, plugin);
     }
     return [...byId].map(([id, plugin]) => ({

@@ -4,14 +4,10 @@ import type { ProcessEvent } from '../../../../../host/src/protocol/interfaces/P
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
-import { MockFloqixFolders } from '../mockFloqixFolders.main.ts';
 import type { MockHostClaude } from '../mock-host-claude/mockHostClaude.main.ts';
 import { BusEventsMockRequestHandler } from './bus-events/busEventsMockRequestHandler.main.ts';
 import { CheckFolderMockRequestHandler } from './check-folder/checkFolderMockRequestHandler.main.ts';
-import { CopyToFloqixFolderMockRequestHandler } from './copy-to-floqix-folder/copyToFloqixFolderMockRequestHandler.main.ts';
 import { EndMockRequestHandler } from './end/endMockRequestHandler.main.ts';
-import { FloqixFolderMockRequestHandler } from './floqix-folder/floqixFolderMockRequestHandler.main.ts';
-import { FloqixFolderCopiesMockRequestHandler } from './floqix-folder-copies/floqixFolderCopiesMockRequestHandler.main.ts';
 import { HealthMockRequestHandler } from './health/healthMockRequestHandler.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
@@ -24,7 +20,6 @@ import { MissingCopiesMockRequestHandler } from './missing-copies/missingCopiesM
 import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRequestHandler.main.ts';
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
 import { ReadTextFileMockRequestHandler } from './read-text-file/readTextFileMockRequestHandler.main.ts';
-import { RemoveFromFloqixFolderMockRequestHandler } from './remove-from-floqix-folder/removeFromFloqixFolderMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
 import { UpdateMockRequestHandler } from './update/updateMockRequestHandler.main.ts';
@@ -40,7 +35,6 @@ export class MockRequestHandlers {
   // one of them did.
   constructor(host: MockHost, claudes: Map<string, MockHostClaude>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
     this.claudes = claudes;
-    const floqixFolders = (host.floqixFolders ??= new MockFloqixFolders());
     this.handlers = [
       new HelloMockRequestHandler(host),
       new ListMockRequestHandler(),
@@ -55,10 +49,6 @@ export class MockRequestHandlers {
       new CheckFolderMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
       new MissingCopiesMockRequestHandler(host),
-      new FloqixFolderMockRequestHandler(host, floqixFolders),
-      new CopyToFloqixFolderMockRequestHandler(host, floqixFolders),
-      new FloqixFolderCopiesMockRequestHandler(host, floqixFolders),
-      new RemoveFromFloqixFolderMockRequestHandler(host, floqixFolders),
       new HealthMockRequestHandler(host),
       new ReadTextFileMockRequestHandler(host),
       new BusEventsMockRequestHandler(host),

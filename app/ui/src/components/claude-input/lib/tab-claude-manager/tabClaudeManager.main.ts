@@ -83,6 +83,14 @@ export class TabClaudeManager {
     claude.take(run, message);
   }
 
+  // Finds out what you've changed of what you've added to Claude, for ask to go by, where the chat of
+  // the tab with the ID tabId is in a project, and resolves once that's done (see
+  // CustomizedProjects.refresh).
+  static async refreshCustomizations(tabId: number) {
+    const projectId = TabClaudeManager.projectOf(tabId);
+    if (projectId !== undefined) await Customizations.projects.refresh(projectId);
+  }
+
   // The claude the chat of the tab with the ID tabId works with, while it has one.
   static of(tabId: number) {
     return TabClaudeManager.claudes.get(tabId);
@@ -180,7 +188,7 @@ export class TabClaudeManager {
   // one, with no skills installed in the session, as a new one has none (see
   // TaskCustomizations). undefined when claude couldn't say.
   static customizationsForTask(workplace: ClaudeWorkplace, projectId?: number) {
-    const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
+    const customizations = projectId === undefined ? undefined : Customizations.projects.forClaudeIn(projectId);
     const claude = ClaudeStarter.startForLookup('task-skills', { skillsFolder: TabClaudeManager.skills().ofTask(), customizations }, workplace);
     return ClaudeCustomizations.read(claude, customizations);
   }
@@ -220,8 +228,13 @@ export class TabClaudeManager {
   // What the session of the tab with the ID tabId has of what you've added to Claude, by the
   // switches of the project it's in, if any.
   private static customizationsOf(tabId: number) {
-    const projectId = SessionStore.savedTabs()?.tabs.find((tab) => tab.id === tabId)?.projectId;
-    return projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
+    const projectId = TabClaudeManager.projectOf(tabId);
+    return projectId === undefined ? undefined : Customizations.projects.forClaudeIn(projectId);
+  }
+
+  // The ID of the project that the session of the tab with the ID tabId is in, if any.
+  private static projectOf(tabId: number) {
+    return SessionStore.savedTabs()?.tabs.find((tab) => tab.id === tabId)?.projectId;
   }
 
   // Stops claude being the one its tab's chat works with, if it still is (see TabClaude.end).

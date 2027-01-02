@@ -36,17 +36,6 @@ test('turning one off and another on again keeps the ID of each that is off once
   assert.deepEqual(turned.customizationsOff(), ['skills/pdf', 'mcpServers/notes']);
 });
 
-test('what projects share has off only what is off in all of them', () => {
-  // Given
-  const all = [new ProjectSwitches(['skills/deploy', 'skills/pdf']), new ProjectSwitches(['skills/pdf', 'mcpServers/notes'])];
-
-  // When
-  const shared = [ProjectSwitches.shared(all), ProjectSwitches.shared([...all, new ProjectSwitches()]), ProjectSwitches.shared([])];
-
-  // Then
-  assert.deepEqual(shared.map((each) => each.customizationsOff()), [['skills/pdf'], [], []]);
-});
-
 test('switches are the same whichever order the ones that are off come in', () => {
   // Given
   const switches = new ProjectSwitches(['skills/deploy', 'skills/pdf']);

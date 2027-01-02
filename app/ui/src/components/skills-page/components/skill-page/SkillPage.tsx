@@ -10,7 +10,7 @@ import { SkillOutline } from './components/SkillOutline';
 // A skill's page (skill), which a click on its row opens in the Skills page's place (see
 // CustomizationPage): where it is (Personal, the project or the folder it's in, or Comes with
 // Floqix), its name, what it's for, Show in folder and Remove (see SkillActions, onRemove), and why
-// Claude doesn't get it in your projects, for one that it doesn't (warning). Under them are its
+// Claude doesn't have it in all of your projects, for one that it doesn't (warning). Under them are its
 // instructions, drawn from their Markdown (SkillInstructions), with their outline (SkillOutline)
 // beside them where there's room, which scrolls to a section, and what the skill is made of
 // (SkillFacts). A skill whose folder is gone has none, and says so, with what to do about it.

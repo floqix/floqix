@@ -11,9 +11,9 @@
 // alone, for the app's run, touching no settings. The app makes one for its run.
 //
 // Only one of them has a folder, changelog, and only once a test has made that folder in the
-// home folder, where Claude Code would install the plugin: the app then copies it to each
-// project, as it does yours (see FloqixFolders). Claude Code installs each version of a plugin
-// in a folder of its own, so a test updates the plugin by making the folder of a later one.
+// home folder, where Claude Code would install the plugin: the app then copies it to a host as a
+// claude starts there, as it does yours (see HostCopies). Claude Code installs each version of a
+// plugin in a folder of its own, so a test updates the plugin by making the folder of a later one.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

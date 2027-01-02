@@ -28,7 +28,7 @@ import { SkillLibrary } from './lib/skillLibrary';
 // does while there are no skills yet.
 //
 // A skill can't be installed in a session in a container or on an SSH host (host), as Claude
-// there can't reach its folder, but has the copies of those that are on in the project. So there,
+// there can't reach its folder, but has a copy of each that's on in the project. So there,
 // Skills opens the project's page at once, and the pill is hidden.
 //
 // The menu sits on the text box, 6px above its top edge, as wide as it and lined up

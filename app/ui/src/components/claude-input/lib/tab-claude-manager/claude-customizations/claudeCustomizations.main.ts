@@ -5,14 +5,14 @@
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import type { ClaudeClient } from '../../../../../lib/claude-client/claudeClient.main.ts';
 import { OneOffClaude } from '../../../../../lib/oneOffClaude.main.ts';
-import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/customized-projects/session-customizations/sessionCustomizations.main.ts';
 import { CustomizationReplies } from './customizationReplies.main.ts';
 
 export class ClaudeCustomizations {
   // What Claude would have (see TaskCustomizations), as the claude that cli runs says, or
   // undefined when it couldn't say, as when it isn't installed or its host can't be reached in
   // time. customizations is what that claude has of what you've added to Claude, by its project's
-  // switches, so as to tell the project's own skills from the copies of yours there.
+  // switches, so as to tell the project's own skills from yours.
   static async read(cli: ClaudeCli, customizations?: SessionCustomizations) {
     const { answer } = await OneOffClaude.ask(cli, (claude) => ClaudeCustomizations.ask(claude, customizations));
     return answer;
@@ -26,6 +26,6 @@ export class ClaudeCustomizations {
     // says only once it has loaded them again, a third of a second more, so it's asked only
     // for a project that enables one.
     const loaded = CustomizationReplies.enabledPlugins(settings).length > 0 ? await claude.reloadPlugins() : undefined;
-    return start && CustomizationReplies.customizations(start, (name) => customizations?.isCopied(name) ?? false, { settings, mcpServers, loaded });
+    return start && CustomizationReplies.customizations(start, (name) => customizations?.gives(name) ?? false, { settings, mcpServers, loaded });
   }
 }

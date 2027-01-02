@@ -18,7 +18,9 @@ import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { UninstallPluginDialog } from './components/UninstallPluginDialog';
-import { CopiedIds } from '../../lib/copiedIds';
+import { AddedIds } from '../../lib/addedIds';
+import { CopyProblemList } from '../../lib/copyProblemList';
+import { CopyProblemWords } from '../../lib/copyProblemWords';
 import { CustomizationTabs } from './lib/customization-tab/customizationTabs';
 import { ListFocus } from './lib/listFocus';
 import { McpServerLists } from '../../lib/mcp-server-lists/mcpServerLists';
@@ -39,7 +41,8 @@ import { WindowFocus } from '../../lib/windowFocus';
 // A click on a row opens a page of its own in the list's place, as the user picked from a
 // design review, which says what it is (see CustomizationPage). The way back over it, or
 // Escape, goes back to the list as you left it, with the focus on the row, and so does
-// removing what it's of, once that's done.
+// removing what it's of, once that's done. While you have a container or an SSH host, the page
+// of a skill or a plugin that Floqix can't copy there says so, and why (CopyProblemList).
 //
 // Skills: the skills you've added from your local machine, each a folder with a SKILL.md in
 // it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
@@ -87,6 +90,8 @@ export function SkillsPage() {
   const mcp = McpServerLists.useMcpServerLists();
   // The plugins, which claude says as the page opens, and as you come back to the window.
   const plugins = PluginLists.usePluginLists();
+  // Why each skill and plugin that can't be copied to your hosts can't be.
+  const copyProblems = CopyProblemList.useCopyProblemList();
   const [tab, setTab] = useState(CustomizationTabs.SKILLS);
   // Whether the system skills, the removed MCP servers and the system MCP servers are
   // unfolded: folded each time the page opens, until you ask for them.
@@ -132,6 +137,19 @@ export function SkillsPage() {
 
   WindowFocus.useWindowFocus(lists.readAgain);
   WindowFocus.useWindowFocus(plugins.check);
+  WindowFocus.useWindowFocus(copyProblems.readAgain);
+
+  // Why Claude doesn't have skill in all of your projects, when it doesn't. One that gives its place to
+  // another has the other's ID, and so any copy problem of that ID is the other's.
+  function skillWarning(skill: Skill) {
+    return AddedIds.isTaken(skill, list) ? SkillWords.folderTaken(skill) : copyWarning(AddedIds.ofSkill(skill));
+  }
+
+  // Why Claude doesn't have what has the ID id on your hosts, when it can't be copied there.
+  function copyWarning(id?: string) {
+    const why = copyProblems.of(id);
+    return why === undefined ? undefined : CopyProblemWords.inWords(why);
+  }
 
   async function chooseFolder() {
     const { folder } = await window.skills.chooseFolder();
@@ -151,6 +169,7 @@ export function SkillsPage() {
 
   function handleAdd(found: Skill[]) {
     lists.add(found);
+    copyProblems.readAgain();
     setAddDialogOpen(false);
     setQuery('');
   }
@@ -204,8 +223,12 @@ export function SkillsPage() {
     return mcp.putBack(server);
   }
 
-  function handlePluginEnabledChange(plugin: Plugin, enabled: boolean) {
-    return plugins.setEnabled(plugin, enabled);
+  // Enables or disables plugin. Only one that's enabled is copied to your hosts, so whether it can be
+  // shows from then on.
+  async function handlePluginEnabledChange(plugin: Plugin, enabled: boolean) {
+    const change = await plugins.setEnabled(plugin, enabled);
+    copyProblems.readAgain();
+    return change;
   }
 
   function handleUninstallPluginClick(plugin: Plugin) {
@@ -317,7 +340,7 @@ export function SkillsPage() {
         <SkillPage
           key={openKey}
           skill={openSkill}
-          warning={CopiedIds.isTaken(openSkill, list) ? SkillWords.folderTaken(openSkill) : undefined}
+          warning={skillWarning(openSkill)}
           onBack={handleBack}
           onRemove={() => handleRemoveClick(openSkill)}
         />
@@ -337,6 +360,7 @@ export function SkillsPage() {
         <PluginPage
           key={openKey}
           plugin={openPlugin}
+          warning={copyWarning(AddedIds.ofPlugin(openPlugin))}
           onEnabledChange={(enabled) => handlePluginEnabledChange(openPlugin, enabled)}
           onUninstall={() => handleUninstallPluginClick(openPlugin)}
           onBack={handleBack}

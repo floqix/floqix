@@ -1,6 +1,6 @@
 // Which of the skills, MCP servers and plugins that you've added are on in a project, as the
-// switches on the project's page have them (see ProjectPage): Floqix keeps a copy of each in the
-// project's .floqix folder (see FloqixFolders), and Claude has it in the sessions there.
+// switches on the project's page have them (see ProjectPage): those that Claude has in the sessions
+// there (see CustomizedProjects).
 //
 // A project keeps only the IDs of those that are off (customizationsOff in Project; see
 // CustomizationIds). So they're all on in a new project, and in one from before it had switches, and
@@ -12,12 +12,6 @@ export class ProjectSwitches {
   // The switches of a project with these customizationsOff, or with all of them on.
   constructor(customizationsOff: string[] = []) {
     this.off = new Set(customizationsOff);
-  }
-
-  // The switches of what several projects share, given those of each: something is off there only
-  // once it's off in all of them.
-  static shared([first, ...others]: ProjectSwitches[]) {
-    return new ProjectSwitches(first?.customizationsOff().filter((id) => others.every((each) => !each.isOn(id))));
   }
 
   // Whether what has the ID id is on.

@@ -204,6 +204,18 @@ test('only the Claude of a session on a host is told that a tool times out while
   assert.deepEqual(told, [true, false]);
 });
 
+test('only the Claude of a session on a host is told that your skills and plugins there are copies, as no other has any', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const sessions = [{ ...onNoTask(), onHost: true }, onNoTask()];
+
+  // When
+  const told = sessions.map((session) => send(initialize, session).reply?.result?.instructions?.includes('The skills and plugins in ~/.floqix are copies of the user'));
+
+  // Then
+  assert.deepEqual(told, [true, false]);
+});
+
 test('a session on a host that works on a task is told of both', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };

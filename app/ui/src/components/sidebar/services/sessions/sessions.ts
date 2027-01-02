@@ -641,8 +641,8 @@ export class Sessions {
   };
 
   // Turns the skill, MCP server or plugin with the ID id (see CustomizationIds) on or off in the
-  // project with the ID projectId. Its copy there is written, or goes (see FloqixFolders), and
-  // Claude has it, or no longer does, in the sessions there from your next message on.
+  // project with the ID projectId. Claude has it, or no longer does, in the sessions there from your
+  // next message on (see CustomizedProjects).
   readonly turnCustomization = (projectId: number, id: string, on: boolean) => {
     this.change({
       projects: this.now.projects.map((project) =>

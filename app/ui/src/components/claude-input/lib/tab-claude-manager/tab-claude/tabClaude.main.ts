@@ -160,7 +160,7 @@ import type { HostClaudeRecord } from '../../interfaces/HostClaudeRecord.main.ts
 import type { HeldAnswer } from '../../interfaces/HeldAnswer.main.ts';
 import type { RunningClaude } from '../../interfaces/RunningClaude.main.ts';
 import type { SentMessage } from '../../sent-message/sentMessage.main.ts';
-import type { SessionCustomizations } from '../../../../../lib/customizations/floqix-folders/session-customizations/sessionCustomizations.main.ts';
+import type { SessionCustomizations } from '../../../../../lib/customizations/customized-projects/session-customizations/sessionCustomizations.main.ts';
 import { SessionSettings } from '../sessionSettings.main.ts';
 import type { TabClaudeSetup } from '../interfaces/TabClaudeSetup.main.ts';
 

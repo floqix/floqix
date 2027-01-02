@@ -98,7 +98,7 @@ test('a link to a folder elsewhere is refused, rather than copy what it leads to
   const reading = FolderFiles.read(folder);
 
   // Then
-  await assert.rejects(reading, /^Error: keys is a link that can't be copied/);
+  await assert.rejects(reading, /^Error: It has a link that can't be copied: keys\./);
 });
 
 test('a link to a file is read as that file in the folder, and refused outside it', { skip: WINDOWS && 'links to files need rights on Windows' }, async () => {
@@ -112,7 +112,7 @@ test('a link to a file is read as that file in the folder, and refused outside i
   const read = await Promise.all([inside, outside].map((folder) => FolderFiles.read(folder).then((files) => files.length, String)));
 
   // Then
-  assert.deepEqual(read, [2, "Error: AGENTS.md is a link that can't be copied. Put the file itself in its place."]);
+  assert.deepEqual(read, [2, "Error: It has a link that can't be copied: AGENTS.md. Replace the link with what it leads to."]);
 });
 
 test('files are written as they were read', async () => {

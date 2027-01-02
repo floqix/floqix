@@ -99,12 +99,14 @@ export class AppMcpServer {
 
   // What the server tells the Claude of a session on a host as well: that you may have no
   // terminal there, so unless you ask otherwise, it runs commands itself, and gives you the
-  // URL of what only you can do, to open in your browser; and what a tool of the server's
-  // that times out means, as only a session on a host goes on while the app is closed. claude
+  // URL of what only you can do, to open in your browser; what a tool of the server's that
+  // times out means, as only a session on a host goes on while the app is closed; and that your
+  // skills and plugins there are copies, as what Claude changes in one is gone once the next
+  // claude starts (see HostCopies), where you may have asked it to improve a skill. claude
   // cuts a server's instructions off at 4,096 characters, but before version 2.1.296, which
   // an SSH host may still have, at 2,048, so all of them stay under that together.
   private static readonly HOST_INSTRUCTIONS =
-    "This session is remote: you run on a host, and the user, usually at another machine, may have no terminal there and can't open its localhost URLs. So unless they ask otherwise, run commands yourself rather than ask them to. When a step needs them, such as a sign-in or a setting on a website, give them the full URL to open in their browser, and any code to enter there. For a sign-in, run the command yourself in the background, in a form that prints its URL, such as gh auth login --web or gh auth refresh, each with --hostname. If one of Floqix's own tools times out, the app is closed or out of reach: go on without it. What you reported, set or created still arrives once it's back.";
+    "This session is remote: you run on a host, and the user, usually at another machine, may have no terminal there and can't open its localhost URLs. So unless they ask otherwise, run commands yourself rather than ask them to. When a step needs them, such as a sign-in or a setting on a website, give them the full URL to open in their browser, and any code to enter there. For a sign-in, run the command yourself in the background, in a form that prints its URL, such as gh auth login --web or gh auth refresh, each with --hostname. If one of Floqix's own tools times out, the app is closed or out of reach: go on without it. What you reported, set or created still arrives once it's back. The skills and plugins in ~/.floqix are copies of the user's own, on their local machine, and Floqix overwrites what's changed in the copies.";
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';

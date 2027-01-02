@@ -13,8 +13,8 @@
 // A claude that starts in the project loads the copies that the app names (see argsToLoad), the skills
 // through links to them (see SkillLinks).
 //
-// The app tells whether a copy is the same as yours by its hash, which the folder gives for each
-// copy in it (copies), and which the app works out for yours with the same code (hashesOf).
+// The app tells whether a copy is the same as yours by its hash (see CopyHash), which the folder
+// gives for each copy in it (copies).
 //
 // An SSH host has the app's own server in ~/.floqix, which is a project's too when it works in
 // the home folder. So nothing here replaces or deletes anything in it but the copies and the links
@@ -29,7 +29,6 @@ import { lstatSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CopyHash } from '../copy-hash/copyHash.ts';
-import { FolderFiles } from '../folder-files/folderFiles.ts';
 import { FolderLocks } from '../folder-locks/folderLocks.ts';
 import { Git } from '../git/git.ts';
 import { GitError } from '../git/gitError.ts';
@@ -93,22 +92,6 @@ It holds copies of your skills, plugins and MCP servers.
     this.mcpServers = new McpServerCopies(this.root);
     this.links = new SkillLinks(this.root, app);
     this.records = new CopyRecords(this.root, app);
-  }
-
-  // The files of the skill or the plugin in folder, for a copy of it. Rejects when they can't all
-  // be copied, with why.
-  static filesIn(folder: string) {
-    return FolderFiles.read(folder);
-  }
-
-  // The hash of each of copies (see CopyHash), by its ID, which is what copies() says of it once
-  // it's written.
-  static hashesOf({ skills, plugins, mcpServers }: CustomizationCopies) {
-    const hashes = new Map<string, string>();
-    for (const { name, files } of skills) hashes.set(CopyIds.ofSkill(name), CopyHash.ofFiles(files));
-    for (const { name, files } of plugins) hashes.set(CopyIds.ofPlugin(name), CopyHash.ofFiles(files));
-    for (const { name, config } of mcpServers) hashes.set(CopyIds.ofMcpServer(name), CopyHash.ofConfig(config));
-    return hashes;
   }
 
   // Makes the folder, unless it's there already, and gives what it has copies of.
@@ -286,6 +269,15 @@ It holds copies of your skills, plugins and MCP servers.
     this.links.remove(id);
     await this.skills.remove(id);
     await this.plugins.remove(id);
+  }
+
+  // The hash of each of copies, by its ID, which is what copies() says of it once it's written.
+  private static hashesOf({ skills, plugins, mcpServers }: CustomizationCopies) {
+    const hashes = new Map<string, string>();
+    for (const { name, files } of skills) hashes.set(CopyIds.ofSkill(name), CopyHash.ofFiles(files));
+    for (const { name, files } of plugins) hashes.set(CopyIds.ofPlugin(name), CopyHash.ofFiles(files));
+    for (const { name, config } of mcpServers) hashes.set(CopyIds.ofMcpServer(name), CopyHash.ofConfig(config));
+    return hashes;
   }
 
   // Those of contents that have a record in records.

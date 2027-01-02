@@ -11,9 +11,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../../../../../host/src/bus-events/messageReceivedEvent.ts';
-import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import { CopyHash } from '../../../../../../host/src/copy-hash/copyHash.ts';
 import { MockClaudeCli } from '../../../../../../host/src/host-server/claude-cli/mock-claude-cli/mockClaudeCli.ts';
-import type { CopiesToLoad } from '../../../../../../host/src/protocol/interfaces/CopiesToLoad.ts';
+import { CopiesFolder } from '../../../../../../host/src/host-server/copies-folder/copiesFolder.ts';
+import type { CustomizationsToLoad } from '../../../../../../host/src/protocol/interfaces/CustomizationsToLoad.ts';
 import { Wait } from '../../../../../../host/src/test-helpers/wait.ts';
 import { TempFolder } from '../../../../../../host/src/test-helpers/tempFolder.ts';
 import type { Host } from '../../../bridge.ts';
@@ -61,18 +62,18 @@ class ClaudeRecording {
 
 // A host server, the app's connection to it, connected, and a claude started there in
 // folder, or in the server's own folder, or in no folder it's given (homely), and with
-// links, for the app to open its pages, or with the files of a plugin (plugin), or with copies
-// in its project (copies), with what it does recorded; all ended once the test is done.
+// links, for the app to open its pages, or with the files of a plugin (plugin), or with yours
+// (customizations), with what it does recorded; all ended once the test is done.
 async function hostClaude(
   t: TestContext,
-  { folder, homely = false, links, plugin, copies }: { folder?: string; homely?: boolean; links?: boolean; plugin?: FileTexts; copies?: () => Promise<CopiesToLoad> } = {},
+  { folder, homely = false, links, plugin, customizations }: { folder?: string; homely?: boolean; links?: boolean; plugin?: FileTexts; customizations?: () => Promise<CustomizationsToLoad> } = {},
 ) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
   const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), NAMES);
   t.after(() => connection.close());
   connection.connect();
-  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links, plugin, copies });
+  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links, plugin, customizations });
   const recording = new ClaudeRecording(claude);
   return { server, claude, recording };
 }
@@ -84,16 +85,15 @@ async function startedHostClaude(t: TestContext, options: { links?: boolean } = 
   return started;
 }
 
-// The skill that the project below has a copy of, which whoever runs the tests has no personal skill by
-// the name of, as claude would have that one rather than the copy.
+// A skill of yours, which whoever runs the tests has no personal skill by the name of, as claude would
+// have that one rather than the copy of yours.
 const SKILL = 'made-for-a-test-of-floqix';
 
-// A project with a copy of SKILL in its .floqix folder, and that copy, for a claude to load.
-async function projectWithCopy(): Promise<CopiesToLoad> {
-  const [folder, app] = [TempFolder.make(), 'this-app'];
+// Has the host of a host server (server) have a copy of SKILL, and gives what a claude there is to load.
+async function copySkill(server: TestHostServer): Promise<CustomizationsToLoad> {
   const files = [{ path: 'SKILL.md', data: Buffer.from('Deploy it.').toString('base64'), executable: false }];
-  await new FloqixFolder(folder, app).write({ skills: [{ name: SKILL, files }], plugins: [], mcpServers: [] });
-  return { folder, app, projectId: 1, skills: [SKILL], plugins: [], mcpServers: [] };
+  await new CopiesFolder(path.join(server.folder, 'data', 'copies')).write({ name: SKILL, files });
+  return { folder: server.folder, skills: [{ name: SKILL, hash: CopyHash.ofFiles(files) }], plugins: [], mcpServers: [] };
 }
 
 // The messages to Claude that come to the event bus of the host server (server), from now on.
@@ -140,13 +140,13 @@ test('starts claude with the app’s plugin, whose files the host server keeps',
   assert.equal(fs.readFileSync(path.join(folder, 'skills', 'hello', 'SKILL.md'), 'utf8'), 'Say hi.');
 });
 
-test('starts claude with the copies in its project that it is to load, once they are there', async (t) => {
+test('starts claude with the skills of yours that it is to load, once the host has copies of them', async (t) => {
   // Given
-  const written = Promise.withResolvers<CopiesToLoad>();
-  const { recording } = await hostClaude(t, { copies: () => written.promise });
+  const copied = Promise.withResolvers<CustomizationsToLoad>();
+  const { server, recording } = await hostClaude(t, { customizations: () => copied.promise });
 
   // When
-  written.resolve(await projectWithCopy());
+  copied.resolve(await copySkill(server));
   await Wait.until(() => recording.lines.length > 0);
 
   // Then
@@ -155,37 +155,37 @@ test('starts claude with the copies in its project that it is to load, once they
   assert.deepEqual([args[0], fs.readdirSync(path.join(args[1], '.claude', 'skills'))], ['--add-dir', [SKILL]]);
 });
 
-test('a claude that is stopped before its copies are there never starts', async (t) => {
+test('a claude that is stopped before the host has the copies it is to load never starts', async (t) => {
   // Given
-  const written = Promise.withResolvers<CopiesToLoad>();
+  const copied = Promise.withResolvers<CustomizationsToLoad>();
   const asked = Promise.withResolvers<void>();
-  const copies = () => {
+  const customizations = () => {
     asked.resolve();
-    return written.promise;
+    return copied.promise;
   };
-  const { server, claude, recording } = await hostClaude(t, { copies });
+  const { server, claude, recording } = await hostClaude(t, { customizations });
   await asked.promise;
 
   // When
   claude.stop();
-  written.resolve(await projectWithCopy());
+  copied.resolve(await copySkill(server));
   await Wait.until(() => recording.ended !== undefined);
 
   // Then
   assert.deepEqual({ ended: recording.ended, processes: server.processes.list() }, { ended: [null, null], processes: [] });
 });
 
-test('a connection that drops before the copies are there has the next one start claude, once', async (t) => {
+test('a connection that drops before the host has the copies has the next one start claude, once', async (t) => {
   // Given
-  const written = Promise.withResolvers<CopiesToLoad>();
-  const copies = t.mock.fn(() => written.promise);
-  const { server, recording } = await hostClaude(t, { copies });
-  await Wait.until(() => copies.mock.callCount() === 1);
+  const copied = Promise.withResolvers<CustomizationsToLoad>();
+  const customizations = t.mock.fn(() => copied.promise);
+  const { server, recording } = await hostClaude(t, { customizations });
+  await Wait.until(() => customizations.mock.callCount() === 1);
 
   // When
   await server.dropConnections();
-  await Wait.until(() => copies.mock.callCount() === 2);
-  written.resolve(await projectWithCopy());
+  await Wait.until(() => customizations.mock.callCount() === 2);
+  copied.resolve(await copySkill(server));
   await Wait.until(() => recording.lines.length > 0);
 
   // Then

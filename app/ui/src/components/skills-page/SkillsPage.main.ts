@@ -5,9 +5,10 @@
 // its system MCP servers, and those removed there that Claude Code's settings now block, with
 // removing one and putting one back (see ClaudeMcpServers); and, for its Plugins tab, the plugins
 // installed in Claude Code, with enabling, disabling and uninstalling one (see
-// ClaudePlugins). The + menu under a chat's text box asks for the list of skills too, to
-// install skills from it in the chat's session (see SkillList). The skills you add, and your
-// MCP servers and plugins, are copied to each of your projects too (see FloqixFolders).
+// ClaudePlugins). Claude has all of these in your projects, and the page says which of them can't be
+// copied to a container or an SSH host for that (see CustomizedProjects). The + menu under a chat's
+// text box asks for the list of skills too, to install skills from it in the chat's session (see
+// SkillList).
 import path from 'node:path';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { DesktopProvider } from '../../lib/desktop/desktopProvider.main.ts';
@@ -29,14 +30,14 @@ Bridge.handle('skills:load-system-skills', () => Skills.system());
 // claude starts in its folder, or, for a chat with no project, where the app started, as claude
 // then does (see TabClaude in claude-input's lib/tab-claude-manager/tab-claude/tabClaude.main.ts).
 Bridge.handle('skills:for-session', async (_event, { projectId, folder, hostId }) => {
-  const customizations = projectId === undefined ? undefined : Customizations.folders.forClaudeIn(projectId);
+  const customizations = projectId === undefined ? undefined : Customizations.projects.forClaudeIn(projectId);
   const localFolder = isFolder(folder) ? folder : process.cwd();
   return SkillsInSession.of(await Skills.inList(), { folder: hostId === undefined ? localFolder : undefined, customizations });
 });
 
-// Keeps the list as the page has it now, and copies the skills just added to each project.
+// Keeps the list as the page has it now.
 Bridge.handle('skills:save', (_event, paths) => {
-  if (Array.isArray(paths)) Customizations.folders.copySkills(Skills.saveList(paths));
+  if (Array.isArray(paths)) Skills.saveList(paths);
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
@@ -74,10 +75,10 @@ Bridge.handle('skills:put-back-mcp-server', async (_event, name) => {
 });
 
 // Asks claude which plugins are installed in Claude Code, and whether each is enabled, as
-// the page opens, and as you come back to the window (see ClaudePlugins). A plugin or an MCP
-// server that's new since is copied to each project then.
+// the page opens, and as you come back to the window (see ClaudePlugins). What Claude has in your
+// projects goes by the same answer from then on.
 Bridge.handle('skills:check-plugins', () => {
-  void Customizations.folders.copyMissing();
+  void Customizations.projects.checkPlugins();
   return Customizations.plugins.check();
 });
 
@@ -93,6 +94,10 @@ Bridge.handle('skills:uninstall-plugin', async (_event, plugin) => {
   if (typeof plugin?.id !== 'string' || plugin.id === '') return { problem: "Floqix couldn't tell which plugin to uninstall." };
   return Customizations.plugins.uninstall(plugin);
 });
+
+// Why each of your skills and plugins that Floqix can't copy to your containers and SSH hosts can't
+// be copied.
+Bridge.handle('skills:copy-problems', () => Customizations.projects.copyProblems());
 
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
   if (isFolder(folder)) Skills.showInFolder(folder);

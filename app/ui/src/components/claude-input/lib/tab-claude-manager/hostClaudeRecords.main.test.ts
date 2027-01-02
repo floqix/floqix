@@ -80,6 +80,20 @@ test("the file has null for what each pick leaves to Claude Code's settings, as 
   ]);
 });
 
+test("a claude that 1.12.0 started with the copies in its project counts as having none of the host's", (t) => {
+  // Given
+  const folder = tempFolder(t);
+  const customizations = { customizationsOff: ['skills/pdf'], skillFolders: ['/home/sam/skills/deploy'] };
+  const copies = { ids: ['skills/deploy'], at: 1000 };
+  fs.writeFileSync(path.join(folder, 'host-claudes.json'), JSON.stringify([{ ...recordOf(1), customizations: { ...customizations, copies } }]));
+
+  // When
+  const [record] = new HostClaudeRecords(folder).all();
+
+  // Then
+  assert.deepEqual(record.customizations, { ...customizations, copies, versions: {} });
+});
+
 test('the app that opens next has each record as it was kept', (t) => {
   // Given
   const folder = tempFolder(t);

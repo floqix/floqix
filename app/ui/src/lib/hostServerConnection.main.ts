@@ -89,8 +89,8 @@ export class HostServerConnection {
     const late = setTimeout(() => connection.endWith("The host server didn't answer."), HostServerConnection.HELLO_MS);
     try {
       const known = Protocol.HOST_KINDS.find((each) => each === kind);
-      const { version, updatesItself, keepsCopies, loadsCopies } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
-      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false, ...(keepsCopies && { keepsCopies }), ...(loadsCopies && { loadsCopies }) };
+      const { version, updatesItself, keepsCopies } = await connection.request('hello', { protocol: Protocol.VERSION, ...(known !== undefined && { kind: known }) });
+      connection.serverSaid = { ...(version !== undefined && { version }), updatesItself: updatesItself ?? false, ...(keepsCopies && { keepsCopies }) };
       return connection;
     } catch (error) {
       connection.close();

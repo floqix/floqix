@@ -29,15 +29,16 @@ export class MessageDispatcher {
 
   // Has the chat's claude answer a message, in a run with the page's ID for it (see ChatRuns),
   // which is there from now on, for you to stop, and which the page is told of. The run ends with
-  // what went wrong when the message can't go. The tab may be deleted while its files are
-  // copied (see SessionStore.onChatDeleted), and then claude isn't asked at all; nor when you've
-  // stopped the run already, which ends there.
+  // what went wrong when the message can't go. Meanwhile, the app finds out what you've changed of
+  // what you've added to Claude, for claude to have it with this message. The tab may be deleted while
+  // the message's files are copied (see SessionStore.onChatDeleted), and then claude isn't asked at
+  // all; nor when you've stopped the run already, which ends there.
   private static async start({ page, request, host }: MessageSentEvent) {
     const run = ChatRuns.start(page, request.runId);
     run.show();
     let message: SentMessage;
     try {
-      message = await SentMessage.from(request, host);
+      [message] = await Promise.all([SentMessage.from(request, host), TabClaudeManager.refreshCustomizations(page.tabId)]);
     } catch (error) {
       // What it rejects with is always an Error.
       run.end({ error: (error as Error).message });

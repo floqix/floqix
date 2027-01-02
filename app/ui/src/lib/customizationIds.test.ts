@@ -1,40 +1,28 @@
 // Tests for the IDs of what you've added (customizationIds.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FloqixFolder } from '../../../host/src/floqix-folder/floqixFolder.ts';
 import { CustomizationIds } from './customizationIds.ts';
 
-test("each ID is the one that a project's .floqix folder has the copy by", () => {
+test('each ID is as projects have been saved with it', () => {
   // Given
-  const copies = { skills: [{ name: 'deploy', files: [] }], plugins: [{ name: 'review@acme', files: [] }], mcpServers: [{ name: 'notes', config: {} }] };
+  const [folder, plugin, server] = ['/home/sam/skills/deploy', 'review@acme', 'claude.ai Slack'];
 
   // When
-  const ids = [CustomizationIds.ofSkill('/home/sam/skills/deploy'), CustomizationIds.ofPlugin('review@acme'), CustomizationIds.ofMcpServer('notes')];
+  const ids = [CustomizationIds.ofSkill(folder), CustomizationIds.ofPlugin(plugin), CustomizationIds.ofMcpServer(server)];
 
   // Then
-  assert.deepEqual(ids, [...FloqixFolder.hashesOf(copies).keys()]);
+  assert.deepEqual(ids, ['skills/deploy', 'plugins/review@acme', 'mcpServers/claude.ai Slack']);
 });
 
-test("each copy that a project's .floqix folder has goes by its ID", () => {
+test('IDs say what each is called, by its kind', () => {
   // Given
-  const contents = { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes'] };
+  const ids = ['mcpServers/notes', 'skills/deploy', 'plugins/review@acme', 'mcpServers/claude.ai Slack', 'skills/pdf'];
 
   // When
-  const ids = CustomizationIds.of(contents);
+  const named = CustomizationIds.named(ids);
 
   // Then
-  assert.deepEqual(ids, ['skills/deploy', 'skills/pdf', 'plugins/review@acme', 'mcpServers/notes']);
-});
-
-test('IDs say what a .floqix folder would have', () => {
-  // Given
-  const contents = { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes', 'claude.ai Slack'] };
-
-  // When
-  const named = CustomizationIds.named(CustomizationIds.of(contents));
-
-  // Then
-  assert.deepEqual(named, contents);
+  assert.deepEqual(named, { skills: ['deploy', 'pdf'], plugins: ['review@acme'], mcpServers: ['notes', 'claude.ai Slack'] });
 });
 
 test('an ID says whether it is of a plugin', () => {

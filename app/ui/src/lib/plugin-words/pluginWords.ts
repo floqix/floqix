@@ -1,5 +1,4 @@
 import type { Plugin, PluginContents } from '@/lib/bridge';
-import { CopiedIds } from '@/lib/copiedIds';
 import { PluginScopes } from '@/lib/plugin-words/plugin-scope/pluginScopes';
 
 // What the Skills page says of a plugin, in words: on its row, whether it's enabled,
@@ -15,7 +14,7 @@ export class PluginWords {
   static readonly BUILT_IN = "They're built into Claude Code. Each can be enabled or disabled, but not uninstalled.";
 
   // When a change to a plugin reaches Claude, said under its state.
-  static readonly WHEN_CHANGES_APPLY = 'A change applies to the sessions Claude Code starts from now on, in Floqix and in a terminal. One already running keeps what it had.';
+  static readonly WHEN_CHANGES_APPLY = 'A change applies to the sessions Claude Code starts from now on, in Floqix and in a terminal. One already running on your local machine keeps what it had.';
 
   // The kinds of thing a plugin gives Claude, in the order its page lists them, each
   // with a plugin's names of that kind and what the page calls one and several.
@@ -80,8 +79,7 @@ export class PluginWords {
 
   // What follows from uninstalling plugin, said under the question.
   static uninstallOutcome(plugin: Plugin) {
-    const copies = CopiedIds.ofPlugin(plugin) ? ' The copies in your projects stay.' : '';
-    return `Claude Code uninstalls it, so Claude won't have it in the sessions it starts from now on, in Floqix or in a terminal.${copies} To have it again, install it with claude plugin install ${plugin.id}.`;
+    return `Claude Code uninstalls it, so Claude won't have it in the sessions it starts from now on, in Floqix or in a terminal. To have it again, install it with claude plugin install ${plugin.id}.`;
   }
 
   // The line that folds away the plugins built into Claude Code, such as "9 built-in

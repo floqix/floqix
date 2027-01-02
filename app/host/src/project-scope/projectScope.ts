@@ -1,8 +1,8 @@
 // What a project has of its own for Claude, which Claude Code finds by itself as it starts in the
 // project's folder: its skills and its MCP servers, those of its project scope. They come before the
-// user's own of the same name, which can be copied to the project as well (see FloqixFolder). The app
-// goes by this too, for a session on the local machine (see LocalSessionCustomizations), so it has to
-// work on Windows and macOS as well.
+// user's own of the same name, which Floqix then doesn't have claude load (see OwnCustomizations). The
+// app goes by this too, for a session on the local machine (see LocalSessionCustomizations), so it has
+// to work on Windows and macOS as well.
 //
 // A project can be in a folder of its repository, such as packages/web, so Claude Code looks in the
 // folders above it too. claude 2.1.357 looks for skills up to the repository's root, or without a

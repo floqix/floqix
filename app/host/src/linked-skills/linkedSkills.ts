@@ -17,7 +17,7 @@ import { CacheFolder } from '../cache-folder/cacheFolder.ts';
 export class LinkedSkills {
   // The name of the folder that claude is given, which claude puts before a skill's when another has
   // that name, as in .floqix:deploy, so it's one that says where the skill is from.
-  private static readonly NAME = '.floqix';
+  static readonly NAME = '.floqix';
 
   // How much of a hash names the folder of a set, in hexadecimal digits, as for a copy (see StoredCopy).
   private static readonly NAME_LENGTH = 16;

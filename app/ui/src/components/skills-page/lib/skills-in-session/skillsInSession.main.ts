@@ -13,9 +13,9 @@ export class SkillsInSession {
 
   // Whether Claude has the skill in folder in the session anyway. In a project, that goes by its
   // switches, as one that's off there is hidden from Claude even when it's a personal skill (see
-  // SessionCustomizations.settings), and by whether one that's on could be copied there.
+  // SessionCustomizations.settings).
   private static presence(folder: string, { folder: sessionFolder, customizations }: SkillsInSessionOptions) {
-    if (customizations) return { isOnInProject: customizations.isOn(folder), ...(customizations.isCopyMissing(folder) && { isCopyMissing: true }) };
+    if (customizations) return { isOnInProject: customizations.isOn(folder) };
     const always = sessionFolder === undefined ? undefined : SkillFolders.alwaysOnIn(folder, sessionFolder);
     return always ? { always } : {};
   }

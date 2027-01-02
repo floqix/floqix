@@ -7,8 +7,8 @@ import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 // The page that a skill, an MCP server or a plugin on the Skills page opens in the list's place
 // (SkillPage, McpServerPage and PluginPage), as the user picked from a design review: where it is
 // (place), its name as the page's heading, what it's for (description) and what you can do with it
-// (actions), with why that couldn't be done in red (problem), and why Claude doesn't get it in your
-// projects, for one that it doesn't (warning); and under them, what it is (children).
+// (actions), with why that couldn't be done in red (problem), and why Claude doesn't have it in all of
+// your projects, for one that it doesn't (warning); and under them, what it is (children).
 //
 // The way back, over the page, named for the tab of the Skills page it goes back to (back), and
 // Escape go back to the list as you left it (onBack). The way back takes the focus as the page

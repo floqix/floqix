@@ -1,4 +1,5 @@
 import type { FolderChoice, McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
+import type { CopyProblems } from './CopyProblems.ts';
 import type { McpServer } from './McpServer.ts';
 import type { Plugin } from './Plugin.ts';
 import type { SessionPlace } from './SessionPlace.ts';
@@ -54,4 +55,7 @@ export interface SkillsBridge {
   setPluginEnabled(plugin: Plugin, enabled: boolean): Promise<PluginChange>;
   // Uninstalls plugin from Claude Code, for every session.
   uninstallPlugin(plugin: Plugin): Promise<PluginChange>;
+  // Why each of your skills and plugins that Floqix can't copy to a container or an SSH host can't be
+  // copied, or none while you have no host (see CopyProblems).
+  copyProblems(): Promise<CopyProblems>;
 }
