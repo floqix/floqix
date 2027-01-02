@@ -6,9 +6,8 @@ import { test, type TestContext } from 'node:test';
 import { MessageReceivedEvent } from '../../bus-events/messageReceivedEvent.ts';
 import { ProcessEventLostEvent } from '../../bus-events/processEventLostEvent.ts';
 import { SessionStateChangedEvent } from '../../bus-events/sessionStateChangedEvent.ts';
-import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
-import { RealClaudeCli } from '../../claude-cli/realClaudeCli.ts';
-import { MockClaudeInstaller } from '../../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { FloqixFolder } from '../../floqix-folder/floqixFolder.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import { RecordingEventBus } from './recordingEventBus.ts';
@@ -722,11 +721,11 @@ test('rejects killing a process that has ended', async (t) => {
 
 test('says when claude can’t start', async (t) => {
   // Given
-  const { processes } = mockClaudeProcesses(t, { claude: new RealClaudeCli('no-such-claude-anywhere') });
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
 
   // When
-  processes.start('missing', [], TempFolder.make(), listener);
+  processes.start('missing', [], TempFolder.make(), listener, { claude: { program: 'no-such-claude-anywhere', env: {} } });
   await listener.untilEnded();
 
   // Then

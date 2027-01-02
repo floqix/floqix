@@ -3,7 +3,7 @@
 // against a mock of one from before it could install Claude Code (see MockHostServer).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { MockClaudeInstaller } from '../../../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import { MockClaudeInstaller } from '../../../../../host/src/host-server/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import type { Host } from '../../bridge.ts';
 import { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';

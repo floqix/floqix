@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import net from 'node:net';
-import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './test-helpers/hostServerCommand.ts';
 import type { Environment } from './protocol/interfaces/Environment.ts';
@@ -23,6 +22,10 @@ const REQUESTS = [
 const RUNNING = JSON.stringify({ type: 'system', subtype: 'session_state_changed', state: 'running', session_id: 'b8c14d7e' });
 const BUS_EVENTS = { id: 3, method: 'busEvents', params: { limit: 100 } };
 
+// Has the server start the mock claude (see ClaudeCliProvider), which answers each line that's
+// written to it.
+const MOCK_CLAUDE = { HOST_SERVER_MOCK_CLAUDE: '1' };
+
 // How long a test waits for what host-server stdio answers first, in ms. That takes its start too,
 // which can be slow on a busy machine, as it doesn't say when it has started.
 const START_MS = 30_000;
@@ -34,6 +37,13 @@ function statesIn(answers: string) {
   // The server's own answer (see Requests).
   const { result } = JSON.parse(answer ?? '{}') as { result: Requests['busEvents']['result'] };
   return result.list?.events.map(({ metadata }) => metadata.state);
+}
+
+// The requests that start a claude as the process named process, with what else params has, and
+// write lines to it.
+function claudeGiven(process: string, lines: string[], params: object = {}) {
+  const start = { id: 2, method: 'start', params: { process, args: [], ...params } };
+  return [start, ...lines.map((line, index) => ({ id: 10 + index, method: 'write', params: { process, input: index + 1, data: `${line}\n` } }))];
 }
 
 // A socket and a folder for a server of the test's own (where), which no server is at yet.
@@ -257,37 +267,28 @@ test('host-server stdio ends its claude, and then itself, once the app has gone'
   assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
 });
 
-// The mock claude is a script, which Windows doesn't run as a program.
-test('host-server gives a claude whose links the app opens the browser it was told of', { skip: process.platform === 'win32' }, async (t) => {
+test('host-server gives a claude whose links the app opens the browser it was told of', async (t) => {
   // Given
   const where = place();
-  const programs = TempFolder.make();
-  fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "its browser is $BROWSER"\n', { mode: 0o700 });
-  await serving(t, where, { HOST_SERVER_BROWSER: '/the/browser', PATH: `${programs}:${process.env.PATH}` });
-  const app = new HostServerCommand(['connect'], where);
-  t.after(() => app.child.kill());
+  await serving(t, where, { ...MOCK_CLAUDE, HOST_SERVER_BROWSER: '/the/browser' });
 
   // When
-  app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n`);
-  app.child.stdin.write(`${JSON.stringify({ id: 2, method: 'start', params: { process: 'signing-in', args: [], links: true } })}\n`);
-  await Wait.until(() => app.output().includes('its browser is'));
+  const answers = await answersTo(where, [REQUESTS[0], ...claudeGiven('signing-in', ['env BROWSER'], { links: true })], '{\\"env\\":');
 
   // Then
-  assert.match(app.output(), /its browser is \/the\/browser\\n/);
+  assert.ok(answers.includes('{\\"env\\":\\"/the/browser\\"}'), answers);
 });
 
-// The mock claude is a script, which Windows doesn't run as a program.
-test('host-server updates Claude Code as it starts, when it’s told to', { skip: process.platform === 'win32' }, async (t) => {
+test('host-server updates Claude Code as it starts, when it’s told to', async (t) => {
   // Given
-  const programs = TempFolder.make();
-  fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "ran claude $*"\n', { mode: 0o700 });
+  const where = place();
 
   // When
-  const server = await serving(t, place(), { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: `${programs}:${process.env.PATH}` });
+  const server = await serving(t, where, { ...MOCK_CLAUDE, HOST_SERVER_UPDATE_CLAUDE: '1' });
   await Wait.until(() => server.errors().includes('claude update:'));
 
   // Then
-  assert.match(server.errors(), /claude update: ran claude update$/m);
+  assert.match(server.errors(), /claude update: The mock claude is up to date$/m);
 });
 
 test('host-server checks its host for the app, which passes but for a Claude Code that isn’t there', async (t) => {
@@ -319,14 +320,11 @@ test('host-server stdio checks the local machine, and the claude that the app gi
   assert.match(server.output(), /"failed":\["claude"\]/);
 });
 
-// The mock claude is a script, which Windows doesn't run as a program.
-test('host-server still has the events that its event bus received before it restarted', { skip: process.platform === 'win32' }, async (t) => {
+test('host-server still has the events that its event bus received before it restarted', async (t) => {
   // Given
   const where = place();
-  const programs = TempFolder.make();
-  fs.writeFileSync(path.join(programs, 'claude'), `#!/bin/sh\necho '${RUNNING}'\n`, { mode: 0o700 });
-  const before = await serving(t, where, { PATH: `${programs}:${process.env.PATH}` });
-  await answersTo(where, [REQUESTS[0], { id: 2, method: 'start', params: { process: 'chat', args: [] } }], '"type":"exit"');
+  const before = await serving(t, where, MOCK_CLAUDE);
+  await answersTo(where, [REQUESTS[0], ...claudeGiven('chat', ['state running', 'exit 0'])], '"type":"exit"');
   before.child.kill();
   await before.ended();
 

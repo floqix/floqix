@@ -1,6 +1,6 @@
 // Updates the host server to the latest version, and has it restart as that once the app has
 // been told (see HostServerUpdater).
-import type { HostServerUpdater } from '../../../../host-server-updater/hostServerUpdater.ts';
+import type { HostServerUpdater } from '../../../host-server-updater/hostServerUpdater.ts';
 import { Refusal } from '../../../../protocol/refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
 import type { RequestInput } from '../requestInput.ts';

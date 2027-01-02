@@ -1,7 +1,7 @@
 // host-server setup <key>: what the app's command sets the host up with, in its argument, in
 // environment variables and on its stdin, each checked as it's read. What isn't right is said
 // for the person who ran it.
-import { AppKey } from '../../app-key/appKey.ts';
+import { AppKey } from '../appKey.ts';
 import type { SetupOptions } from '../../host/interfaces/SetupOptions.ts';
 import { SetupProblem } from '../../host/setupProblem.ts';
 import { PairingCode } from '../../pairing-codes/pairing-code/pairingCode.ts';
