@@ -2,6 +2,7 @@
 // that's installed, run by the host server there, one on the session's host, or the mock,
 // and what it's started with.
 import { app } from 'electron';
+import { AppFlags } from '../../../../../lib/app-flags/appFlags.main.ts';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts';
 import { ChildProcessClaudeCli } from '../../../../../lib/claude-cli/childProcessClaudeCli.main.ts';
@@ -182,7 +183,7 @@ export class ClaudeStarter {
   // Claude Code, there's no claude to mock, so its host server is asked for one, and says so,
   // as a real one does.
   private static startCli(purpose: string, args: string[], { cwd, host }: ClaudeWorkplace, customizations?: SessionCustomizations): ClaudeCli {
-    const reach = MockHosts.ON ? host?.host.reach : undefined;
+    const reach = AppFlags.MOCK_HOSTS.isGiven() ? host?.host.reach : undefined;
     const account = reach === undefined ? undefined : MockHosts.accountOf(reach);
     const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
     if (ClaudeStarter.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStarter.MOCK_SCRIPT, account);

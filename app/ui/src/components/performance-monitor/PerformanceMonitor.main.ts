@@ -10,6 +10,7 @@
 import os from 'node:os';
 import { app } from 'electron';
 import { AppEventBus } from '../../lib/appEventBus.main.ts';
+import { AppFlags } from '../../lib/app-flags/appFlags.main.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
 import { ClaudeCommand } from '../../lib/claude-command/claudeCommand.main.ts';
@@ -61,8 +62,8 @@ Bridge.handle('performance:read', async (event) => {
         chrome: process.versions.chrome,
         node: process.versions.node,
       },
-      devServer: app.commandLine.hasSwitch('dev-server'),
-      hidden: app.commandLine.hasSwitch('hidden'),
+      devServer: AppFlags.DEV_SERVER.isGiven(),
+      hidden: AppFlags.HIDDEN.isGiven(),
       devTools: page.isDevToolsOpened(),
       hardwareAcceleration: app.isHardwareAccelerationEnabled(),
       gpu: Object.fromEntries(Object.entries(app.getGPUFeatureStatus()).map(([feature, status]) => [feature, String(status)])),

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { AppKey } from './appKey.main.ts';
+import { AppKey } from '../appKey.main.ts';
 import { KnownHosts } from './knownHosts.main.ts';
 import { SshArguments } from './sshArguments.main.ts';
 

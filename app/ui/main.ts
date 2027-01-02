@@ -18,6 +18,7 @@
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
+import { AppFlags } from './src/lib/app-flags/appFlags.main.ts';
 import { AppInstance } from './src/lib/app-instance/appInstance.main.ts';
 import { DevServerPage } from './src/lib/devServerPage.main.ts';
 import { ExternalLinks } from './src/lib/externalLinks.main.ts';
@@ -57,7 +58,7 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // link, a file or a notification is only logged (see src/lib/desktop.main.ts and
 // src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
 // maximize do nothing (see WindowTitlebar.main.ts).
-const HIDDEN = app.commandLine.hasSwitch('hidden');
+const HIDDEN = AppFlags.HIDDEN.isGiven();
 
 // Chromium lowers a renderer process's priority while its page doesn't show, as no page does
 // until it has loaded, and Windows then gives it no time to load the page while other programs
@@ -74,7 +75,7 @@ AppInstance.setDataFolder();
 // The review keeps its own data folder, review inside the app's, so nothing it does,
 // such as a demo folding a sidebar section, reaches the app's own sessions, window or
 // settings.
-const REVIEW = app.commandLine.getSwitchValue('review');
+const REVIEW = AppFlags.REVIEW.value();
 if (REVIEW) app.setPath('userData', path.join(app.getPath('userData'), 'review'));
 
 app.whenReady().then(() => {
