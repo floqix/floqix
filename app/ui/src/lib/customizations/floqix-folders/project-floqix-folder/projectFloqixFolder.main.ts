@@ -8,28 +8,29 @@
 // deleted there as the folder is next filled (fill). A claude that starts in the project loads copies
 // from it (see SessionCopies).
 //
-// A copy stays as it is, but for one to write anew (toRenew): of a skill just added to your list, of
-// what you've turned on again, and all that a folder has from before you added the project in it. One
-// that can't be written then, as while the app can't reach the host, is as the folder is next filled.
+// A copy stays as it is, but for one to write anew (see KnownCopy.renew): of a skill just added to
+// your list, of what you've turned on again, and all that a folder has from before you added the
+// project in it. One that can't be written then, as while the app can't reach the host, is as the
+// folder is next filled.
 //
 // It does one thing at a time, in the order asked, so no two are ever writing the same copy, and
 // none is read while it's written. A copy that Floqix makes there by itself and can't is logged,
 // and the rest go on. One you resync says what came of it.
 //
-// It remembers what the app has seen of the copies since it started: when each was last synced,
-// to say so while it can't reach the host, and why one couldn't be written, until it has been.
-import { FloqixFolder } from '../../../../../host/src/floqix-folder/floqixFolder.ts';
-import type { CustomizationCopies } from '../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
-import type { FloqixFolderContents } from '../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
-import type { FoundCopies } from '../../../../../host/src/protocol/interfaces/FoundCopies.ts';
-import type { FoundCopy } from '../../../../../host/src/protocol/interfaces/FoundCopy.ts';
-import type { CheckedCopy } from '../../bridge.ts';
-import type { HostClient } from '../../host-clients/host-client/hostClient.main.ts';
-import { ProjectSwitches } from '../../projectSwitches.ts';
-import type { CopyState } from '../../copy-state/copyState.ts';
-import { CopyStates } from '../../copy-state/copyStates.ts';
-import { CustomizationIds } from '../../customizationIds.ts';
-import type { Customization } from './customization/customization.main.ts';
+// It remembers what the app has seen of each copy since it started (see KnownCopy).
+import { FloqixFolder } from '../../../../../../host/src/floqix-folder/floqixFolder.ts';
+import type { CustomizationCopies } from '../../../../../../host/src/protocol/interfaces/CustomizationCopies.ts';
+import type { FloqixFolderContents } from '../../../../../../host/src/protocol/interfaces/FloqixFolderContents.ts';
+import type { FoundCopies } from '../../../../../../host/src/protocol/interfaces/FoundCopies.ts';
+import type { FoundCopy } from '../../../../../../host/src/protocol/interfaces/FoundCopy.ts';
+import type { CheckedCopy } from '../../../bridge.ts';
+import type { HostClient } from '../../../host-clients/host-client/hostClient.main.ts';
+import { ProjectSwitches } from '../../../projectSwitches.ts';
+import type { CopyState } from '../../../copy-state/copyState.ts';
+import { CopyStates } from '../../../copy-state/copyStates.ts';
+import { CustomizationIds } from '../../../customizationIds.ts';
+import type { Customization } from '../customization/customization.main.ts';
+import { KnownCopy } from './knownCopy.main.ts';
 
 export class ProjectFloqixFolder {
   // The project's own folder, an absolute path on the machine it's on.
@@ -44,20 +45,11 @@ export class ProjectFloqixFolder {
   private last: Promise<unknown> = Promise.resolve();
   // Whether it was found to be Floqix's own as it was last prepared, once that's known (see isOwn).
   private own?: boolean;
-  // The IDs of what couldn't be copied there, and that has no copy there from before (see lacksCopy).
-  private readonly uncopied = new Set<string>();
-  // The IDs of the copies to write anew, whether the folder has them or not, until they have been.
-  private readonly toRenew = new Set<string>();
+  // What the app knows of each copy, by the copy's ID.
+  private readonly knownCopies = new Map<string, KnownCopy>();
   // Whether all the copies that the folder has are to be written anew, until the app has seen which
   // they are.
   private isFromBefore = false;
-  // When each copy was last synced, as last seen, a Date.now() time, by the copy's ID.
-  private readonly syncedAt = new Map<string, number>();
-  // When the app last wrote each copy, a Date.now() time, by the copy's ID, as when it was last synced
-  // can be by the host's clock, which may differ from this one.
-  private readonly writtenAt = new Map<string, number>();
-  // Why each copy that couldn't be written the last time wasn't, by the copy's ID.
-  private readonly problems = new Map<string, string>();
 
   constructor(project: string, app: string, host?: HostClient) {
     this.project = project;
@@ -86,19 +78,19 @@ export class ProjectFloqixFolder {
   // skill is too large, or Floqix can't use the folder. What's still to be copied there doesn't count,
   // as its copy is about to come.
   lacksCopy(id: string) {
-    return this.own === false || this.uncopied.has(id);
+    return this.own === false || this.copyOf(id).isUncopied();
   }
 
   // Whether the app has written one of the copies whose IDs are in ids after the time since, a
   // Date.now() time.
   hasWritten(ids: string[], since: number) {
-    return ids.some((id) => (this.writtenAt.get(id) ?? 0) > since);
+    return ids.some((id) => this.copyOf(id).wasWrittenAfter(since));
   }
 
   // Goes by switches from now on, and says whether that changes what the folder should have.
   switchTo(switches: ProjectSwitches) {
     const isChanged = !switches.isSameAs(this.switches);
-    for (const id of this.switches.customizationsOff()) if (switches.isOn(id)) this.toRenew.add(id);
+    for (const id of this.switches.customizationsOff()) if (switches.isOn(id)) this.copyOf(id).renew();
     this.switches = switches;
     return isChanged;
   }
@@ -122,7 +114,7 @@ export class ProjectFloqixFolder {
   // Copies all of customizations that are on, each in place of any copy there by its name.
   copy(customizations: Customization[]) {
     return this.next(async () => {
-      for (const { id } of customizations) this.toRenew.add(id);
+      for (const { id } of customizations) this.copyOf(id).renew();
       const contents = await this.prepare();
       if (contents) await this.copyAll(customizations, contents);
     });
@@ -139,6 +131,13 @@ export class ProjectFloqixFolder {
     return this.next(() => this.put(customization));
   }
 
+  // What the app knows of the copy with the ID id, which is nothing as it's first asked.
+  private copyOf(id: string) {
+    const copy = this.knownCopies.get(id) ?? new KnownCopy(id);
+    this.knownCopies.set(id, copy);
+    return copy;
+  }
+
   // What run comes to, once what was asked before it is done, however that went.
   private next<T>(run: () => Promise<T>) {
     const done = this.last.then(run);
@@ -150,10 +149,10 @@ export class ProjectFloqixFolder {
   private async fillNow(customizations: Customization[]) {
     const contents = await this.prepare();
     if (!contents) return;
-    if (this.isFromBefore) for (const id of CustomizationIds.of(contents)) this.toRenew.add(id);
+    if (this.isFromBefore) for (const id of CustomizationIds.of(contents)) this.copyOf(id).renew();
     this.isFromBefore = false;
     await this.deleteOff(contents);
-    const due = customizations.filter((customization) => !customization.isIn(contents) || this.toRenew.has(customization.id));
+    const due = customizations.filter((customization) => !customization.isIn(contents) || this.copyOf(customization.id).isToRenew());
     await this.copyAll(due, contents);
   }
 
@@ -166,7 +165,7 @@ export class ProjectFloqixFolder {
       const { problem } = await this.put(customization);
       if (!this.isReachable()) return;
       if (!problem) continue;
-      if (!customization.isIn(contents)) this.uncopied.add(customization.id);
+      if (!customization.isIn(contents)) this.copyOf(customization.id).notCopied();
       console.error(`Couldn't copy ${customization.name} to ${FloqixFolder.NAME} in ${this.project}: ${problem}`);
     }
   }
@@ -178,7 +177,7 @@ export class ProjectFloqixFolder {
     if (off.length === 0) return;
     try {
       await (this.host ? this.host.removeFromFloqixFolder(this.project, this.app, off) : this.local().remove(off));
-      for (const id of off) this.syncedAt.delete(id);
+      for (const id of off) this.copyOf(id).deleted();
     } catch (error) {
       if (this.isReachable()) console.error(`Couldn't delete the copies of what's off from ${FloqixFolder.NAME} in ${this.project}: ${ProjectFloqixFolder.wordsOf(error)}`);
     }
@@ -206,32 +205,29 @@ export class ProjectFloqixFolder {
     try {
       return await this.write(customization.id, await customization.copies());
     } catch (error) {
-      return this.copyIn(CopyStates.UNCOPIABLE, customization.id, ProjectFloqixFolder.wordsOf(error));
+      return this.copyOf(customization.id).in(CopyStates.UNCOPIABLE, ProjectFloqixFolder.wordsOf(error));
     }
   }
 
   // Writes copies there, of what has the ID id, and says how the copy then is, and doesn't reject.
   private async write(id: string, copies: CustomizationCopies) {
+    const copy = this.copyOf(id);
     try {
       await (this.host ? this.host.copyToFloqixFolder(this.project, this.app, copies) : this.local().write(copies));
     } catch (error) {
-      if (!this.isReachable()) return this.copyIn(CopyStates.OFFLINE, id);
-      this.problems.set(id, ProjectFloqixFolder.wordsOf(error));
-      return this.copyIn(CopyStates.FAILED, id, this.problems.get(id));
+      if (!this.isReachable()) return copy.in(CopyStates.OFFLINE);
+      const problem = ProjectFloqixFolder.wordsOf(error);
+      copy.notWritten(problem);
+      return copy.in(CopyStates.FAILED, problem);
     }
-    this.problems.delete(id);
-    this.toRenew.delete(id);
-    this.uncopied.delete(id);
-    const now = Date.now();
-    this.writtenAt.set(id, now);
-    this.syncedAt.set(id, now);
-    return this.copyIn(CopyStates.SYNCED, id);
+    copy.written();
+    return copy.in(CopyStates.SYNCED);
   }
 
   // Says how the copy of each of customizations is, by the copies found there, or why there's no
   // telling, which then goes for each.
   private async checkAll(customizations: Customization[]) {
-    const each = (state: CopyState, problem?: string) => customizations.map(({ id }) => this.copyIn(state, id, problem));
+    const each = (state: CopyState, problem?: string) => customizations.map(({ id }) => this.copyOf(id).in(state, problem));
     try {
       const { copies, unavailable = '' } = await this.found(customizations.map(({ id }) => id));
       // Why they can't be told is a state's text already.
@@ -249,32 +245,15 @@ export class ProjectFloqixFolder {
     return this.host ? this.host.floqixFolderCopies(this.project, this.app, ids) : this.local().copies(ids);
   }
 
-  // Remembers when the copy with the ID id was last synced (writtenAt), or that nobody knows.
-  private remember(id: string, writtenAt?: string) {
-    if (writtenAt === undefined) this.syncedAt.delete(id);
-    else this.syncedAt.set(id, Date.parse(writtenAt));
-  }
-
-  // Says how the copy of customization is, as it was found there (found), or with none found. One
-  // that couldn't be written the last time says so, unless it's the same as yours after all.
+  // Says how the copy of customization is, as it was found there (found), or with none found.
   private async compared(customization: Customization, found?: FoundCopy) {
-    const { id } = customization;
-    this.remember(id, found?.writtenAt);
+    const copy = this.copyOf(customization.id);
+    copy.found(found?.writtenAt);
     try {
-      const state = await customization.stateOf(found);
-      if (state === CopyStates.SYNCED) this.problems.delete(id);
-      const problem = this.problems.get(id);
-      return this.copyIn(problem === undefined ? state : CopyStates.FAILED, id, problem);
+      return copy.compared(await customization.stateOf(found));
     } catch (error) {
-      return this.copyIn(CopyStates.UNCOPIABLE, id, ProjectFloqixFolder.wordsOf(error));
+      return copy.in(CopyStates.UNCOPIABLE, ProjectFloqixFolder.wordsOf(error));
     }
-  }
-
-  // The copy with the ID id, in state, with when it was last synced, where that's known, and what
-  // went wrong (problem), where something did.
-  private copyIn(state: CopyState, id: string, problem?: string): CheckedCopy {
-    const syncedAt = this.syncedAt.get(id);
-    return { id, state: state.text, ...(syncedAt !== undefined && { syncedAt }), ...(problem !== undefined && { problem }) };
   }
 
   // The folder itself, on the local machine.
