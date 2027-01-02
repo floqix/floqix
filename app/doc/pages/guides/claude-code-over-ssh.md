@@ -62,7 +62,7 @@ You can now close Floqix or your laptop, and Claude goes on until it's done or n
 
 ## If it doesn't connect
 
-Look for the message that Floqix shows.
+Look for the message that Floqix shows as you add the server. Once it's connected, the [Hosts page](../containers-and-ssh-hosts.md#the-hosts-page) says what's wrong with it, and **Reconnect** there fixes a lost connection or sign-in.
 
 ### Couldn't resolve the hostname
 
@@ -87,8 +87,6 @@ The command ran more than 15 minutes ago. Run it again.
 ### ssh isn't installed
 
 This is about your local machine. Install the OpenSSH client there, then click **Try again**.
-
-Once the server is connected, the [Hosts page](../containers-and-ssh-hosts.md#the-hosts-page) says what's wrong with it, and **Reconnect** there fixes a lost connection or sign-in.
 
 ## What the command changes
 
