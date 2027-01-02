@@ -1,7 +1,7 @@
-import type { CommandSystem } from '../command-system/commandSystem.ts';
-import { CommandSystems } from '../command-system/commandSystems.ts';
+import type { CommandSystem } from '../../command-system/commandSystem.ts';
+import { CommandSystems } from '../../command-system/commandSystems.ts';
 import { ContainerCommand } from './containerCommand.ts';
-import { HostKind } from './hostKind.ts';
+import { HostKind } from '../hostKind.ts';
 
 // The app's container, on a host or on the local machine (see HostKind).
 export class ContainerKind extends HostKind {

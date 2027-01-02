@@ -1,5 +1,5 @@
-import { CommandSystems } from '../command-system/commandSystems.ts';
-import { HostKind } from './hostKind.ts';
+import { CommandSystems } from '../../command-system/commandSystems.ts';
+import { HostKind } from '../hostKind.ts';
 import { SshHostCommand } from './sshHostCommand.ts';
 
 // An SSH host, where Claude runs directly, as one of its users (see HostKind).
