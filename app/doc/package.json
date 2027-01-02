@@ -34,7 +34,7 @@
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
-    "@types/node": "^24.19.4",
+    "@types/node": "^25.9.13",
     "marked": "^18.4.5",
     "typescript": "~7.1.2"
   }
