@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T03:30:17.677Z",
+  "title": "Design System: Floqix docs",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Indigo",
+        "canonical": "#37489b",
+        "description": "links, the page and the section someone is on, a step's number, the icons of a note and of what someone needs, the ground of the one filled button, the caret, and the outline of what has the keyboard's focus. In the dark theme it's a light periwinkle, and the words on the button are dark.",
+        "tonalRamp": ["#04052a", "#151d5a", "#2a3889", "#485bb0", "#657cd4", "#8da3f1", "#b8c9fc", "#e8eeff"]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Indigo, dark theme",
+        "canonical": "#aab7f3",
+        "description": "links, the page and the section someone is on, a step's number, the icons of a note and of what someone needs, the ground of the one filled button, the caret, and the outline of what has the keyboard's focus. In the dark theme it's a light periwinkle, and the words on the button are dark.",
+        "tonalRamp": ["#05042a", "#1a1c5a", "#303689", "#4e59af", "#6c7ad4", "#92a2f0", "#bcc7fc", "#e9eeff"]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Indigo, pointed at",
+        "canonical": "#2a3570",
+        "description": "the filled button under the pointer, darker in the light theme and lighter in the dark.",
+        "tonalRamp": ["#04052a", "#171d5a", "#2c3789", "#4a5ab0", "#687cd4", "#8fa3f1", "#b9c8fc", "#e9eeff"]
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Indigo, pointed at, dark theme",
+        "canonical": "#c8d1fb",
+        "description": "the filled button under the pointer, darker in the light theme and lighter in the dark.",
+        "tonalRamp": ["#06042a", "#1b1c5a", "#313689", "#4f59af", "#6d7ad4", "#93a1f0", "#bcc7fc", "#eaeeff"]
+      },
+      "soft": {
+        "role": "primary",
+        "displayName": "Pale Indigo",
+        "canonical": "#eef0f9",
+        "description": "the panel behind each picture of the app, the page someone is on in the list, and the circle behind a step's number.",
+        "tonalRamp": ["#06042a", "#1b1b5a", "#323589", "#5059af", "#6e7ad4", "#94a1f0", "#bdc7fc", "#eaeeff"]
+      },
+      "soft-dark": {
+        "role": "primary",
+        "displayName": "Pale Indigo, dark theme",
+        "canonical": "#1e2231",
+        "description": "the panel behind each picture of the app, the page someone is on in the list, and the circle behind a step's number.",
+        "tonalRamp": ["#04052a", "#171d5a", "#2d3789", "#4a5ab0", "#687bd4", "#8fa2f1", "#bac8fc", "#e9eeff"]
+      },
+      "bullet": {
+        "role": "primary",
+        "displayName": "Bullet Indigo",
+        "canonical": "#838fc9",
+        "description": "a bullet, the chevron after a link on the home page, and the line under a heading that's pointed at. It has 3.1:1 on white, so it's for marks, never for words.",
+        "tonalRamp": ["#05042a", "#1a1c5a", "#303689", "#4e59af", "#6c7ad4", "#92a2f0", "#bcc7fc", "#e9eeff"]
+      },
+      "bullet-dark": {
+        "role": "primary",
+        "displayName": "Bullet Indigo, dark theme",
+        "canonical": "#6c79b8",
+        "description": "a bullet, the chevron after a link on the home page, and the line under a heading that's pointed at. It has 3.1:1 on white, so it's for marks, never for words.",
+        "tonalRamp": ["#05042a", "#191c5a", "#2f3689", "#4d59b0", "#6b7bd4", "#91a2f0", "#bbc8fc", "#e9eeff"]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection Indigo",
+        "canonical": "#d5dbf5",
+        "description": "the ground of selected text, whose words keep their own colour.",
+        "tonalRamp": ["#06042a", "#1a1c5a", "#313689", "#4f59af", "#6d7ad4", "#93a1f0", "#bcc7fc", "#eaeeff"]
+      },
+      "selection-dark": {
+        "role": "primary",
+        "displayName": "Selection Indigo, dark theme",
+        "canonical": "#3b4778",
+        "description": "the ground of selected text, whose words keep their own colour.",
+        "tonalRamp": ["#04052a", "#161d5a", "#2b3789", "#495bb0", "#677cd4", "#8ea3f1", "#b9c8fc", "#e9eeff"]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#fff",
+        "description": "the page, the header and the list of pages, and the words on the filled button.",
+        "tonalRamp": ["#0a0b0f", "#24262d", "#3f424b", "#60636d", "#80838d", "#a5a7b1", "#c8cad1", "#edeef1"]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Ground, dark theme",
+        "canonical": "#12141c",
+        "description": "the page, the header and the list of pages, and the words on the filled button.",
+        "tonalRamp": ["#0a0b0f", "#24262d", "#3f424b", "#60636d", "#80838d", "#a5a7b1", "#c8cad1", "#edeef1"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#191c27",
+        "description": "headings, paragraphs, steps, and anything in bold.",
+        "tonalRamp": ["#090b10", "#23262f", "#3e424e", "#5f6370", "#7e8391", "#a3a7b4", "#c8cad3", "#edeef2"]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink, dark theme",
+        "canonical": "#e8eaf2",
+        "description": "headings, paragraphs, steps, and anything in bold.",
+        "tonalRamp": ["#0a0b0e", "#25262b", "#404248", "#61636a", "#81838a", "#a6a7ae", "#c9cace", "#eeeef0"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#3d4252",
+        "description": "what explains the words in Ink: the lead, what a name or a setting means, the cells of a table, bulleted lists, notes, and the links in the list of pages.",
+        "tonalRamp": ["#090b12", "#222632", "#3d4252", "#5d6374", "#7d8395", "#a2a7b7", "#c7cad5", "#edeef3"]
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Text, dark theme",
+        "canonical": "#c3c8d7",
+        "description": "what explains the words in Ink: the lead, what a name or a setting means, the cells of a table, bulleted lists, notes, and the links in the list of pages.",
+        "tonalRamp": ["#090b10", "#23262f", "#3e424e", "#5f6370", "#7e8391", "#a3a7b4", "#c7cad3", "#edeef2"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#585d6e",
+        "description": "what helps to find the way, or can wait: breadcrumbs, the page's sections, column headers, where a setting is, the line under a link on the home page, the footer, and the search field before anyone types.",
+        "tonalRamp": ["#090b12", "#232632", "#3d4252", "#5d6374", "#7d8395", "#a2a7b7", "#c7cad5", "#edeef3"]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted, dark theme",
+        "canonical": "#9ba1b4",
+        "description": "what helps to find the way, or can wait: breadcrumbs, the page's sections, column headers, where a setting is, the line under a link on the home page, the footer, and the search field before anyone types.",
+        "tonalRamp": ["#090b12", "#222632", "#3d4252", "#5d6374", "#7d8395", "#a2a7b7", "#c7cad5", "#edeef3"]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover",
+        "canonical": "#f5f6fa",
+        "description": "the ground of a page in the list or of an icon button under the pointer. On a narrow screen it's also the panel that holds the page's sections.",
+        "tonalRamp": ["#0b0b0c", "#262629", "#414245", "#626366", "#828386", "#a7a7ab", "#cacacc", "#eeeeef"]
+      },
+      "hover-dark": {
+        "role": "neutral",
+        "displayName": "Hover, dark theme",
+        "canonical": "#1a1d29",
+        "description": "the ground of a page in the list or of an icon button under the pointer. On a narrow screen it's also the panel that holds the page's sections.",
+        "tonalRamp": ["#090b11", "#232630", "#3e424f", "#5f6371", "#7e8392", "#a3a7b5", "#c8cad3", "#edeef3"]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field",
+        "canonical": "#f3f4f8",
+        "description": "the search field, and inline code.",
+        "tonalRamp": ["#0b0b0c", "#262629", "#414245", "#626366", "#828386", "#a7a7ab", "#cacacc", "#eeeeef"]
+      },
+      "field-dark": {
+        "role": "neutral",
+        "displayName": "Field, dark theme",
+        "canonical": "#1c1f2b",
+        "description": "the search field, and inline code.",
+        "tonalRamp": ["#090b11", "#232630", "#3e424f", "#5f6371", "#7e8392", "#a3a7b5", "#c8cad3", "#edeef2"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e5ee",
+        "description": "every line that divides, and the border of a box.",
+        "tonalRamp": ["#0a0b0e", "#25262c", "#404249", "#60636b", "#80838b", "#a5a7af", "#c9cacf", "#eeeef1"]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline, dark theme",
+        "canonical": "#2b3040",
+        "description": "every line that divides, and the border of a box.",
+        "tonalRamp": ["#090b12", "#222632", "#3c4253", "#5d6375", "#7c8396", "#a2a7b8", "#c6cad6", "#eceef4"]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#cfd4e2",
+        "description": "the line under a table's column headers, and nothing else.",
+        "tonalRamp": ["#090b10", "#23262e", "#3e424d", "#5f636f", "#7e8390", "#a3a7b3", "#c8cad2", "#edeef2"]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Strong Hairline, dark theme",
+        "canonical": "#3a4156",
+        "description": "the line under a table's column headers, and nothing else.",
+        "tonalRamp": ["#080b14", "#212635", "#3b4257", "#5b6379", "#7a839a", "#a0a7bc", "#c5cad8", "#eceef5"]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "Scrollbar",
+        "canonical": "#c5cadb",
+        "description": "the thumb, on a see-through track.",
+        "tonalRamp": ["#090b11", "#232630", "#3e4250", "#5e6372", "#7e8392", "#a3a7b5", "#c7cad3", "#edeef3"]
+      },
+      "scrollbar-dark": {
+        "role": "neutral",
+        "displayName": "Scrollbar, dark theme",
+        "canonical": "#3a4156",
+        "description": "the thumb, on a see-through track.",
+        "tonalRamp": ["#080b14", "#212635", "#3b4257", "#5b6379", "#7a839a", "#a0a7bc", "#c5cad8", "#eceef5"]
+      },
+      "results": {
+        "role": "neutral",
+        "displayName": "Results Ground",
+        "canonical": "#fff",
+        "description": "the box.",
+        "tonalRamp": ["#090b11", "#232630", "#3e424f", "#5f6371", "#7e8392", "#a3a7b5", "#c8cad3", "#edeef2"]
+      },
+      "results-dark": {
+        "role": "neutral",
+        "displayName": "Results Ground, dark theme",
+        "canonical": "#1c1f2b",
+        "description": "the box.",
+        "tonalRamp": ["#090b11", "#232630", "#3e424f", "#5f6371", "#7e8392", "#a3a7b5", "#c8cad3", "#edeef2"]
+      },
+      "results-hover": {
+        "role": "neutral",
+        "displayName": "Results Hover",
+        "canonical": "#f5f6fa",
+        "description": "a result under the pointer.",
+        "tonalRamp": ["#0b0b0c", "#262629", "#414245", "#626366", "#828386", "#a7a7ab", "#cacacc", "#eeeeef"]
+      },
+      "results-hover-dark": {
+        "role": "neutral",
+        "displayName": "Results Hover, dark theme",
+        "canonical": "#262b3b",
+        "description": "a result under the pointer.",
+        "tonalRamp": ["#090b12", "#222632", "#3c4253", "#5d6375", "#7c8396", "#a1a7b8", "#c6cad6", "#eceef4"]
+      },
+      "results-selected": {
+        "role": "neutral",
+        "displayName": "Results Selected",
+        "canonical": "#eef0f9",
+        "description": "the result that Enter opens.",
+        "tonalRamp": ["#06042a", "#1b1b5a", "#323589", "#5059af", "#6e7ad4", "#94a1f0", "#bdc7fc", "#eaeeff"]
+      },
+      "results-selected-dark": {
+        "role": "neutral",
+        "displayName": "Results Selected, dark theme",
+        "canonical": "#2f364e",
+        "description": "the result that Enter opens.",
+        "tonalRamp": ["#04052a", "#161d5a", "#2a3889", "#485bb0", "#667cd4", "#8da3f1", "#b9c8fc", "#e8eeff"]
+      },
+      "results-edge": {
+        "role": "neutral",
+        "displayName": "Results Edge",
+        "canonical": "#d9ddea",
+        "description": "the 1px line around the box.",
+        "tonalRamp": ["#0a0b0f", "#24262e", "#3f424c", "#5f636e", "#7f838f", "#a4a7b2", "#c8cad1", "#edeef2"]
+      },
+      "results-edge-dark": {
+        "role": "neutral",
+        "displayName": "Results Edge, dark theme",
+        "canonical": "#363c4f",
+        "description": "the 1px line around the box.",
+        "tonalRamp": ["#080b13", "#212634", "#3b4255", "#5c6377", "#7b8398", "#a1a7bb", "#c6cad7", "#eceef4"]
+      },
+      "code": {
+        "role": "neutral",
+        "displayName": "Code Ground",
+        "canonical": "#191c27",
+        "description": "the block.",
+        "tonalRamp": ["#090b10", "#23262f", "#3e424e", "#5f6370", "#7e8391", "#a3a7b4", "#c8cad3", "#edeef2"]
+      },
+      "code-dark": {
+        "role": "neutral",
+        "displayName": "Code Ground, dark theme",
+        "canonical": "#1a1d29",
+        "description": "the block.",
+        "tonalRamp": ["#090b11", "#232630", "#3e424f", "#5f6371", "#7e8392", "#a3a7b5", "#c8cad3", "#edeef3"]
+      },
+      "code-text": {
+        "role": "neutral",
+        "displayName": "Code Text",
+        "canonical": "#eef0f8",
+        "description": "the commands.",
+        "tonalRamp": ["#0a0b0e", "#25262b", "#404248", "#61636a", "#81838a", "#a6a7ae", "#c9cace", "#eeeef0"]
+      },
+      "code-head": {
+        "role": "neutral",
+        "displayName": "Code Head",
+        "canonical": "#aeb5cc",
+        "description": "where to run them, above them.",
+        "tonalRamp": ["#080b13", "#222634", "#3c4155", "#5c6277", "#7c8298", "#a1a7ba", "#c6cad7", "#eceef4"]
+      },
+      "code-button": {
+        "role": "neutral",
+        "displayName": "Copy",
+        "canonical": "#2c3144",
+        "description": "the ground of the Copy button, at rest and under the pointer, with white words. In the block, the focus outline and the selection take their dark values in both themes.",
+        "tonalRamp": ["#080b13", "#222634", "#3c4155", "#5c6278", "#7c8299", "#a1a7bb", "#c6cad7", "#eceef4"]
+      },
+      "code-button-hover": {
+        "role": "neutral",
+        "displayName": "Copy, pointed at",
+        "canonical": "#3b415a",
+        "description": "the ground of the Copy button, at rest and under the pointer, with white words. In the block, the focus outline and the selection take their dark values in both themes.",
+        "tonalRamp": ["#080a15", "#212538", "#3b415a", "#5b627d", "#7b829e", "#a0a7c0", "#c5cadb", "#eceef6"]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warning Amber",
+        "canonical": "#8a4b00",
+        "description": "the icon of a warning.",
+        "tonalRamp": ["#180600", "#3d1d00", "#633502", "#91510c", "#b47136", "#d49969", "#e9c2a3", "#fdebdc"]
+      },
+      "warning-dark": {
+        "role": "semantic",
+        "displayName": "Warning Amber, dark theme",
+        "canonical": "#eebd7a",
+        "description": "the icon of a warning.",
+        "tonalRamp": ["#140800", "#372100", "#5b3b01", "#85590c", "#a77936", "#c8a069", "#e1c6a3", "#f9ecdc"]
+      },
+      "warning-soft": {
+        "role": "semantic",
+        "displayName": "Warning Ground",
+        "canonical": "#fdf4e3",
+        "description": "behind a warning.",
+        "tonalRamp": ["#120900", "#342300", "#563e00", "#7f5d00", "#a37c23", "#c5a35f", "#dec89d", "#f8edda"]
+      },
+      "warning-soft-dark": {
+        "role": "semantic",
+        "displayName": "Warning Ground, dark theme",
+        "canonical": "#2b2318",
+        "description": "behind a warning.",
+        "tonalRamp": ["#140800", "#372100", "#5b3b00", "#865900", "#aa7828", "#cb9f61", "#e3c69e", "#faecda"]
+      },
+      "status-to-do": {
+        "role": "semantic",
+        "displayName": "Status Grey",
+        "canonical": "#6f6f6f",
+        "description": "No status and To do. Each status has the hue that the app gives it, at a value that reaches 4.5:1 on these grounds.",
+        "tonalRamp": ["#0b0b0b", "#262626", "#424242", "#636363", "#838383", "#a8a8a8", "#cacaca", "#eeeeee"]
+      },
+      "status-to-do-dark": {
+        "role": "semantic",
+        "displayName": "Status Grey, dark theme",
+        "canonical": "#a3a7b5",
+        "description": "No status and To do. Each status has the hue that the app gives it, at a value that reaches 4.5:1 on these grounds.",
+        "tonalRamp": ["#090b10", "#24262f", "#3f424e", "#5f636f", "#7f8390", "#a4a7b3", "#c8cad2", "#edeef2"]
+      },
+      "status-in-progress": {
+        "role": "semantic",
+        "displayName": "Status Blue",
+        "canonical": "#1d5ad6",
+        "description": "In progress.",
+        "tonalRamp": ["#000038", "#001c66", "#01359e", "#1a57d3", "#3b7af9", "#78a6fe", "#afcbff", "#e6efff"]
+      },
+      "status-in-progress-dark": {
+        "role": "semantic",
+        "displayName": "Status Blue, dark theme",
+        "canonical": "#8fb2ff",
+        "description": "In progress.",
+        "tonalRamp": ["#020726", "#0f2254", "#233d80", "#4260a6", "#6081ca", "#89a7e7", "#b6cbf6", "#e7efff"]
+      },
+      "status-blocked": {
+        "role": "semantic",
+        "displayName": "Status Red",
+        "canonical": "#b00020",
+        "description": "Blocked.",
+        "tonalRamp": ["#200001", "#500008", "#800316", "#b81327", "#df4347", "#fe7875", "#feb5b0", "#ffe9e7"]
+      },
+      "status-blocked-dark": {
+        "role": "semantic",
+        "displayName": "Status Red, dark theme",
+        "canonical": "#ff9aa5",
+        "description": "Blocked.",
+        "tonalRamp": ["#200004", "#4b0718", "#751d2f", "#9c414f", "#c0626e", "#e08c95", "#f3b9be", "#ffe8e9"]
+      },
+      "status-review": {
+        "role": "semantic",
+        "displayName": "Status Amber",
+        "canonical": "#a65a00",
+        "description": "User input and Review.",
+        "tonalRamp": ["#180600", "#3d1d00", "#643400", "#934f01", "#bb6d23", "#db965e", "#eec09d", "#ffeadb"]
+      },
+      "status-review-dark": {
+        "role": "semantic",
+        "displayName": "Status Amber, dark theme",
+        "canonical": "#f0b566",
+        "description": "User input and Review.",
+        "tonalRamp": ["#150800", "#372100", "#5c3a02", "#875805", "#ae7620", "#ce9e5d", "#e5c59c", "#fbecd9"]
+      },
+      "status-done": {
+        "role": "semantic",
+        "displayName": "Status Green",
+        "canonical": "#12803c",
+        "description": "Done.",
+        "tonalRamp": ["#001002", "#003011", "#005121", "#097736", "#379a54", "#6ebd80", "#a8d9b1", "#dff6e2"]
+      },
+      "status-done-dark": {
+        "role": "semantic",
+        "displayName": "Status Green, dark theme",
+        "canonical": "#6fce8f",
+        "description": "Done.",
+        "tonalRamp": ["#001004", "#003015", "#005128", "#0a773f", "#37995d", "#6ebc87", "#a8d9b5", "#dff5e5"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "the home page's title alone. 38px below 992px."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "a page's title. 32px below 992px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "a section's heading. 23px below 992px."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "a step, or a part of a section. A step's is on a 30px line, as high as the number beside it."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "the paragraph under a title, in Text. 18px below 992px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "all that's read through: paragraphs, steps, lists, notes, what a name means."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "the filled button, and a link on the home page that has a line under it. One without is 550, and Previous and Next are 600 at 1.4."
+      },
+      "table": {
+        "displayName": "Table",
+        "purpose": "a table's cells. The line under a link on the home page has the same size and height, and the small print there 1.55, without the tabular figures."
+      },
+      "nav": {
+        "displayName": "Nav",
+        "purpose": "the list of pages, the header's links, and the search with what it finds. 550 for the page someone is on and for a result's title."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "breadcrumbs and the footer. The page's sections are this size at 1.4, and 550 for the one being read."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "a group's name in the list of pages, and \"On this page\". In Muted, a column header is this size at 550, and where a setting is at 400 and 1.45."
+      },
+      "fine": {
+        "displayName": "Fine",
+        "purpose": "the page that a result is on, and its line of text. Where commands run and Copy are this size too."
+      },
+      "key": {
+        "displayName": "Key",
+        "purpose": "the shortcut in the search field."
+      },
+      "number": {
+        "displayName": "Number",
+        "purpose": "a step's number, with tabular figures."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "a block of commands. Inline code is 0.9em of the text around it. In both, a word with a hyphen in it stays on one line."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "\"Floqix\" beside the logo's mark, then \"Docs\" in Muted at 400."
+      }
+    },
+    "shadows": [
+      {
+        "name": "results",
+        "value": "0 0 0 1px #d9ddea, 0 18px 40px -14px rgb(25 28 39 / .35)",
+        "purpose": "What the search finds, the one thing that lies over a page still in view, in the light theme."
+      },
+      {
+        "name": "results-dark",
+        "value": "0 0 0 1px #363c4f, 0 18px 40px -14px rgb(0 0 0 / .8)",
+        "purpose": "The same in the dark theme."
+      },
+      {
+        "name": "picture-edge",
+        "value": "0 0 0 1px rgb(25 28 39 / .11)",
+        "purpose": "A line around each picture of the app, in the light theme."
+      },
+      {
+        "name": "picture-edge-dark",
+        "value": "0 0 0 1px rgb(255 255 255 / .14)",
+        "purpose": "The same in the dark theme."
+      },
+      {
+        "name": "field-focus",
+        "value": "0 0 0 2px #37489b",
+        "purpose": "A line around the search field while it is in use. In the dark theme it is #aab7f3."
+      },
+      {
+        "name": "key-edge",
+        "value": "0 0 0 1px #e2e5ee",
+        "purpose": "A line around the shortcut in the search field. In the dark theme it is #2b3040."
+      },
+      {
+        "name": "ring",
+        "value": "0 0 0 2.5px #37489b, 0 0 0 5px rgb(55 72 155 / .2)",
+        "purpose": "Around what a step is about, drawn into the picture of the app, so it is the same in both themes."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "color .15s, background-color .15s, box-shadow .15s",
+        "purpose": "Links, buttons and the search field, when they are pointed at or in use."
+      },
+      {
+        "name": "scroll",
+        "value": "scroll-behavior: smooth",
+        "purpose": "A link to a section scrolls there."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "With prefers-reduced-motion: reduce, states change at once and a link to a section jumps there."
+      },
+      {
+        "name": "copied",
+        "value": "1600ms",
+        "purpose": "How long Copy says Copied, or Selected where the browser does not let a page copy."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sections-in-page",
+        "value": "width < 76.25rem (1220px)"
+      },
+      {
+        "name": "list-in-menu",
+        "value": "width < 62rem (992px)"
+      },
+      {
+        "name": "narrow-pictures",
+        "value": "width <= 37.5rem (600px)"
+      },
+      {
+        "name": "logo-without-docs",
+        "value": "width < 24rem (384px)"
+      },
+      {
+        "name": "rows-as-blocks",
+        "value": "container body, width < 36rem (576px)"
+      },
+      {
+        "name": "home-pairs",
+        "value": "container home, width >= 30rem (480px)"
+      },
+      {
+        "name": "home-columns",
+        "value": "container home, width >= 44rem (704px)"
+      },
+      {
+        "name": "home-picture-beside-lead",
+        "value": "container home, width >= 54rem (864px)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Install Floqix, the one button filled with Indigo, as the first item of Get started on the home page: its number, the button, and a line under it. All of the item opens the page, so pointing anywhere on it changes the button, and the focus outline goes around all of it.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-start\"><span class=\"ds-start-number\" aria-hidden=\"true\">1</span><a class=\"ds-btn-primary\" href=\"#\">Install Floqix<svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 18 6-6-6-6\"/></svg></a><span class=\"ds-start-line\">On Windows, macOS, or Linux.</span></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-start { position: relative; padding-left: 2.75rem; } .ds-start-number { position: absolute; left: 0; top: .1875rem; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft, light-dark(#eef0f9, #1e2231)); color: var(--accent, light-dark(#37489b, #aab7f3)); font-size: .9375rem; font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; } .ds-btn-primary { display: inline-flex; align-items: center; gap: .125rem; min-height: 2.25rem; padding: 0 .625rem 0 1rem; border-radius: 9px; background: var(--accent, light-dark(#37489b, #aab7f3)); color: var(--ground, light-dark(#fff, #12141c)); font-weight: 600; text-decoration: none; } .ds-btn-primary svg { flex: none; display: block; width: 1.125rem; height: 1.125rem; } .ds-btn-primary::after { content: \"\"; position: absolute; inset: 0; border-radius: 6px; } .ds-start:hover .ds-btn-primary { background: light-dark(#2a3570, #c8d1fb); } .ds-btn-primary:focus-visible { outline: none; } .ds-btn-primary:focus-visible::after { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } .ds-start-line { display: block; margin-top: .25rem; font-size: .9375rem; line-height: 1.5; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } @media (prefers-reduced-motion: no-preference) { .ds-btn-primary, .ds-btn-primary::after { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "Search Field and Results",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "The search in the header and what it finds, which lies over the page, 8px under the field and centred on it. In use, the field is on Ground with a 2px Indigo line around it, and its shortcut is gone. The first result is selected at once.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-search\"><label class=\"ds-search-field\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 11.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0m-2.107 5.42 3.08 3.08\"/></svg><input type=\"search\" placeholder=\"Search the docs\" aria-label=\"Search the docs\" autocomplete=\"off\" spellcheck=\"false\"><kbd>Ctrl K</kbd></label><div class=\"ds-results\"><ul role=\"listbox\" aria-label=\"Pages found\"><li role=\"option\" aria-selected=\"true\"><a href=\"#\" tabindex=\"-1\"><b>Open the project's settings</b><span>Limit how many Claude Code sessions run at once</span><span class=\"ds-excerpt\">In the sidebar, open the <mark>project</mark>'s menu and click Project settings.</span></a></li><li role=\"option\" aria-selected=\"false\"><a href=\"#\" tabindex=\"-1\"><b>What's on the page</b><span>Tasks</span><span class=\"ds-excerpt\">Group the list by status or <mark>project</mark>, and choose which statuses it shows.</span></a></li></ul></div></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-search { width: 30rem; max-width: 100%; margin: 0 auto; } .ds-search-field { display: flex; align-items: center; gap: .625rem; box-sizing: border-box; width: 22.5rem; max-width: 100%; height: 2.375rem; margin: 0 auto; padding: 0 .5rem 0 .75rem; border-radius: 9px; background: var(--field, light-dark(#f3f4f8, #1c1f2b)); color: var(--muted, light-dark(#585d6e, #9ba1b4)); font-size: .90625rem; cursor: text; } .ds-search-field:focus-within { background: var(--ground, light-dark(#fff, #12141c)); box-shadow: 0 0 0 2px var(--accent, light-dark(#37489b, #aab7f3)); } .ds-search-field svg { flex: none; display: block; width: 1.125rem; height: 1.125rem; } .ds-search-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink, light-dark(#191c27, #e8eaf2)); font: inherit; caret-color: var(--accent, light-dark(#37489b, #aab7f3)); appearance: none; text-overflow: ellipsis; } .ds-search-field input::placeholder { color: var(--muted, light-dark(#585d6e, #9ba1b4)); opacity: 1; } .ds-search-field input::-webkit-search-cancel-button { display: none; } .ds-search-field kbd { flex: none; padding: 0 .375rem; border-radius: 5px; background: var(--ground, light-dark(#fff, #12141c)); box-shadow: 0 0 0 1px var(--line, light-dark(#e2e5ee, #2b3040)); font: 500 .75rem/1.375rem Geist, system-ui, sans-serif; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } .ds-search-field:focus-within kbd { display: none; } .ds-results { margin-top: .5rem; padding: .375rem; border-radius: 12px; background: light-dark(#fff, #1c1f2b); box-shadow: 0 0 0 1px light-dark(#d9ddea, #363c4f), 0 18px 40px -14px light-dark(rgb(25 28 39 / .35), rgb(0 0 0 / .8)); font-size: .90625rem; line-height: 1.4; } .ds-results ul { margin: 0; padding: 0; list-style: none; } .ds-results li a { display: block; padding: .5625rem .75rem; border-radius: 8px; color: var(--ink, light-dark(#191c27, #e8eaf2)); text-decoration: none; } .ds-results b { display: block; font-weight: 550; } .ds-results span { display: block; margin-top: .125rem; font-size: .8125rem; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } .ds-results .ds-excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text, light-dark(#3d4252, #c3c8d7)); } .ds-results mark { background: none; color: var(--ink, light-dark(#191c27, #e8eaf2)); font-weight: 650; } .ds-results li a:hover { background: light-dark(#f5f6fa, #262b3b); } .ds-results li[aria-selected=\"true\"] a { background: light-dark(#eef0f9, #2f364e); } .ds-results li a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-search-field, .ds-results li a { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "List of Pages",
+      "kind": "nav",
+      "refersTo": "page-link",
+      "description": "Every page, in groups, at the left of the window. The page someone is on has Pale Indigo behind it. Below 992px the same list opens over the page from the menu in the header.",
+      "html": "<div class=\"ds-stage\"><nav class=\"ds-pages\" aria-label=\"Docs\"><p>Features</p><ul><li><a href=\"#\">Containers and SSH hosts</a></li><li><a href=\"#\" aria-current=\"page\">Tasks</a></li></ul><p>How-to guides</p><ul><li><a href=\"#\">Run Claude Code in a Docker container</a></li><li><a href=\"#\">Give Claude Code a list of tasks to work through</a></li></ul><p>Reference</p><ul><li><a href=\"#\">All settings</a></li></ul></nav></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-pages { box-sizing: border-box; width: 17rem; max-width: 100%; padding: 1.75rem 1rem 2.5rem; border-right: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); font-size: .90625rem; line-height: 1.4; } .ds-pages p { margin: 1.5rem 0 .375rem; padding: 0 .75rem; font-size: .84375rem; font-weight: 600; } .ds-pages p:first-child { margin-top: 0; } .ds-pages ul { margin: 0; padding: 0; list-style: none; } .ds-pages a { display: block; padding: .375rem .75rem; border-radius: 8px; color: var(--text, light-dark(#3d4252, #c3c8d7)); text-decoration: none; } .ds-pages a:hover { background: var(--hover, light-dark(#f5f6fa, #1a1d29)); color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-pages a[aria-current] { background: var(--soft, light-dark(#eef0f9, #1e2231)); color: var(--accent, light-dark(#37489b, #aab7f3)); font-weight: 550; } .ds-pages a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-pages a { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "Step",
+      "kind": "custom",
+      "refersTo": "picture-panel-step",
+      "description": "A step of a guide: its number, its heading, what to do, and the picture of the app where it is done, on a Pale Indigo panel with a ring around what the step is about. The empty light block stands for the picture, which on a page is always one of the real app.",
+      "html": "<div class=\"ds-stage\"><ol class=\"ds-steps\"><li><h3><a href=\"#\">Open the project's settings</a></h3><p>In the sidebar, open the project's <svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.313 12h-.626m.626-5h-.626m.626 10h-.626\"/></svg> menu and click <strong>Project settings</strong>.</p><div class=\"ds-panel\"><div class=\"ds-picture\"><span class=\"ds-ring\"></span></div></div></li></ol></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-steps { display: grid; gap: 1.875rem; margin: 0; padding: 0; list-style: none; counter-reset: step; } .ds-steps > li { position: relative; padding-left: 3rem; counter-increment: step; } .ds-steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--soft, light-dark(#eef0f9, #1e2231)); color: var(--accent, light-dark(#37489b, #aab7f3)); font-size: .9375rem; font-weight: 620; line-height: 1; font-variant-numeric: tabular-nums; } .ds-steps h3 { margin: 0; font-size: 1.09375rem; line-height: 1.875rem; font-weight: 600; letter-spacing: -.008em; text-wrap: balance; } .ds-steps h3 a { color: inherit; text-decoration: none; } .ds-steps h3 a:hover { text-decoration: underline; text-decoration-color: var(--bullet, light-dark(#838fc9, #6c79b8)); text-decoration-thickness: 1px; text-underline-offset: 4px; } .ds-steps h3 a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; border-radius: 6px; } .ds-steps p { max-width: var(--measure, 34em); margin: .125rem 0 0; text-wrap: pretty; } .ds-steps p svg { display: inline-block; width: 1.125em; height: 1.125em; margin: 0 -.25em; vertical-align: -.1875em; } .ds-steps strong { font-weight: 600; color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-panel { margin-top: 1rem; padding: 1.25rem; border-radius: 14px; background: var(--soft, light-dark(#eef0f9, #1e2231)); } .ds-picture { position: relative; max-width: 434px; height: 162px; margin: 0 auto; border-radius: 10px; background: #fafafa; box-shadow: 0 0 0 1px light-dark(rgb(25 28 39 / .11), rgb(255 255 255 / .14)); } .ds-ring { position: absolute; left: 50%; top: 50%; width: 168px; height: 32px; translate: -50% -50%; border-radius: 11px; box-shadow: 0 0 0 2.5px #37489b, 0 0 0 5px rgb(55 72 155 / .2); }"
+    },
+    {
+      "name": "On This Page",
+      "kind": "nav",
+      "refersTo": "section-link",
+      "description": "A page's sections, at its right, in view as it scrolls. The one being read is in Indigo. Below 1220px they're in the page instead, under its lead, on a Hover panel with their links in Indigo.",
+      "html": "<div class=\"ds-stage\"><nav class=\"ds-sections\" aria-label=\"On this page\"><p>On this page</p><ul><li><a href=\"#\">What's on the page</a></li><li><a href=\"#\" aria-current=\"true\">Give Claude a task</a></li><li><a href=\"#\">What each status means</a></li><li><a href=\"#\">What you can set</a></li></ul></nav></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-sections { width: 12.25rem; max-width: 100%; font-size: .875rem; line-height: 1.4; } .ds-sections p { margin: 0 0 .5rem; font-size: .84375rem; font-weight: 600; } .ds-sections ul { margin: 0; padding: 0; list-style: none; } .ds-sections a { display: block; padding: .3125rem 0; color: var(--muted, light-dark(#585d6e, #9ba1b4)); text-decoration: none; } .ds-sections a:hover { color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-sections a[aria-current] { color: var(--accent, light-dark(#37489b, #aab7f3)); font-weight: 550; } .ds-sections a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; border-radius: 6px; } @media (prefers-reduced-motion: no-preference) { .ds-sections a { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "Commands",
+      "kind": "custom",
+      "refersTo": "commands",
+      "description": "What to run in a terminal, dark in both themes, with where to run it above and Copy, which says Copied for 1.6 seconds. The commands wrap rather than scroll, and a word with a hyphen in it stays on one line.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-code\"><div class=\"ds-code-head\"><span>On the container's machine</span><button class=\"ds-btn-copy\" type=\"button\">Copy</button></div><pre><code>docker volume rm <span>floqix-home</span> <span>floqix-claude</span> <span>floqix-workspace</span> <span>floqix-server</span></code></pre></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-code { border-radius: 12px; background: var(--code, light-dark(#191c27, #1a1d29)); color: #eef0f8; overflow: hidden; } .ds-code-head { display: flex; align-items: center; justify-content: space-between; padding: .5625rem .625rem .5625rem 1rem; font-size: .8125rem; color: #aeb5cc; } .ds-btn-copy { padding: .375rem .75rem; border: 0; border-radius: 7px; background: #2c3144; color: #fff; font: inherit; font-size: .8125rem; line-height: 1.25rem; cursor: pointer; } .ds-btn-copy:hover { background: #3b415a; } .ds-btn-copy:focus-visible { outline: 2px solid #aab7f3; outline-offset: 2px; } .ds-code pre { margin: 0; padding: .25rem 1rem 1rem; font-size: .84375rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; } .ds-code pre, .ds-code code { font-family: \"Geist Mono\", ui-monospace, monospace; } .ds-code code span { white-space: nowrap; } .ds-code ::selection { background: #3b4778; } @media (prefers-reduced-motion: no-preference) { .ds-btn-copy { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "Icon Buttons",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "An icon alone, named for screen readers: the menu that opens the list of pages below 992px, in Ink, and the theme switch in Muted, with a moon in the light theme and a sun in the dark.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-icon-row\"><button class=\"ds-btn-icon ds-btn-menu\" type=\"button\" aria-label=\"All pages\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4.5 6.5h15M4.5 12h15m-15 5.5h15\"/></svg></button><button class=\"ds-btn-icon\" type=\"button\" aria-label=\"Dark theme\" aria-pressed=\"false\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12.808c-.5 5.347-5.849 9.14-11.107 7.983C-.078 18.6 1.15 3.909 11.11 3 6.395 9.296 14.619 17.462 21 12.808\"/></svg></button><button class=\"ds-btn-icon\" type=\"button\" aria-label=\"Dark theme\" aria-pressed=\"true\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-4-9v2m0 14.004v2M5 12H3m18 0h-2m0-7-2 2M5 5l2 2m0 10-2 2m14 0-2-2\"/></svg></button></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-icon-row { display: flex; gap: .625rem; } .ds-btn-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted, light-dark(#585d6e, #9ba1b4)); cursor: pointer; } .ds-btn-menu { color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-btn-icon:hover { background: var(--hover, light-dark(#f5f6fa, #1a1d29)); color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-btn-icon:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; } @media (prefers-reduced-motion: no-preference) { .ds-btn-icon { transition: color .15s, background-color .15s, box-shadow .15s; } }"
+    },
+    {
+      "name": "Names with Icons",
+      "kind": "custom",
+      "refersTo": "names-with-icons",
+      "description": "What each status of a task means, each with its icon in the colour of that status. Under 576px of room, what it means goes under the name. The parts of a screen are named the same way, without the icons and the box.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-names-room\"><dl class=\"ds-names\"><div><dt><svg class=\"ds-status-to-do\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0\"/></svg><strong>To do</strong></dt><dd>You've started it. Claude picks it up as soon as it can, or waits its turn while the project is at its limit.</dd></div><div><dt><svg class=\"ds-status-in-progress\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0\"/><path d=\"M12 17a5 5 0 0 0 0-10z\"/></svg><strong>In progress</strong></dt><dd>Claude is working on it.</dd></div><div><dt><svg class=\"ds-status-blocked\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0m-3-6L6 18\"/></svg><strong>Blocked</strong></dt><dd>Claude can't go on, such as when it lacks access to something, or it stopped on an error.</dd></div><div><dt><svg class=\"ds-status-review\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.55 13.406c-.272-.373-.408-.56-.502-.92a2.5 2.5 0 0 1 0-.971c.094-.361.23-.548.502-.92C4.039 8.55 7.303 5 12 5s7.961 3.55 9.45 5.594c.272.373.408.56.502.92a2.5 2.5 0 0 1 0 .971c-.094.361-.23.548-.502.92C19.961 15.45 16.697 19 12 19s-7.961-3.55-9.45-5.594\"/><path d=\"M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4\"/></svg><strong>Review</strong></dt><dd>Claude has finished, and the work is ready for you to check.</dd></div><div><dt><svg class=\"ds-status-done\" aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0\"/><path d=\"m8.667 12.633 1.505 1.721a1 1 0 0 0 1.564-.073L15.333 9.3\"/></svg><strong>Done</strong></dt><dd>Nothing is left to check. Done tasks are hidden at first.</dd></div></dl></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-names-room { container-type: inline-size; } .ds-names { margin: 0; border: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); border-radius: 12px; } .ds-names > div { display: grid; grid-template-columns: 9.25rem minmax(0, 1fr); gap: .75rem; padding: .75rem 1rem; border-top: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); } .ds-names > div:first-child { border-top: 0; } .ds-names dt { display: flex; gap: .75rem; } .ds-names dt > svg { flex: none; display: block; margin-top: .1875rem; stroke-width: 1.7; } .ds-names strong { font-weight: 600; color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-names dd { max-width: var(--measure, 34em); margin: 0; color: var(--text, light-dark(#3d4252, #c3c8d7)); text-wrap: pretty; } .ds-status-to-do { color: light-dark(#6f6f6f, #a3a7b5); } .ds-status-in-progress { color: light-dark(#1d5ad6, #8fb2ff); } .ds-status-blocked { color: light-dark(#b00020, #ff9aa5); } .ds-status-review { color: light-dark(#a65a00, #f0b566); } .ds-status-done { color: light-dark(#12803c, #6fce8f); } @container (width < 36rem) { .ds-names > div { grid-template-columns: minmax(0, 1fr); gap: .125rem; } .ds-names dd { padding-left: 2rem; } }"
+    },
+    {
+      "name": "Note and Warning",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "A note says what's easy to miss, in a hairline border. A warning says what can be lost, on Warning Ground without one.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-note\" role=\"note\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0\"/><path d=\"M12 16v-5h-.5m0 5h1M12 8.5V8\"/></svg><p>The tasks of a project work in the same folder, as its other sessions do. Keep apart those that change the same files, or <a href=\"#\">limit the project to one session at a time</a>.</p></div><div class=\"ds-note ds-note-warning\" role=\"note\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 8.5V14m0 3.247v-.5m-6.02-5.985C8.608 5.587 9.92 3 12 3s3.393 2.587 6.02 7.762l.327.644c2.182 4.3 3.274 6.45 2.287 8.022C19.648 21 17.208 21 12.327 21h-.654c-4.88 0-7.321 0-8.307-1.572s.105-3.722 2.287-8.022z\"/></svg><p>Everything else is lost when the container is recreated, such as what Claude installed with <code>sudo</code>.</p></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-note { display: grid; grid-template-columns: 1.25rem minmax(0, var(--measure, 34em)); gap: .75rem; padding: .875rem 1rem; border: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); border-radius: 12px; color: var(--text, light-dark(#3d4252, #c3c8d7)); } .ds-note + .ds-note { margin-top: 1.5rem; } .ds-note svg { flex: none; display: block; margin-top: .1875rem; color: var(--accent, light-dark(#37489b, #aab7f3)); } .ds-note p { margin: 0; text-wrap: pretty; } .ds-note a { color: var(--accent, light-dark(#37489b, #aab7f3)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .ds-note a:hover { text-decoration-thickness: 2px; } .ds-note a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; border-radius: 6px; } .ds-note code { padding: .125rem .3125rem; border-radius: 5px; background: var(--field, light-dark(#f3f4f8, #1c1f2b)); font-family: \"Geist Mono\", ui-monospace, monospace; font-size: .9em; } .ds-note-warning { border-color: transparent; background: var(--warning-soft, light-dark(#fdf4e3, #2b2318)); } .ds-note-warning svg { color: var(--warning, light-dark(#8a4b00, #eebd7a)); }"
+    },
+    {
+      "name": "Settings Table",
+      "kind": "custom",
+      "refersTo": "table-cell",
+      "description": "Settings with their choices and defaults: under a setting's name are what it does and where it is. Under 576px of room, each row is a block, and every cell starts with its column's header.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-table-room\"><table class=\"ds-table\"><thead><tr><th scope=\"col\">Setting</th><th scope=\"col\">Choices</th><th scope=\"col\">Default</th></tr></thead><tbody><tr><th scope=\"row\"><strong>Permission mode</strong>What Claude may do without asking you.<small>Beside the send button</small></th><td data-column=\"Choices\"><a href=\"#\">Manual, Accept Edits, Auto, Don't Ask, Bypass Permissions</a></td><td data-column=\"Default\">Manual</td></tr><tr><th scope=\"row\"><strong>Model</strong>Which of Claude's models answers you.<small>Under the text box</small></th><td data-column=\"Choices\">Default, which leaves it to Claude Code's settings, or any model that Claude Code offers</td><td data-column=\"Default\">Default</td></tr></tbody></table></div></div>",
+      "css": ".ds-stage { padding: 24px; background: var(--ground, light-dark(#fff, #12141c)); color: var(--ink, light-dark(#191c27, #e8eaf2)); font: 400 1rem/1.65 Geist, system-ui, sans-serif; text-align: left; } .ds-table-room { container-type: inline-size; } .ds-table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.5; text-align: left; font-variant-numeric: tabular-nums; } .ds-table thead th { padding: 0 1rem .5625rem 0; border-bottom: 1px solid light-dark(#cfd4e2, #3a4156); font-size: .84375rem; font-weight: 550; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } .ds-table tbody th, .ds-table tbody td { padding: .9375rem 1rem .9375rem 0; border-bottom: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); vertical-align: top; font-weight: 400; color: var(--text, light-dark(#3d4252, #c3c8d7)); } .ds-table tbody th { width: 44%; } .ds-table tr > :last-child { padding-right: 0; } .ds-table strong { display: block; font-weight: 600; color: var(--ink, light-dark(#191c27, #e8eaf2)); } .ds-table small { display: block; margin-top: .1875rem; font-size: .84375rem; line-height: 1.45; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } .ds-table td a { color: var(--accent, light-dark(#37489b, #aab7f3)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } .ds-table td a:hover { text-decoration-thickness: 2px; } .ds-table td a:focus-visible { outline: 2px solid var(--accent, light-dark(#37489b, #aab7f3)); outline-offset: 2px; border-radius: 6px; } @container (width < 36rem) { .ds-table, .ds-table tbody, .ds-table tr, .ds-table tbody th, .ds-table tbody td { display: block; width: auto; } .ds-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ds-table tr { padding: 1rem 0; border-bottom: 1px solid var(--line, light-dark(#e2e5ee, #2b3040)); } .ds-table tbody th, .ds-table tbody td { padding: 0; border: 0; } .ds-table tbody td { margin-top: .5rem; } .ds-table tbody td::before { content: attr(data-column) \": \"; color: var(--muted, light-dark(#585d6e, #9ba1b4)); } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Manual Beside the App",
+    "overview": "Someone opens these pages with the app beside them, to find one thing, do it, and go back to work. So everything is where they'd look for it: every page in a list on the left, the one they're reading in the middle, its sections on the right, and a search in the header. The frame is quiet, made of hairlines, plain grounds and one typeface, so that what stands out is the app itself, in pictures of its own screens. Where a step sends someone to a button, the picture under it shows that button, with a ring around it.\n\nIndigo is the one colour the design has of its own. It says where the reader is, what they can press and what to notice, and a faint tint of it lies behind every picture of the app, so that a light screen stands apart from the page around it in both themes. Any other colour belongs to something the page shows: a warning, the status of a task, the logo.\n\nThe tone is calm and exact. Text is 16 pixels with open lines, and stops at about 75 characters. Headings are in the strongest ink and close-set, and what only helps to find the way is smaller and fainter. Nothing moves but the scroll and a short change of colour under the pointer. Light is the default, and the dark theme follows the system until someone switches.",
+    "keyCharacteristics": [
+      "Three columns in their usual places: every page, this page, its sections.",
+      "The app's own screens, light in both themes, each on a Pale Indigo panel, with one ring around what a step is about.",
+      "One typeface, Geist, from 400 to 650 in weight. Geist Mono only for what's typed and for names on a machine.",
+      "One accent, indigo, for where the reader is, what they can press and what to notice.",
+      "Every colour in two values, one for each theme.",
+      "Flat: hairlines and faint grounds, with one shadow, under what the search finds.",
+      "A page's content folds by the page's own width, not the window's."
+    ],
+    "rules": [
+      {
+        "name": "The Indigo Points Rule",
+        "body": "Indigo marks where the reader is, what they can press, or what to notice. It never colours a heading, fills more than one button, or decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Values Rule",
+        "body": "Every colour has a value for each theme, set side by side, and words reach at least 4.5:1 on the ground they rest on in both. Only the app's pictures and the inside of a block of commands look the same in the two.",
+        "section": "colors"
+      },
+      {
+        "name": "The Borrowed Colour Rule",
+        "body": "A colour outside the indigo family belongs to something the page shows: amber to a warning, the five status colours to the app's tasks, gold to the logo. Never use one for anything else, and never give a feature, a section or a page a colour of its own.",
+        "section": "colors"
+      },
+      {
+        "name": "The Larger Is Tighter Rule",
+        "body": "The larger a heading, the heavier it is and the closer its letters: 600 at -0.008em, 620 at -0.018em, 650 at -0.028em.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bold Is a Name Rule",
+        "body": "Bold (600, in Ink) is for what the app calls something, such as a button, a menu, a setting or a status, and for the words that head an item of a list or a row of a table. Never use it for stress in a sentence.",
+        "section": "typography"
+      },
+      {
+        "name": "The Typed Words Rule",
+        "body": "Geist Mono is for what someone types and for what a machine calls something: a command, a path, a file, a variable, a user. A key on the keyboard, such as Ctrl K, is in Geist, and so is every label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Room It Has Rule",
+        "body": "The frame answers to the window, and what's inside a page to the page's own width, through container queries. A table never asks how wide the window is.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Measure Rule",
+        "body": "Text stops at 34em, about 75 characters, wherever it is. Pictures, tables and blocks of commands take the whole column.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Shadow Rule",
+        "body": "Only what the search finds casts a shadow. Every other `box-shadow` is a line without blur: an edge, a focus or the ring. Set anything else apart with a hairline or a faint ground.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Tighter Inside Rule",
+        "body": "What's inside something else has the smaller corner: a 10px picture in a 14px panel, an 8px result in a 12px box, a 7px Copy in a 12px block, a 5px key in a 9px field.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do give every colour a value for each theme, and check that words reach 4.5:1 on their ground in both.",
+      "Do keep Indigo for where the reader is, what they can press and what to notice.",
+      "Do put each picture of the app on a Pale Indigo panel, with 10px corners and a 1px edge, at its real size where the page has room for it, and light in both themes.",
+      "Do draw one ring around what a step is about, 2.5px of #37489b with a paler 2.5px outside it, and none in a picture of what a screen has on it.",
+      "Do stop text at 34em, and let pictures, tables and commands take the whole column.",
+      "Do let what's inside a page fold by the page's own width, so that a table reads as well beside the list of pages as on a phone.",
+      "Do put what the app calls something in bold, as the app spells it.",
+      "Do keep the 2px focus outline on everything someone can press, around the whole item where all of it is a link.",
+      "Do keep a page whole without its script, and leave out only what needs one."
+    ],
+    "donts": [
+      "Don't give a feature, a section or a page a colour or a shape of its own.",
+      "Don't put a number, an arrow or a second ring on a picture of the app.",
+      "Don't put what someone needs in a coloured box, or a note on a tinted ground. Only a warning has one.",
+      "Don't put pages or features in cards, or an icon over each. A title, a line under it and a chevron are enough.",
+      "Don't put a label over a heading. The breadcrumbs over a page's title are the way back, and nothing else goes there.",
+      "Don't fill a second button with Indigo.",
+      "Don't give anything but what the search finds a shadow.",
+      "Don't set a key, a label or a heading in Geist Mono.",
+      "Don't darken, tint, redraw or enlarge the app's pictures.",
+      "Don't animate anything but a short change of colour, or of the line around a field. Nothing slides, fades in or moves by itself.",
+      "Don't show an Anthropic or Claude logo, mark or look."
+    ]
+  }
+}

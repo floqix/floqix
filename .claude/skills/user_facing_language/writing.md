@@ -1,6 +1,6 @@
 # Writing for the people who use Floqix
 
-How to write anything that someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the README and the rest of what's on GitHub, and the release notes. [SKILL.md](SKILL.md) has the words for each thing. This says how to put them together, and where each kind of text has rules of its own.
+How to write anything that someone who uses Floqix reads: what the app shows and tells a screen reader, the website, the documentation, the README and the rest of what's on GitHub, and the release notes. [SKILL.md](SKILL.md) has the words for each thing. This says how to put them together, and where each kind of text has rules of its own.
 
 ## Who reads it
 
@@ -74,7 +74,7 @@ Where these pull against each other, the earlier one wins:
 
 - **The headings alone say what the app does.** 1 to 6 words, in sentence case, usually with no full stop: an instruction ("Fork or roll back", "Watch every step"), a short noun phrase ("One process per session"), or the feature's name, where a newcomer would understand it ("Tasks"). Use whichever is clearest, in any mix. Don't turn a verb into a noun for variety: "Fork or roll back a session", not "Session forks and rollbacks". Not a scene ("Step away from the terminal"), a riddle ("Try it another way"), a kind of thing any product has ("Integrations"), or a name that means nothing yet ("Accept Edits").
 - **The heading covers its whole body, and the body adds to it.** "Fork any reply" can't head a body about forking, rolling back and tasks, and a body that names the heading's subject again says something more of it. Write the body first, then the heading.
-- **A body is short: one or two sentences, about 20 words in all,** not counting a limit that matters. You'll know far more about the feature than fits. Pick what it does for the reader, and how, and leave the rest to the guide: "allow it once, allow it for the session, or deny it", and not where the menu is or what its buttons say.
+- **A body is short: one or two sentences, about 20 words in all,** not counting a limit that matters. You'll know far more about the feature than fits. Pick what it does for the reader, and how, and leave the rest to the documentation: "allow it once, allow it for the session, or deny it", and not where the menu is or what its buttons say.
 - **A body makes sense without the heading.** It names its subject again, rather than starting from a pronoun: "Run sessions in parallel and follow them in the sidebar.", not "Run them in parallel." Most start with what the reader does or can do ("Fork any reply into a new session."), others with the app, by name ("Floqix restores the files Claude edited, from Claude Code's checkpoints."). One that says both, what you do and then what it does, is the easiest to follow: "Send a message while Claude works, and Floqix queues it." A phrase with no verb is only for a plain list of parts ("A diff for every changed file, and a timeline for each subagent.").
 - **Name the real mechanism,** such as a Git worktree, MCP, a cron schedule or a checkpoint, rather than an adjective. Where the list is the point, such as the editors, agents or systems the app works with, name every one, by its official name.
 - **One line on the page can be bolder than the rest, where it's true:** a flat claim (of a fork and the session it's from, "so the two never change each other's files"), or the problem it ends ("Stop checking every terminal for the one that's waiting.").
@@ -88,12 +88,23 @@ Where these pull against each other, the earlier one wins:
 - **Floqix's second button is for developers:** the source, the docs or the releases, rather than a sign-up.
 - A text link that leads on says where it goes, with an arrow: "See what's new in v1.9.0 →".
 
+## In the documentation
+
+Someone there wants one thing: what a part of the app does, what a setting means, or how to get something done. Many come to a page from a search, and have never seen the home page. The app is often open beside it. How a page is put together is in "Writing a page" in `app/doc/CLAUDE.md`. Its words:
+
+- **A how-to guide's title is what they'd search for,** with Claude Code in it: "Run Claude Code on a remote server over SSH", not "SSH hosts". A feature's page has the feature's name in the app: "Tasks".
+- **The first paragraph says what the page is for, in a sentence or two,** as it's also the page's description in search results: what the part does, or what they'll have once they're done.
+- **A step says what to do, then what comes of it,** with each label in bold, just as the app shows it: "Click **Create and start**. Claude starts on it in a new session." Its heading is the instruction by itself, so that the headings alone are the steps.
+- **Say what stops someone where they'd meet it:** what they need before the first step, each limit beside what it limits, and under the step that can fail, or right after the steps, what to do about it, by the heading the app shows for it. A guide that changes a machine ends with how to undo it.
+- **"your local machine"** is where Floqix runs. "laptop" is only for what a laptop does, such as sleep or go offline, and for its folders and its connections.
+- **Every sentence has to be true of the app as it is on `main`.** Check each against the code or the running app, not against another page.
+
 ## On GitHub
 
 What people read there: the README, the guide, the issue form, pull requests and releases.
 
-- **README.** It's what people read first, so it stays true to the app: when a change makes anything in it wrong or out of date, update it in the same change (see "README and guide" in the repository's `CLAUDE.md`). It says what Floqix is in about 70 words, then shows what would make someone choose it, then how to install and run it. The `product_features` skill says which features come first, and which get a picture. It's laid out to be skimmed, so a heading says what the feature does, and its text is two short paragraphs at most.
-- **The guide,** `docs/guide.md`, is for someone who already uses Floqix and looks one thing up. It has every feature with its limits, each where the reader needs it: steps for what they do, a table for what has several states, and a line for the rest (see "The guide" in `docs/CLAUDE.md`).
+- **README.** It's what people read first, so it stays true to the app: when a change makes anything in it wrong or out of date, update it in the same change (see "README and documentation" in the repository's `CLAUDE.md`). It says what Floqix is in about 70 words, then shows what would make someone choose it, then how to install and run it. The `product_features` skill says which features come first, and which get a picture. It's laid out to be skimmed, so a heading says what the feature does, and its text is two short paragraphs at most.
+- **The guide,** `docs/guide.md`, has what the documentation has no page for yet, for someone who already uses Floqix and looks one thing up: each feature with its limits, where the reader needs them, with steps for what they do, a table for what has several states, and a line for the rest (see "The guide" in `docs/CLAUDE.md`).
 - **Pull request titles.** A version's notes list its pull requests by title, so a title is a line of the release notes. Write it for someone who uses the app, as "A line for each change" below says: "Add a session's CPU and memory to the side panel", not "Refactor resource sampler" or "Fix bug". Its label, `new`, `improved`, `fixed` or `under-the-hood`, says where it goes (see "Worktrees" in the repository's `CLAUDE.md`). An under-the-hood title can name the code, as it's folded away.
 - **Pull request descriptions** say what changed and why, as a commit message does, with screenshots before and after when what the app shows changes.
 - **Issue form.** `.github/ISSUE_TEMPLATE/problem.yml` asks for what someone needs to give, in their terms: what they did, what happened, what they expected, and steps to reproduce.

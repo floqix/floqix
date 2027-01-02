@@ -1,0 +1,16 @@
+// What the pages run in a browser, src/browser/docs.ts with what it imports, which the build writes as
+// JavaScript (see BrowserScript). Without Node's types, so that it can't use what only Node has.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "noEmit": false,
+    "rootDir": "src/browser",
+    "rewriteRelativeImportExtensions": true,
+    "removeComments": true
+  },
+  "include": [],
+  "files": ["src/browser/docs.ts"]
+}

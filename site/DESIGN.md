@@ -254,8 +254,10 @@ The page is a single column of full-width sections on the void, content held to 
 - **What Floqix does:** six features down the spine, each a row of text (up to 360px) and the app's screen (the rest), 64px apart, with 104px between features. The rows start 56px in; the spine runs down 10px in, at every width.
 - **The split:** a heading on the left (460px) and its content on the right, 80px apart: Also in Floqix, the downloads' head, run-from-source, the questions.
 - **Hairline columns:** three equal columns divided by hairlines, for the facts (48px either side of a divider) and for the systems (40px); two equal columns 48px apart, under one hairline, for the Also in Floqix list.
-- **1180px:** the header drops its descriptor and rule; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen; Also in Floqix and run-from-source put their heading above their content, which then takes the full width.
-- **900px:** one column. The nav keeps only its round download button; the window moves under the copy and the label under the window, set left; the status line drops its total, and the space under the window, at least 200px, grows with it, so the line stays under the label; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the Also in Floqix list stack.
+- **1260px:** the header drops its descriptor and rule.
+- **1180px:** the header's links close to 20px; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen; Also in Floqix and run-from-source put their heading above their content, which then takes the full width.
+- **950px:** the nav keeps only its round download button.
+- **900px:** one column. The window moves under the copy and the label under the window, set left; the status line drops its total, and the space under the window, at least 200px, grows with it, so the line stays under the label; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the Also in Floqix list stack.
 - **560px, and 901 to 1180px:** the hero's copy is too narrow for its two actions side by side, so they stack at its full width: the download spread across it with its arrow at the right, the GitHub button centred. A label too long for its button, as the download's is at 320px, wraps onto a second line. At 560px and below, the status line's places sit 18px apart rather than 26px, which fits them on one line down to 360px. Below that, the last goes under the others.
 
 ## Elevation & Depth
@@ -306,7 +308,7 @@ Square, quiet and tracked: the download's arrow leans forward on hover and its e
 
 ### Navigation
 - **Header:** over the field. The logo: its mark, three swifts climbing to the right with the gold one leading, 1.5em tall and 0.6em before the FLOQIX wordmark (the files and their rules are in `../docs/logo/`); the descriptor "For Claude Code" in tracked Soft capitals; the header rule, taking the remaining width; the links in Nav type, Mist, 32px apart; and a 46px round download button (a 1px periwinkle border at 45%, an 18px drawn download arrow at 1.4 stroke). Hover turns a link gold, and the round button's ring with its arrow.
-- **Narrow:** at 1180px the descriptor and rule go and the links close to 20px; at 900px only the round button stays.
+- **Narrow:** at 1260px the descriptor and rule go, at 1180px the links close to 20px, and at 950px only the round button stays.
 - **Footer:** on #04060F under a hairline: the mark and wordmark at 17px, tracked links (11.5px, 0.24em), which wrap onto a second row on a phone, and the disclaimer at the right in small print.
 - **Favicon:** the logo's lead bird alone, gold on a Deep Ribbon Indigo tile, as the flock blurs at 16px; as `favicon.svg`, with `favicon.ico` for browsers that want one. Beside it, `apple-touch-icon.png` puts the flock on the tile, and `social.png`, the card a shared link shows, puts the logo and its name over the void.
 
