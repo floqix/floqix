@@ -21,13 +21,14 @@ const CHIP =
 
 // The command to run on a remote host, which starts the app's host server there, in a container
 // or on an SSH host itself, by which kind of host it is (kind, 'container' or 'ssh-host', see
-// HostKind), with its SSH server on port, and authorizes the app's key on it. It's drawn as a
+// HostKind), with its SSH server on port, and authorizes the app's key on it, and mounts the
+// host's folder in a container, if there's one (mount, see ContainerCommand). It's drawn as a
 // reply's code block draws code: a white box with a 1px edge and 8px corners, headed by a grey
 // band with the systems the command can be for (SystemChips), or the one an SSH host runs,
 // Linux, in 12px grey, and Copy. The command, in 12px mono, shows whole, never folded, as the
 // user asked, so you can see all you're about to run. What you select in it copies as one
-// line, as Copy does. Under the box, in 12px grey, is what it needs there, and how much it
-// downloads.
+// line, as Copy does. Under the box, in 12px grey, is what it needs there, how much it
+// downloads, and with a folder, what that does to a container that's there already.
 //
 // The command holds the app's own public key (appKey) and the one-time pairing code
 // (code), so it shows once the main process has the key, which takes a moment the first
@@ -39,15 +40,16 @@ interface CommandBoxProps {
   appKey?: AppKeyResult;
   code: string;
   port: number;
+  mount?: string;
   onCopy: () => void;
 }
 
-export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps) {
+export function CommandBox({ kind, appKey, code, port, mount, onCopy }: CommandBoxProps) {
   const hostKind = HostKinds.of(kind);
   const [system, setSystem] = useState<CommandSystem>(CommandSystems.LINUX);
   // The command as it was copied last.
   const [copied, setCopied] = useState<string>();
-  const command = appKey?.key === undefined ? undefined : hostKind.command(appKey.key, code, port, system);
+  const command = appKey?.key === undefined ? undefined : hostKind.command(appKey.key, code, port, system, mount);
 
   function handleCopy(text: string) {
     setCopied(text);
@@ -86,6 +88,8 @@ export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps
           </>
         )}{' '}
         The first time, it downloads {hostKind.download}.
+        {mount && " If the container is already there without the folder, it's recreated, which stops the sessions running there."}
+        {mount === '' && ' The container is recreated without the folder, which stops the sessions running there.'}
       </p>
     </div>
   );

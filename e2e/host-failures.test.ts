@@ -7,6 +7,8 @@
 // one fail in the words of the program that would (HeldEvents.fail), or gives the app a host whose
 // address or hostname says what's wrong with it (see MockHosts and MockRemoteHost, in
 // app/ui/src/). The tests in remote-hosts/ have most of this go wrong for real.
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -29,6 +31,9 @@ import { SetupStepCrops } from './lib/setupStepCrops.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// The Advanced settings of a container, in the first step of setting it up, open.
+const ADVANCED_SECTION = { selector: '[role="dialog"] li div:has(> button[aria-expanded])', pattern: /^Advanced/ };
 
 const CLAUDE_SIGN_IN = { selector: 'div:has(> div[role="status"])', within: { selector: '[role="dialog"]' } };
 
@@ -54,6 +59,14 @@ const PORT_FIELD = { selector: 'input[inputmode="numeric"]' };
 const COMMAND = { selector: 'code', pattern: /ssh-ed25519/ };
 const COPY_BUTTON = { selector: 'button:enabled', name: 'Copy' };
 const COPIED = { selector: 'button', name: 'Copied' };
+
+// In what adds a container, what opens Advanced, and the field there for the folder to mount;
+// and where the folders of these tests are, as the local machine's own system writes it. The
+// mock has every folder there but one with missing in its path, and one with gone in it only
+// until the container has it mounted (see MockLocalContainer, in app/ui/src/).
+const ADVANCED = { selector: '[role="dialog"] button', pattern: /^Advanced/ };
+const MOUNT_FIELD = { selector: 'input', name: 'Absolute path on the host' };
+const LOCAL_FOLDERS = path.join(path.parse(os.tmpdir()).root, 'code');
 
 // What tries a step again that failed; what signs Claude in, once it can be pressed; and the
 // field for the code that Claude's page shows.
@@ -138,6 +151,7 @@ const CONNECTION_FAILURES: { what: string; address: string; held?: OutsideEvent[
 // each with the name of the crop that shows it.
 const CROPS = new Map([
   ['hosts-start-failed', 'failed'],
+  ['hosts-recreate', 'asks'],
   ['hosts-tried-again', 'done-open'],
   ['hosts-remote-unresolved', 'waits-on-you'],
   ['hosts-remote-no-answer', 'still-waiting'],
@@ -186,6 +200,13 @@ async function adding(t: TestContext, tile: typeof CONTAINER_TILE, options: Host
 async function enterAddress(app: App, address: string) {
   await app.click(ADDRESS_FIELD);
   await app.type(address);
+}
+
+// Opens Advanced in app, where it adds a container, and enters folder as the one to mount.
+async function enterFolder(app: App, folder: string) {
+  await app.click(ADVANCED);
+  await app.click(MOUNT_FIELD);
+  await app.type(folder);
 }
 
 // The same as adding, with the host at address added, waiting for Claude to be signed in there.
@@ -253,6 +274,20 @@ test("an address that can't be a host's says so under it", { timeout: TIMEOUT },
   Screenshots.check({ 'hosts-address-invalid': await app.screenshot({ mask: [COMMAND] }) });
 });
 
+test("a folder to mount whose path isn't absolute says so under it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await adding(t, CONTAINER_TILE);
+  // High enough for all of the command, as its mask would cover the dialog's buttons otherwise.
+  await app.resize(800, 760);
+
+  // When
+  await enterFolder(app, 'code/garden');
+  await app.find({ pattern: /^Give the absolute path to the folder/ });
+
+  // Then
+  Screenshots.check({ 'hosts-folder-invalid': await app.screenshot({ mask: [COMMAND], crops: [{ component: 'host-setup-steps', name: 'container-advanced-section-path-wrong', of: [ADVANCED_SECTION] }] }) });
+});
+
 test("a port that an SSH host's user can't listen on says so under it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await adding(t, SSH_HOST_TILE, { held: [new CommandRan()] });
@@ -286,6 +321,8 @@ test("the command to run on a host is replaced by why the app has no SSH key for
 test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await adding(t, CONTAINER_TILE, { held: [new DockerRunning()] });
+  // High enough for all four steps.
+  await app.resize(800, 760);
 
   // When
   await enterAddress(app, 'localhost');
@@ -299,19 +336,63 @@ test('each step that sets up a container on the local machine says why it failed
   // Given
   const steps = [...CONTAINER_STEPS, ...INSTALL_STEPS];
   const { app, events } = await adding(t, CONTAINER_TILE);
+  // High enough for the dialog at its tallest.
+  await app.resize(800, 960);
   for (const { event, why } of steps) events.fail(event, why);
 
   // When
   await enterAddress(app, 'localhost');
   const failed = await failAtEach(app, events, steps, 'hosts');
   await app.find(SIGN_IN_BUTTON);
-  // Opens the steps, all done now, in a window high enough for them.
-  await app.resize(800, 960);
+  // Opens the steps, all done now.
   await app.click({ selector: 'button', pattern: /^3 steps done/ });
   await app.click({ selector: 'button', pattern: /^4 steps done/ });
 
   // Then
   Screenshots.check({ ...failed, 'hosts-tried-again': await app.screenshot({ crops: cropsOf('hosts-tried-again') }) });
+});
+
+test("a folder to mount that isn't there stops a container on the local machine before it starts, and another goes on from there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await adding(t, CONTAINER_TILE);
+  // High enough for the dialog at its tallest.
+  await app.resize(800, 760);
+  await enterFolder(app, path.join(LOCAL_FOLDERS, 'missing'));
+
+  // When
+  await enterAddress(app, 'localhost');
+  await app.find({ pattern: /^There's no folder at/ });
+  const missing = await app.screenshot({ crops: [{ component: 'local-setup-steps', name: 'folder-not-there', of: [{ selector: 'button', name: '1 of 4 steps done' }, { ...STEP_LINE, pattern: /^There's no folder at/ }] }] });
+  // The path is shorter than its field, so a click in the field's middle goes to its end.
+  await app.click(MOUNT_FIELD);
+  for (const _letter of 'missing') await app.press('Backspace');
+  await app.type('garden');
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-folder-not-there': missing });
+});
+
+test("a container that's on the local machine already, without the folder to mount, is recreated with it once you say so", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await added(t, CONTAINER_TILE, 'localhost');
+  await closeNewProject(app);
+  await app.click({ name: 'New project' });
+  await app.click(ADD_HOST_ROW);
+  await app.click(CONTAINER_TILE);
+  // High enough for the dialog at its tallest.
+  await app.resize(800, 760);
+  await enterFolder(app, path.join(LOCAL_FOLDERS, 'garden'));
+
+  // When
+  await enterAddress(app, 'localhost');
+  await app.find({ name: "The container doesn't have the folder mounted" });
+  const asks = await app.screenshot({ crops: cropsOf('hosts-recreate') });
+  await app.click({ selector: 'button', name: 'Recreate the container' });
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-recreate': asks });
 });
 
 for (const { kind, tile, shows: start } of REMOTE_KINDS) {
@@ -415,6 +496,24 @@ test('each step that updates the container on the local machine says why it fail
 
   // Then
   Screenshots.check(failed);
+});
+
+test('the container on the local machine is left as it is when the folder it has mounted is gone as you update it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await adding(t, CONTAINER_TILE, { claude: [TURN], hostVersion: OLDER_VERSION });
+  await enterFolder(app, path.join(LOCAL_FOLDERS, 'gone'));
+  await enterAddress(app, 'localhost');
+  await app.find(SIGN_IN_BUTTON);
+  await closeNewProject(app);
+  await openHosts(app);
+  await app.click({ selector: 'button', name: 'Update localhost to 1.6.7' });
+
+  // When
+  await app.click(UPDATE_BUTTON);
+  await app.find({ pattern: /^There's no folder at/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-update-folder-gone': await app.screenshot({ crops: [{ component: 'hosts-page/components/update-host-dialog', name: 'local-folder-gone', of: [DIALOG] }] }) });
 });
 
 test("a container on a remote host that couldn't update itself says why, with the command that updates it instead", { timeout: TIMEOUT }, async (t) => {

@@ -13,7 +13,13 @@ export class ContainerKind extends HostKind {
   // Docker publishes any port.
   readonly lowestPort = 1;
 
-  command(appKey: string, code: string, port: number, system: CommandSystem) {
-    return ContainerCommand.of(system, appKey, code, port);
+  command(appKey: string, code: string, port: number, system: CommandSystem, mount?: string) {
+    return ContainerCommand.of(system, appKey, code, port, mount);
+  }
+
+  // Whether the command can have the host's folder at path in it, to mount in the container. On
+  // the local machine, where the app starts the container itself, any folder will do.
+  commandCanMount(path: string) {
+    return ContainerCommand.canMount(path);
   }
 }

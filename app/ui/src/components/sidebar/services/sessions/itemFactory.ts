@@ -39,13 +39,16 @@ export class ItemFactory {
   }
 
   // A host as New project's Add a container or Add a host gives it, with the ID of the one
-  // the app has already (known), if it has it, or else a new one.
-  hostFrom({ name, address, reach, linux }: NewHost, known?: Host): Host {
+  // the app has already (known), if it has it, or else a new one. A container that the app
+  // wasn't asked to mount a folder in keeps the one it had.
+  hostFrom({ name, address, reach, linux, ...given }: NewHost, known?: Host): Host {
+    const { mount = known?.mount } = given;
     return {
       id: known?.id ?? this.hostIdSource.newId(),
       name: ItemName.from(name),
       address: address.trim(),
       ...(reach && { reach }),
+      ...(mount && { mount }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
   }

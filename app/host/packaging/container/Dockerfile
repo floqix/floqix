@@ -77,7 +77,15 @@ RUN echo 'claude ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/claude \
         '- You run as the user `claude`, which can run any command as root with `sudo`, without a password.' \
         '- Install what you need, such as a package with `sudo apt-get update && sudo apt-get install -y <package>`.' \
         '- Anything installed outside `/home/claude` and `/workspace` is gone once the container is recreated.' \
+        '- If there is a folder mounted at `/home/claude/mount`, it is on the host: what you change or delete in it changes there too.' \
         > /etc/claude-code/CLAUDE.md
+
+# The folder of the host's that the container can have mounted is at /home/claude/mount (see
+# MountedFolder in src/host/container/), where its files keep the owner they have on the host,
+# and git refuses a repository of another user's. The folder is one the user chose to give
+# Claude, so git is told to trust those in it, at any depth, and the folder itself.
+RUN git config --system --add safe.directory /home/claude/mount \
+    && git config --system --add safe.directory '/home/claude/mount/*'
 
 # The host server, as the host-server command: host-server serves, as the container's
 # main program, under tini, and host-server connect is how the app reaches it, through

@@ -1,17 +1,18 @@
 // Runs in the main process (see the top of main.ts): a mock of the app's container on the
 // local machine, in an app started with --mock-hosts, which runs no docker (see MockHosts).
 // Docker is running, with no container in it until Add a container has created one; the
-// container's image downloads in a few seconds; and the container starts, and answers. What
-// happens in it, a test can hold back, or have fail (see MockHostsFeeder): Docker then isn't
-// running until docker-running has happened, the download stops at two thirds until downloaded
-// has, and the container is starting until started has. An image that didn't download isn't
-// there from before either.
+// container's image downloads in a few seconds; and the container starts, and answers. Any
+// folder can be mounted in it, but one with missing in its path, which isn't there, and one with
+// gone in it is there only until the container has it mounted. What happens in it, a test can
+// hold back, or have fail (see MockHostsFeeder): Docker then isn't running until docker-running
+// has happened, the download stops at two thirds until downloaded has, and the container is
+// starting until started has. An image that didn't download isn't there from before either.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ContainerImage } from '../containerImage.ts';
-import type { ContainerState } from './container-state/containerState.main.ts';
 import { ContainerStates } from './container-state/containerStates.main.ts';
 import { HostLine } from '../hostLine.ts';
-import type { PullLine } from './PullLine.main.ts';
+import type { FoundContainer } from './interfaces/FoundContainer.main.ts';
+import type { PullLine } from './interfaces/PullLine.main.ts';
 import { MockHostsFeeder } from '../mock-hosts/mockHostsFeeder.main.ts';
 import { OutsideEvents } from '../mock-hosts/outside-event/outsideEvents.main.ts';
 import { MockHosts } from '../mock-hosts/mockHosts.main.ts';
@@ -36,6 +37,9 @@ export class MockLocalContainer extends LocalContainer {
   // How much of the image has come while a test holds the download back.
   private static readonly HELD_SHARE = 2 / 3;
 
+  // The folder that the mock's container has mounted, if it has one.
+  private static mount?: string;
+
   // Whether the image has come.
   private hasImage = false;
 
@@ -43,10 +47,16 @@ export class MockLocalContainer extends LocalContainer {
     return MockHosts.command(HostLine.LOCAL_MACHINE);
   }
 
-  protected async find(signal: AbortSignal): Promise<ContainerState> {
+  protected async find(signal: AbortSignal): Promise<FoundContainer> {
     await sleep(MockLocalContainer.FIND_MS, undefined, { signal });
     if (!MockHostsFeeder.hasHappened(OutsideEvents.DOCKER_RUNNING, Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
-    return MockHosts.has(HostLine.LOCAL_MACHINE) ? ContainerStates.RUNNING : ContainerStates.MISSING;
+    if (!MockHosts.has(HostLine.LOCAL_MACHINE)) return { state: ContainerStates.MISSING };
+    return { state: ContainerStates.RUNNING, mount: MockLocalContainer.mount };
+  }
+
+  protected async hasFolder(path: string) {
+    const gone = path.includes('gone') && path === MockLocalContainer.mount;
+    return !gone && !path.includes('missing');
   }
 
   // Says how much has come at least once, even when a test has had it all come from the
@@ -62,18 +72,16 @@ export class MockLocalContainer extends LocalContainer {
     this.hasImage = true;
   }
 
-  protected async create(signal: AbortSignal) {
+  protected async create(signal: AbortSignal, mount?: string) {
     if (!this.hasImage) throw new Error(`Error response from daemon: No such image: ${ContainerImage.NAME}:${ContainerImage.TAG}`);
     await sleep(MockLocalContainer.START_MS, undefined, { signal });
     await MockHostsFeeder.waitFor(OutsideEvents.STARTED, 0);
-    // A container created again, to update it, runs the latest version; a new one runs the
-    // version the mock hosts start on, so that updating it can be tried.
+    MockLocalContainer.mount = mount;
+    // A container that takes another's place runs the latest version; a new one runs the version
+    // the mock hosts start on, so that updating it can be tried.
     if (MockHosts.has(HostLine.LOCAL_MACHINE)) MockHosts.updated(HostLine.LOCAL_MACHINE);
     else MockHosts.reached(HostLine.LOCAL_MACHINE);
   }
-
-  // Leaves the mock's container there, as create recreates it.
-  protected async remove(_signal: AbortSignal) {}
 
   // It's never asked for, as the mock's container is never stopped.
   protected async start(_signal: AbortSignal) {}

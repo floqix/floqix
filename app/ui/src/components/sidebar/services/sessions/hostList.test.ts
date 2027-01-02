@@ -47,6 +47,19 @@ test('a host named by its address takes the one it was reconnected at, and one w
   ]);
 });
 
+test('a container keeps the folder mounted in it, unless it was reconnected with another, or with none', () => {
+  // Given
+  const container: Host = { id: 1, name: 'localhost', address: 'localhost', reach: 'localhost', mount: '/srv/data' };
+  const mounts = [{}, { mount: '/srv/code' }, { mount: '' }];
+
+  // When
+  const reconnected = mounts.map((mount) => HostList.reconnected(container, { address: 'localhost', reach: 'localhost', ...mount }));
+
+  // Then
+  const { mount: _, ...bare } = container;
+  assert.deepEqual(reconnected, [container, { ...bare, mount: '/srv/code' }, bare]);
+});
+
 test("a container and an SSH host at the same address aren't the same host", () => {
   // Given
   const container: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:2222 ssh-ed25519 AAAA' };

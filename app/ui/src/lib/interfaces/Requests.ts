@@ -11,7 +11,7 @@ import type { ModelOptionsAnswer } from './ModelOptionsAnswer.ts';
 import type { LoadedSessions } from './LoadedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
+import type { AppKeyResult, CommitMessageResult, CommitPage, FolderCheck, FolderChoice, HostHealth, HostServerVersion, HostUpdateResult, LatestHostServer, LocalSetupRequest, MadeWorktree, McpCheck, McpServerChange, PairingRequest, PluginCheck, PluginChange, PreviewPage, RollbackPreview, SavedPaste, SignInState, TaskImageBytes, TaskOutput, Transcription } from '../bridge.ts';
 import type { CheckedCopy } from './CheckedCopy.ts';
 import type { CommitRequest } from './CommitRequest.ts';
 import type { PreviewRequest } from './PreviewRequest.ts';
@@ -59,7 +59,7 @@ export interface Requests {
   'projects:check-folder': (text: string) => FolderCheck;
   'projects:check-host-folder': (text: string, hostId: number, hostName: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
-  'hosts:start-local-setup': (setup: string) => void;
+  'hosts:start-local-setup': (setup: string, request: LocalSetupRequest) => void;
   'hosts:start-local-update': (setup: string) => void;
   'hosts:start-remote-setup': (setup: string, request: PairingRequest) => void;
   'hosts:stop-setup': (setup: string) => void;
@@ -73,6 +73,7 @@ export interface Requests {
   'hosts:sign-ins': () => [id: number, state: SignInState][];
   'hosts:check-sign-in': (id: number) => void;
   'hosts:install-claude': (id: number) => void;
+  'hosts:stop-sign-in': (id: number) => void;
   'hosts:sign-in': (id: number, way: string) => void;
   'hosts:give-sign-in-code': (id: number, code: string) => void;
   'skills:load': () => Skill[];

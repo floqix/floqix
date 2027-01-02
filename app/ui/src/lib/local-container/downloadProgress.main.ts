@@ -2,7 +2,7 @@
 // Electron: how much of an image has come, added up from what Docker says of each of its
 // layers as it downloads them (see PullLine). A layer that was here already isn't part of
 // it, as Docker downloads nothing for it.
-import type { PullLine } from './PullLine.main.ts';
+import type { PullLine } from './interfaces/PullLine.main.ts';
 
 // How much of a layer has come, and how big it is, in bytes, which is 0 until Docker says.
 type Layer = { received: number; size: number; whole: boolean };
