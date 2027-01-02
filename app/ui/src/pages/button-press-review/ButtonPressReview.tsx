@@ -50,9 +50,19 @@ export const review: Review = {
       url: 'https://www.carbondesignsystem.com/building-blocks/foundations/color/tokens',
     },
     {
+      name: 'Radix Themes',
+      what: 'On a light page, its near-black button gets lighter too: 12, 20, then 24. Buttons in its usual shades get darker, as they do in A.',
+      url: 'https://github.com/radix-ui/themes/blob/main/packages/radix-ui-themes/src/components/_internal/base-button.css',
+    },
+    {
       name: 'Vercel',
       what: 'Its guidelines disagree: a pressed button should have more contrast than one at rest. Black on a white page has no more to give, which is a reason to add a second sign.',
       url: 'https://vercel.com/design/guidelines',
+    },
+    {
+      name: 'Polaris',
+      what: "In Shopify's older React library, the black button starts at 20, where ours starts at 12, so it has room to get darker. As you press it, a shadow shows inside its top edge and its label moves down 1px. Ours could start lighter too, but then every black button would look different at rest.",
+      url: 'https://github.com/Shopify/polaris/blob/main/polaris-react/src/components/Button/Button.module.css',
     },
     {
       name: 'GOV.UK',
@@ -63,6 +73,11 @@ export const review: Review = {
       name: 'Emil Kowalski',
       what: 'Shrinking a button to 97% while pressed is an easy way to make an interface feel more responsive. On our round Send button that comes to less than half a pixel a side, so B draws in by 2px whatever the size.',
       url: 'https://emilkowal.ski/ui/7-practical-animation-tips',
+    },
+    {
+      name: 'HeroUI',
+      what: 'Its buttons shrink while you press them: small ones to 98%, medium ones to 97%, and large ones to 96%.',
+      url: 'https://github.com/heroui-inc/heroui/blob/v3/packages/styles/components/button.css',
     },
     {
       name: 'Ant Design',
@@ -98,7 +113,7 @@ export const review: Review = {
         'Nothing in the app moves that stayed still before.',
       ],
       cons: ['Colour is the only sign, and on the small Send button the pointer covers much of it.', 'Black gets lighter where grey gets darker, so the two answer in opposite ways.'],
-      basis: 'Carbon and the colour study.',
+      basis: 'Carbon, Radix Themes, and the colour study.',
     },
     {
       letter: 'B',
@@ -115,7 +130,7 @@ export const review: Review = {
         'With reduced motion, only the colour changes.',
         'More to build than A: Allow once and the arrow beside it are two buttons in one shape, which has to draw in as one.',
       ],
-      basis: 'Emil Kowalski, Nielsen Norman Group, and WCAG on motion.',
+      basis: 'Emil Kowalski, HeroUI, Nielsen Norman Group, and WCAG on motion.',
     },
     {
       letter: 'C',
@@ -127,7 +142,7 @@ export const review: Review = {
         'A shadow hardly shows on black, so the button has to get lighter for you to see it, and it still shows best on grey.',
         "It changes the least of the four, so it's the easiest to miss.",
       ],
-      basis: 'GOV.UK.',
+      basis: 'GOV.UK and Polaris.',
     },
     {
       letter: 'D',
